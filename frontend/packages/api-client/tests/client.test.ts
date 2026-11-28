@@ -60,6 +60,7 @@ describe('Academic Suite API Client', () => {
     expect(typeof client.organisation.batches.create).toBe('function');
     expect(typeof client.organisation.batches.get).toBe('function');
     expect(typeof client.organisation.batches.update).toBe('function');
+    expect(typeof client.organisation.batches.promotionPreview).toBe('function');
     expect(typeof client.organisation.batches.promote).toBe('function');
 
     expect(typeof client.organisation.subBatches.list).toBe('function');
@@ -353,6 +354,7 @@ describe('Academic Suite API Client', () => {
       createBatch: () => client.organisation.batches.create,
       getBatch: () => client.organisation.batches.get,
       updateBatch: () => client.organisation.batches.update,
+      previewBatchPromotion: () => client.organisation.batches.promotionPreview,
       promoteBatchSemester: () => client.organisation.batches.promote,
       listBatchSubBatches: () => client.organisation.subBatches.list,
       createBatchSubBatch: () => client.organisation.subBatches.create,
@@ -709,6 +711,7 @@ describe('Academic Suite API Client', () => {
       reason: 'Opening onboarding window.',
     });
     await client.identity.auditLogs.list({ log_name: 'identity', per_page: 25 });
+    await client.organisation.batches.promotionPreview('01B1');
     await client.organisation.batches.promote('01B1');
 
     expect(calls.map((c) => `${c.method} ${c.url.replace('https://api.carmelpoly.in/api/v1', '')}`)).toEqual([
@@ -716,6 +719,7 @@ describe('Academic Suite API Client', () => {
       'GET /settings',
       'PUT /settings/auth.staff_self_registration_enabled',
       'GET /audit-logs?log_name=identity&per_page=25',
+      'GET /batches/01B1/promotion-preview',
       'POST /batches/01B1/promote',
     ]);
   });

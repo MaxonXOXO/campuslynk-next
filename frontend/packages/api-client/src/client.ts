@@ -512,6 +512,11 @@ export function createApiClient(config: ApiClientConfig) {
         body,
         ...options,
       }),
+    promotionPreview: (id: string, options?: RequestOptions) =>
+      request<OperationResponse<operations['previewBatchPromotion']>>(`/batches/${id}/promotion-preview`, {
+        method: 'GET',
+        ...options,
+      }),
     promote: (id: string, options?: RequestOptions) =>
       request<OperationResponse<operations['promoteBatchSemester']>>(`/batches/${id}/promote`, {
         method: 'POST',
@@ -543,7 +548,7 @@ export function createApiClient(config: ApiClientConfig) {
         ...options,
       }),
     delete: (id: string, options?: RequestOptions) =>
-      request<void>(`/sub-batches/${id}`, {
+      request<OperationResponse<operations['deleteSubBatch']>>(`/sub-batches/${id}`, {
         method: 'DELETE',
         ...options,
       }),

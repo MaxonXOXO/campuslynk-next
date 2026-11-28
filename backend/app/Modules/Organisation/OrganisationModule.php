@@ -63,6 +63,8 @@ class OrganisationModule extends ServiceProvider implements ModuleManifestContra
         return [
             'organisation.stream.manage',
             'organisation.department.manage',
+            'organisation.program.manage',
+            'organisation.governance.manage',
             'organisation.batch.view',
             'organisation.batch.create',
             'organisation.batch.promote_semester',
@@ -91,11 +93,17 @@ class OrganisationModule extends ServiceProvider implements ModuleManifestContra
             'super_admin' => [
                 'organisation.stream.manage',
                 'organisation.department.manage',
+                'organisation.program.manage',
+                'organisation.governance.manage',
                 'organisation.batch.view',
                 'organisation.academic_calendar.manage',
             ],
             'principal' => [
+                'organisation.program.manage',
+                'organisation.governance.manage',
                 'organisation.batch.view',
+                'organisation.batch.create',
+                'organisation.batch.promote_semester',
                 'organisation.timetable.manage',
                 'organisation.day_order.set',
                 'organisation.academic_calendar.manage',
@@ -115,6 +123,8 @@ class OrganisationModule extends ServiceProvider implements ModuleManifestContra
             ],
             'hod' => [
                 'organisation.department.manage',
+                'organisation.program.manage',
+                'organisation.governance.manage',
                 'organisation.batch.view',
                 'organisation.batch.create',
                 'organisation.batch.promote_semester',

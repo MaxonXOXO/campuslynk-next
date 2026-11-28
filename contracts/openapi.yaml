@@ -1056,6 +1056,10 @@ paths:
       responses:
         '200':
           description: Paginated batches
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BatchListEnvelope'
     post:
       operationId: createBatch
       summary: Create a new academic batch
@@ -1118,6 +1122,9 @@ paths:
               properties:
                 name:
                   type: string
+                entry_type:
+                  type: string
+                  enum: [regular, lateral]
                 status:
                   type: string
                   enum: [active, graduated, archived]
@@ -1131,6 +1138,30 @@ paths:
         '403':
           $ref: '#/components/responses/ProblemDetails'
         '422':
+          $ref: '#/components/responses/ProblemDetails'
+
+  /batches/{id}/promotion-preview:
+    get:
+      operationId: previewBatchPromotion
+      summary: Preview semester promotion effects (managing department shift and assignments to archive) without mutating state
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Batch promotion preview
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PromotionPreviewEnvelope'
+        '403':
+          $ref: '#/components/responses/ProblemDetails'
+        '404':
           $ref: '#/components/responses/ProblemDetails'
 
   /batches/{id}/promote:
@@ -1730,9 +1761,19 @@ paths:
       summary: List academic programs
       security:
         - bearerAuth: []
+      parameters:
+        - name: department_id
+          in: query
+          required: false
+          schema:
+            type: string
       responses:
         '200':
           description: Programs list
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProgramListEnvelope'
     post:
       operationId: createProgram
       summary: Create an academic program
@@ -1743,22 +1784,14 @@ paths:
         content:
           application/json:
             schema:
-              type: object
-              required: [name, code, department_id, duration_semesters]
-              properties:
-                name:
-                  type: string
-                code:
-                  type: string
-                department_id:
-                  type: string
-                duration_semesters:
-                  type: integer
-                is_active:
-                  type: boolean
+              $ref: '#/components/schemas/CreateProgramInput'
       responses:
         '201':
           description: Program created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProgramEnvelope'
         '403':
           $ref: '#/components/responses/ProblemDetails'
         '422':
@@ -1779,6 +1812,12 @@ paths:
       responses:
         '200':
           description: Program details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProgramEnvelope'
+        '403':
+          $ref: '#/components/responses/ProblemDetails'
         '404':
           $ref: '#/components/responses/ProblemDetails'
     put:
@@ -1797,22 +1836,17 @@ paths:
         content:
           application/json:
             schema:
-              type: object
-              properties:
-                name:
-                  type: string
-                code:
-                  type: string
-                department_id:
-                  type: string
-                duration_semesters:
-                  type: integer
-                is_active:
-                  type: boolean
+              $ref: '#/components/schemas/UpdateProgramInput'
       responses:
         '200':
           description: Program updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProgramEnvelope'
         '403':
+          $ref: '#/components/responses/ProblemDetails'
+        '404':
           $ref: '#/components/responses/ProblemDetails'
         '422':
           $ref: '#/components/responses/ProblemDetails'
@@ -1823,9 +1857,19 @@ paths:
       summary: List academic years
       security:
         - bearerAuth: []
+      parameters:
+        - name: current_only
+          in: query
+          required: false
+          schema:
+            type: boolean
       responses:
         '200':
           description: Academic years list
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AcademicYearListEnvelope'
     post:
       operationId: createAcademicYear
       summary: Create an academic year
@@ -1852,6 +1896,10 @@ paths:
       responses:
         '201':
           description: Academic year created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AcademicYearEnvelope'
         '403':
           $ref: '#/components/responses/ProblemDetails'
         '422':
@@ -1872,6 +1920,10 @@ paths:
       responses:
         '200':
           description: Academic year details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AcademicYearEnvelope'
         '404':
           $ref: '#/components/responses/ProblemDetails'
     put:
@@ -1905,7 +1957,13 @@ paths:
       responses:
         '200':
           description: Academic year updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AcademicYearEnvelope'
         '403':
+          $ref: '#/components/responses/ProblemDetails'
+        '404':
           $ref: '#/components/responses/ProblemDetails'
         '422':
           $ref: '#/components/responses/ProblemDetails'
@@ -1939,6 +1997,10 @@ paths:
       responses:
         '200':
           description: Governance rules list
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GovernanceRuleListEnvelope'
 
   /governance-rules/{id}:
     put:
@@ -1952,9 +2014,25 @@ paths:
           required: true
           schema:
             type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateGovernanceRuleInput'
       responses:
         '200':
           description: Governance rule updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GovernanceRuleUpdateEnvelope'
+        '403':
+          $ref: '#/components/responses/ProblemDetails'
+        '404':
+          $ref: '#/components/responses/ProblemDetails'
+        '422':
+          $ref: '#/components/responses/ProblemDetails'
 
   /batches/{batchId}/sub-batches:
     get:
@@ -1971,6 +2049,14 @@ paths:
       responses:
         '200':
           description: Sub-batches list
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SubBatchListEnvelope'
+        '403':
+          $ref: '#/components/responses/ProblemDetails'
+        '404':
+          $ref: '#/components/responses/ProblemDetails'
     post:
       operationId: createBatchSubBatch
       summary: Create a typed sub-batch (lab, mentoring, workshop) for a batch
@@ -1982,9 +2068,25 @@ paths:
           required: true
           schema:
             type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateSubBatchInput'
       responses:
         '201':
           description: Sub-batch created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SubBatchEnvelope'
+        '403':
+          $ref: '#/components/responses/ProblemDetails'
+        '404':
+          $ref: '#/components/responses/ProblemDetails'
+        '422':
+          $ref: '#/components/responses/ProblemDetails'
 
   /sub-batches/{id}:
     get:
@@ -2001,6 +2103,14 @@ paths:
       responses:
         '200':
           description: Sub-batch details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SubBatchEnvelope'
+        '403':
+          $ref: '#/components/responses/ProblemDetails'
+        '404':
+          $ref: '#/components/responses/ProblemDetails'
     put:
       operationId: updateSubBatch
       summary: Update sub-batch details
@@ -2012,9 +2122,25 @@ paths:
           required: true
           schema:
             type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateSubBatchInput'
       responses:
         '200':
           description: Sub-batch updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SubBatchEnvelope'
+        '403':
+          $ref: '#/components/responses/ProblemDetails'
+        '404':
+          $ref: '#/components/responses/ProblemDetails'
+        '422':
+          $ref: '#/components/responses/ProblemDetails'
     delete:
       operationId: deleteSubBatch
       summary: Delete sub-batch
@@ -2029,6 +2155,14 @@ paths:
       responses:
         '200':
           description: Sub-batch deleted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SubBatchDeleteEnvelope'
+        '403':
+          $ref: '#/components/responses/ProblemDetails'
+        '404':
+          $ref: '#/components/responses/ProblemDetails'
 
   /setup/status:
     get:
@@ -4047,3 +4181,464 @@ components:
           properties:
             self:
               type: string
+
+    Batch:
+      type: object
+      required: [id, name, program_id, home_department_id, managing_department_id, academic_year_id, regulation_id, entry_type, current_semester, status, scope_label, home_path, managing_path]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        program_id:
+          type: string
+        home_department_id:
+          type: string
+        managing_department_id:
+          type: string
+        academic_year_id:
+          type: string
+        regulation_id:
+          type: string
+        entry_type:
+          type: string
+          enum: [regular, lateral]
+        current_semester:
+          type: integer
+        status:
+          type: string
+          enum: [active, archived, graduated]
+        scope_label:
+          type: string
+        home_path:
+          type: string
+        managing_path:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+          nullable: true
+        updated_at:
+          type: string
+          format: date-time
+          nullable: true
+
+    BatchListEnvelope:
+      type: object
+      required: [data, meta, links]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Batch'
+        meta:
+          type: object
+          required: [current_page, last_page, per_page, total]
+          properties:
+            current_page:
+              type: integer
+            last_page:
+              type: integer
+            per_page:
+              type: integer
+            total:
+              type: integer
+        links:
+          type: object
+          properties:
+            self:
+              type: string
+
+    PromotionPreviewDepartment:
+      type: object
+      required: [id, code, name, managing_path]
+      properties:
+        id:
+          type: string
+        code:
+          type: string
+        name:
+          type: string
+        managing_path:
+          type: string
+
+    PromotionPreviewAssignment:
+      type: object
+      required: [id, user_id, user_name, role_key]
+      properties:
+        id:
+          type: string
+        user_id:
+          type: string
+        user_name:
+          type: string
+        role_key:
+          type: string
+
+    PromotionPreview:
+      type: object
+      required: [batch_id, batch_name, status, current_semester, next_semester, can_promote, reason, current_managing_department, projected_managing_department, governance_transfers, sub_batches_count, assignments_to_archive]
+      properties:
+        batch_id:
+          type: string
+        batch_name:
+          type: string
+        status:
+          type: string
+        current_semester:
+          type: integer
+        next_semester:
+          type: integer
+          nullable: true
+        can_promote:
+          type: boolean
+        reason:
+          type: string
+          nullable: true
+        current_managing_department:
+          $ref: '#/components/schemas/PromotionPreviewDepartment'
+        projected_managing_department:
+          oneOf:
+            - $ref: '#/components/schemas/PromotionPreviewDepartment'
+            - type: 'null'
+        governance_transfers:
+          type: boolean
+        sub_batches_count:
+          type: integer
+        assignments_to_archive:
+          type: array
+          items:
+            $ref: '#/components/schemas/PromotionPreviewAssignment'
+
+    PromotionPreviewEnvelope:
+      type: object
+      required: [data, meta, links]
+      properties:
+        data:
+          $ref: '#/components/schemas/PromotionPreview'
+        meta:
+          type: object
+          properties:
+            timestamp:
+              type: string
+              format: date-time
+        links:
+          type: object
+          properties:
+            self:
+              type: string
+
+    Program:
+      type: object
+      required: [id, department_id, code, name, duration_semesters, scope_label]
+      properties:
+        id:
+          type: string
+        department_id:
+          type: string
+        code:
+          type: string
+        name:
+          type: string
+        duration_semesters:
+          type: integer
+        scope_label:
+          type: string
+
+    CreateProgramInput:
+      type: object
+      required: [department_id, code, name]
+      properties:
+        department_id:
+          type: string
+        code:
+          type: string
+        name:
+          type: string
+        duration_semesters:
+          type: integer
+          minimum: 1
+          maximum: 12
+
+    UpdateProgramInput:
+      type: object
+      properties:
+        name:
+          type: string
+        duration_semesters:
+          type: integer
+          minimum: 1
+          maximum: 12
+
+    ProgramEnvelope:
+      type: object
+      required: [data, links]
+      properties:
+        data:
+          $ref: '#/components/schemas/Program'
+        links:
+          type: object
+          properties:
+            self:
+              type: string
+
+    ProgramListEnvelope:
+      type: object
+      required: [data, meta, links]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Program'
+        meta:
+          type: object
+          required: [total]
+          properties:
+            total:
+              type: integer
+        links:
+          type: object
+          properties:
+            self:
+              type: string
+
+    AcademicYear:
+      type: object
+      required: [id, label, start_date, end_date, is_current]
+      properties:
+        id:
+          type: string
+        label:
+          type: string
+        start_date:
+          type: string
+          format: date
+        end_date:
+          type: string
+          format: date
+        is_current:
+          type: boolean
+
+    AcademicYearEnvelope:
+      type: object
+      required: [data, links]
+      properties:
+        data:
+          $ref: '#/components/schemas/AcademicYear'
+        links:
+          type: object
+          properties:
+            self:
+              type: string
+
+    AcademicYearListEnvelope:
+      type: object
+      required: [data, meta, links]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/AcademicYear'
+        meta:
+          type: object
+          required: [total]
+          properties:
+            total:
+              type: integer
+        links:
+          type: object
+          properties:
+            self:
+              type: string
+
+    GovernanceRule:
+      type: object
+      required: [id, home_department_id, home_department_code, semester_from, semester_to, managing_department_id, managing_department_code, affected_batches_count, affected_sub_batches_count]
+      properties:
+        id:
+          type: string
+        home_department_id:
+          type: string
+        home_department_code:
+          type: string
+        semester_from:
+          type: integer
+        semester_to:
+          type: integer
+        managing_department_id:
+          type: string
+        managing_department_code:
+          type: string
+        affected_batches_count:
+          type: integer
+        affected_sub_batches_count:
+          type: integer
+
+    UpdateGovernanceRuleInput:
+      type: object
+      properties:
+        managing_department_id:
+          type: string
+        semester_from:
+          type: integer
+          minimum: 1
+          maximum: 8
+        semester_to:
+          type: integer
+          minimum: 1
+          maximum: 8
+
+    GovernanceRuleListEnvelope:
+      type: object
+      required: [data, meta, links]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/GovernanceRule'
+        meta:
+          type: object
+          required: [total]
+          properties:
+            total:
+              type: integer
+        links:
+          type: object
+          properties:
+            self:
+              type: string
+
+    GovernanceRuleUpdateEnvelope:
+      type: object
+      required: [data, meta, links]
+      properties:
+        data:
+          type: object
+          required: [id, home_department_id, semester_from, semester_to, managing_department_id]
+          properties:
+            id:
+              type: string
+            home_department_id:
+              type: string
+            semester_from:
+              type: integer
+            semester_to:
+              type: integer
+            managing_department_id:
+              type: string
+        meta:
+          type: object
+          properties:
+            timestamp:
+              type: string
+              format: date-time
+            message:
+              type: string
+        links:
+          type: object
+          properties:
+            self:
+              type: string
+
+    SubBatch:
+      type: object
+      required: [id, batch_id, kind, name, course_offering_id, scope_label, home_path, managing_path]
+      properties:
+        id:
+          type: string
+        batch_id:
+          type: string
+        kind:
+          type: string
+          enum: [lab, mentoring, workshop]
+        name:
+          type: string
+        course_offering_id:
+          type: string
+          nullable: true
+        scope_label:
+          type: string
+        home_path:
+          type: string
+        managing_path:
+          type: string
+
+    CreateSubBatchInput:
+      type: object
+      required: [kind, name]
+      properties:
+        kind:
+          type: string
+          enum: [lab, mentoring, workshop]
+        name:
+          type: string
+        course_offering_id:
+          type: string
+          nullable: true
+
+    UpdateSubBatchInput:
+      type: object
+      properties:
+        kind:
+          type: string
+          enum: [lab, mentoring, workshop]
+        name:
+          type: string
+        course_offering_id:
+          type: string
+          nullable: true
+
+    SubBatchEnvelope:
+      type: object
+      required: [data, meta, links]
+      properties:
+        data:
+          $ref: '#/components/schemas/SubBatch'
+        meta:
+          type: object
+          properties:
+            timestamp:
+              type: string
+              format: date-time
+        links:
+          type: object
+          properties:
+            self:
+              type: string
+
+    SubBatchListEnvelope:
+      type: object
+      required: [data, meta, links]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/SubBatch'
+        meta:
+          type: object
+          required: [total]
+          properties:
+            total:
+              type: integer
+        links:
+          type: object
+          properties:
+            self:
+              type: string
+
+    SubBatchDeleteEnvelope:
+      type: object
+      required: [data, meta]
+      properties:
+        data:
+          type: object
+          required: [message]
+          properties:
+            message:
+              type: string
+        meta:
+          type: object
+          properties:
+            timestamp:
+              type: string
+              format: date-time

@@ -482,6 +482,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/batches/{id}/promotion-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Preview semester promotion effects (managing department shift and assignments to archive) without mutating state */
+        get: operations["previewBatchPromotion"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/batches/{id}/promote": {
         parameters: {
             query?: never;
@@ -1878,6 +1895,225 @@ export interface components {
                 self?: string;
             };
         };
+        Batch: {
+            id: string;
+            name: string;
+            program_id: string;
+            home_department_id: string;
+            managing_department_id: string;
+            academic_year_id: string;
+            regulation_id: string;
+            /** @enum {string} */
+            entry_type: "regular" | "lateral";
+            current_semester: number;
+            /** @enum {string} */
+            status: "active" | "archived" | "graduated";
+            scope_label: string;
+            home_path: string;
+            managing_path: string;
+            /** Format: date-time */
+            created_at?: string | null;
+            /** Format: date-time */
+            updated_at?: string | null;
+        };
+        BatchListEnvelope: {
+            data: components["schemas"]["Batch"][];
+            meta: {
+                current_page: number;
+                last_page: number;
+                per_page: number;
+                total: number;
+            };
+            links: {
+                self?: string;
+            };
+        };
+        PromotionPreviewDepartment: {
+            id: string;
+            code: string;
+            name: string;
+            managing_path: string;
+        };
+        PromotionPreviewAssignment: {
+            id: string;
+            user_id: string;
+            user_name: string;
+            role_key: string;
+        };
+        PromotionPreview: {
+            batch_id: string;
+            batch_name: string;
+            status: string;
+            current_semester: number;
+            next_semester: number | null;
+            can_promote: boolean;
+            reason: string | null;
+            current_managing_department: components["schemas"]["PromotionPreviewDepartment"];
+            projected_managing_department: components["schemas"]["PromotionPreviewDepartment"] | null;
+            governance_transfers: boolean;
+            sub_batches_count: number;
+            assignments_to_archive: components["schemas"]["PromotionPreviewAssignment"][];
+        };
+        PromotionPreviewEnvelope: {
+            data: components["schemas"]["PromotionPreview"];
+            meta: {
+                /** Format: date-time */
+                timestamp?: string;
+            };
+            links: {
+                self?: string;
+            };
+        };
+        Program: {
+            id: string;
+            department_id: string;
+            code: string;
+            name: string;
+            duration_semesters: number;
+            scope_label: string;
+        };
+        CreateProgramInput: {
+            department_id: string;
+            code: string;
+            name: string;
+            duration_semesters?: number;
+        };
+        UpdateProgramInput: {
+            name?: string;
+            duration_semesters?: number;
+        };
+        ProgramEnvelope: {
+            data: components["schemas"]["Program"];
+            links: {
+                self?: string;
+            };
+        };
+        ProgramListEnvelope: {
+            data: components["schemas"]["Program"][];
+            meta: {
+                total: number;
+            };
+            links: {
+                self?: string;
+            };
+        };
+        AcademicYear: {
+            id: string;
+            label: string;
+            /** Format: date */
+            start_date: string;
+            /** Format: date */
+            end_date: string;
+            is_current: boolean;
+        };
+        AcademicYearEnvelope: {
+            data: components["schemas"]["AcademicYear"];
+            links: {
+                self?: string;
+            };
+        };
+        AcademicYearListEnvelope: {
+            data: components["schemas"]["AcademicYear"][];
+            meta: {
+                total: number;
+            };
+            links: {
+                self?: string;
+            };
+        };
+        GovernanceRule: {
+            id: string;
+            home_department_id: string;
+            home_department_code: string;
+            semester_from: number;
+            semester_to: number;
+            managing_department_id: string;
+            managing_department_code: string;
+            affected_batches_count: number;
+            affected_sub_batches_count: number;
+        };
+        UpdateGovernanceRuleInput: {
+            managing_department_id?: string;
+            semester_from?: number;
+            semester_to?: number;
+        };
+        GovernanceRuleListEnvelope: {
+            data: components["schemas"]["GovernanceRule"][];
+            meta: {
+                total: number;
+            };
+            links: {
+                self?: string;
+            };
+        };
+        GovernanceRuleUpdateEnvelope: {
+            data: {
+                id: string;
+                home_department_id: string;
+                semester_from: number;
+                semester_to: number;
+                managing_department_id: string;
+            };
+            meta: {
+                /** Format: date-time */
+                timestamp?: string;
+                message?: string;
+            };
+            links: {
+                self?: string;
+            };
+        };
+        SubBatch: {
+            id: string;
+            batch_id: string;
+            /** @enum {string} */
+            kind: "lab" | "mentoring" | "workshop";
+            name: string;
+            course_offering_id: string | null;
+            scope_label: string;
+            home_path: string;
+            managing_path: string;
+        };
+        CreateSubBatchInput: {
+            /** @enum {string} */
+            kind: "lab" | "mentoring" | "workshop";
+            name: string;
+            course_offering_id?: string | null;
+        };
+        UpdateSubBatchInput: {
+            /** @enum {string} */
+            kind?: "lab" | "mentoring" | "workshop";
+            name?: string;
+            course_offering_id?: string | null;
+        };
+        SubBatchEnvelope: {
+            data: components["schemas"]["SubBatch"];
+            meta: {
+                /** Format: date-time */
+                timestamp?: string;
+            };
+            links: {
+                self?: string;
+            };
+        };
+        SubBatchListEnvelope: {
+            data: components["schemas"]["SubBatch"][];
+            meta: {
+                total: number;
+            };
+            links: {
+                self?: string;
+            };
+        };
+        SubBatchDeleteEnvelope: {
+            data: {
+                message: string;
+            };
+            meta: {
+                /** Format: date-time */
+                timestamp?: string;
+            };
+        };
     };
     responses: {
         /** @description RFC 7807 Problem Details error response. For 403 Forbidden on authenticated routes behind `EnsurePasswordNotMustChange`, returns problem type `password-change-required` when `must_change_password = true`, or `forbidden` when role/permission checks fail. */
@@ -2902,7 +3138,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["BatchListEnvelope"];
+                };
             };
         };
     };
@@ -2968,6 +3206,8 @@ export interface operations {
                 "application/json": {
                     name?: string;
                     /** @enum {string} */
+                    entry_type?: "regular" | "lateral";
+                    /** @enum {string} */
                     status?: "active" | "graduated" | "archived";
                 };
             };
@@ -2984,6 +3224,30 @@ export interface operations {
             };
             403: components["responses"]["ProblemDetails"];
             422: components["responses"]["ProblemDetails"];
+        };
+    };
+    previewBatchPromotion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Batch promotion preview */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PromotionPreviewEnvelope"];
+                };
+            };
+            403: components["responses"]["ProblemDetails"];
+            404: components["responses"]["ProblemDetails"];
         };
     };
     promoteBatchSemester: {
@@ -3523,7 +3787,9 @@ export interface operations {
     };
     listPrograms: {
         parameters: {
-            query?: never;
+            query?: {
+                department_id?: string;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -3535,7 +3801,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ProgramListEnvelope"];
+                };
             };
         };
     };
@@ -3548,13 +3816,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": {
-                    name: string;
-                    code: string;
-                    department_id: string;
-                    duration_semesters: number;
-                    is_active?: boolean;
-                };
+                "application/json": components["schemas"]["CreateProgramInput"];
             };
         };
         responses: {
@@ -3563,7 +3825,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ProgramEnvelope"];
+                };
             };
             403: components["responses"]["ProblemDetails"];
             422: components["responses"]["ProblemDetails"];
@@ -3585,8 +3849,11 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ProgramEnvelope"];
+                };
             };
+            403: components["responses"]["ProblemDetails"];
             404: components["responses"]["ProblemDetails"];
         };
     };
@@ -3601,13 +3868,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": {
-                    name?: string;
-                    code?: string;
-                    department_id?: string;
-                    duration_semesters?: number;
-                    is_active?: boolean;
-                };
+                "application/json": components["schemas"]["UpdateProgramInput"];
             };
         };
         responses: {
@@ -3616,15 +3877,20 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ProgramEnvelope"];
+                };
             };
             403: components["responses"]["ProblemDetails"];
+            404: components["responses"]["ProblemDetails"];
             422: components["responses"]["ProblemDetails"];
         };
     };
     listAcademicYears: {
         parameters: {
-            query?: never;
+            query?: {
+                current_only?: boolean;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -3636,7 +3902,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["AcademicYearListEnvelope"];
+                };
             };
         };
     };
@@ -3665,7 +3933,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["AcademicYearEnvelope"];
+                };
             };
             403: components["responses"]["ProblemDetails"];
             422: components["responses"]["ProblemDetails"];
@@ -3687,7 +3957,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["AcademicYearEnvelope"];
+                };
             };
             404: components["responses"]["ProblemDetails"];
         };
@@ -3719,9 +3991,12 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["AcademicYearEnvelope"];
+                };
             };
             403: components["responses"]["ProblemDetails"];
+            404: components["responses"]["ProblemDetails"];
             422: components["responses"]["ProblemDetails"];
         };
     };
@@ -3775,7 +4050,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["GovernanceRuleListEnvelope"];
+                };
             };
         };
     };
@@ -3788,15 +4065,24 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateGovernanceRuleInput"];
+            };
+        };
         responses: {
             /** @description Governance rule updated */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["GovernanceRuleUpdateEnvelope"];
+                };
             };
+            403: components["responses"]["ProblemDetails"];
+            404: components["responses"]["ProblemDetails"];
+            422: components["responses"]["ProblemDetails"];
         };
     };
     listBatchSubBatches: {
@@ -3815,8 +4101,12 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["SubBatchListEnvelope"];
+                };
             };
+            403: components["responses"]["ProblemDetails"];
+            404: components["responses"]["ProblemDetails"];
         };
     };
     createBatchSubBatch: {
@@ -3828,15 +4118,24 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateSubBatchInput"];
+            };
+        };
         responses: {
             /** @description Sub-batch created */
             201: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["SubBatchEnvelope"];
+                };
             };
+            403: components["responses"]["ProblemDetails"];
+            404: components["responses"]["ProblemDetails"];
+            422: components["responses"]["ProblemDetails"];
         };
     };
     getSubBatch: {
@@ -3855,8 +4154,12 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["SubBatchEnvelope"];
+                };
             };
+            403: components["responses"]["ProblemDetails"];
+            404: components["responses"]["ProblemDetails"];
         };
     };
     updateSubBatch: {
@@ -3868,15 +4171,24 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateSubBatchInput"];
+            };
+        };
         responses: {
             /** @description Sub-batch updated */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["SubBatchEnvelope"];
+                };
             };
+            403: components["responses"]["ProblemDetails"];
+            404: components["responses"]["ProblemDetails"];
+            422: components["responses"]["ProblemDetails"];
         };
     };
     deleteSubBatch: {
@@ -3895,8 +4207,12 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["SubBatchDeleteEnvelope"];
+                };
             };
+            403: components["responses"]["ProblemDetails"];
+            404: components["responses"]["ProblemDetails"];
         };
     };
     getSetupStatus: {
