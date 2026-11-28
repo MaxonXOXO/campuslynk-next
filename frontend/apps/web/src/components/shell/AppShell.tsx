@@ -39,6 +39,7 @@ import {
 import {
   RiBuilding2Line,
   RiDashboardLine,
+  RiGraduationCapLine,
   RiHistoryLine,
   RiLogoutBoxRLine,
   RiNotification3Line,
@@ -66,6 +67,7 @@ const NAV_ICONS: Record<NavIconKey, React.ComponentType<{ className?: string }>>
   overview: RiDashboardLine,
   principal: RiShieldUserLine,
   departments: RiBuilding2Line,
+  programs: RiGraduationCapLine,
   users: RiUserSettingsLine,
   setup: RiSettings4Line,
   audit: RiHistoryLine,
@@ -126,6 +128,20 @@ export function AppShell({ activeSlug = null, children }: AppShellProps) {
         { label: "Home", href: "/home", icon: "overview" as const, exact: true },
         { label: "Profile", href: "/profile", icon: "users" as const, exact: true },
       ];
+  const primaryNavItems = navItems.filter((item) => !item.group);
+  const groupedNavSections = React.useMemo(() => {
+    const groups = new Map<string, (typeof navItems)[number][]>();
+    for (const item of navItems) {
+      if (!item.group) continue;
+      const existing = groups.get(item.group);
+      if (existing) {
+        existing.push(item);
+      } else {
+        groups.set(item.group, [item]);
+      }
+    }
+    return Array.from(groups.entries());
+  }, [navItems]);
 
   return (
     <SidebarProvider>
@@ -156,7 +172,7 @@ export function AppShell({ activeSlug = null, children }: AppShellProps) {
             <SidebarGroupLabel>{meta ? `${meta.label} Workspace` : "Account"}</SidebarGroupLabel>
             <SidebarGroupContent>
               <SidebarMenu>
-                {navItems.map((item) => {
+                {primaryNavItems.map((item) => {
                   const Icon = NAV_ICONS[item.icon];
                   const isActive = item.exact
                     ? pathname === item.href
@@ -188,6 +204,35 @@ export function AppShell({ activeSlug = null, children }: AppShellProps) {
               </SidebarMenu>
             </SidebarGroupContent>
           </SidebarGroup>
+
+          {groupedNavSections.map(([groupLabel, items]) => (
+            <SidebarGroup key={groupLabel}>
+              <SidebarGroupLabel>{groupLabel}</SidebarGroupLabel>
+              <SidebarGroupContent>
+                <SidebarMenu>
+                  {items.map((item) => {
+                    const Icon = NAV_ICONS[item.icon];
+                    const isActive = item.exact
+                      ? pathname === item.href
+                      : pathname === item.href || pathname.startsWith(`${item.href}/`);
+
+                    return (
+                      <SidebarMenuItem key={item.href}>
+                        <SidebarMenuButton
+                          isActive={isActive}
+                          tooltip={item.label}
+                          render={<Link href={item.href} />}
+                        >
+                          <Icon className="size-4" aria-hidden="true" />
+                          <span>{item.label}</span>
+                        </SidebarMenuButton>
+                      </SidebarMenuItem>
+                    );
+                  })}
+                </SidebarMenu>
+              </SidebarGroupContent>
+            </SidebarGroup>
+          ))}
         </SidebarContent>
 
         <SidebarFooter className="border-t border-border p-2">

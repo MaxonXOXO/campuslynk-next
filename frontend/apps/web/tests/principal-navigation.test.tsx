@@ -81,20 +81,23 @@ describe("Principal navigation and dual-role workspace switching", () => {
     cleanup();
   });
 
-  it("configures Principal sidebar with Overview, Departments, Users, and Audit Trail (no Super Admin or setup routes)", () => {
+  it("configures Principal sidebar with Overview, Departments, Users, Audit Trail, and Academics/Programs (no Super Admin or setup routes)", () => {
     const items = WORKSPACE_NAV.principal;
     expect(items.map((item) => item.label)).toEqual([
       "Overview",
       "Departments",
       "Users",
       "Audit Trail",
+      "Programs",
     ]);
     expect(items.map((item) => item.href)).toEqual([
       "/w/principal",
       "/w/principal/departments",
       "/w/principal/users",
       "/w/principal/audit",
+      "/w/principal/programs",
     ]);
+    expect(items.find((item) => item.href === "/w/principal/programs")?.group).toBe("Academics");
     for (const item of items) {
       expect(item.href).not.toMatch(/^\/w\/super-admin/);
       expect(item.href).not.toMatch(/^\/setup/);
