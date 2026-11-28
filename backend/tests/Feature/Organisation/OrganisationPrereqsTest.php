@@ -405,4 +405,3 @@ it('matches GET /batches/{id}/promotion-preview with actual PromoteBatchSemester
         $this->tenantContext->forget();
     }
 });
-

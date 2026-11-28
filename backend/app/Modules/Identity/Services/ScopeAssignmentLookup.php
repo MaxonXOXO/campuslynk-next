@@ -48,4 +48,3 @@ class ScopeAssignmentLookup implements ScopeAssignmentLookupContract
         return $result;
     }
 }
-

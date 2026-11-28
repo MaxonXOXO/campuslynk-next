@@ -101,7 +101,7 @@ class ProgramController
         /** @var Department $department */
         $department = Department::findOrFail((string) $validated['department_id']);
 
-        if (! $this->authorizer->can($user, 'organisation.department.manage', $department)) {
+        if (! $this->authorizer->can($user, 'organisation.program.manage', $department)) {
             return response()->json([
                 'type' => ProblemDetails::type('forbidden'),
                 'title' => 'Forbidden',
@@ -140,7 +140,7 @@ class ProgramController
         /** @var Program $program */
         $program = Program::with('department')->findOrFail($id);
 
-        if (! $this->authorizer->can($user, 'organisation.department.manage', $program->department)) {
+        if (! $this->authorizer->can($user, 'organisation.program.manage', $program->department)) {
             return response()->json([
                 'type' => ProblemDetails::type('forbidden'),
                 'title' => 'Forbidden',

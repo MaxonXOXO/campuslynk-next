@@ -75,7 +75,7 @@ class GovernanceRuleController
         /** @var DepartmentSemesterGovernance $rule */
         $rule = DepartmentSemesterGovernance::with('homeDepartment')->findOrFail($id);
 
-        if (! $this->authorizer->can($user, 'organisation.department.manage', $rule->homeDepartment)) {
+        if (! $this->authorizer->can($user, 'organisation.governance.manage', $rule->homeDepartment)) {
             return response()->json([
                 'type' => ProblemDetails::type('forbidden'),
                 'title' => 'Forbidden',

@@ -205,13 +205,13 @@ Route::prefix('v1')->group(function (): void {
                 ->middleware(RequirePermission::class.':organisation.batch.view')
                 ->name('api.v1.programs.index');
             Route::post('/programs', [ProgramController::class, 'store'])
-                ->middleware(RequirePermission::class.':organisation.department.manage')
+                ->middleware(RequirePermission::class.':organisation.program.manage')
                 ->name('api.v1.programs.store');
             Route::get('/programs/{id}', [ProgramController::class, 'show'])
                 ->middleware(RequirePermission::class.':organisation.batch.view')
                 ->name('api.v1.programs.show');
             Route::put('/programs/{id}', [ProgramController::class, 'update'])
-                ->middleware(RequirePermission::class.':organisation.department.manage')
+                ->middleware(RequirePermission::class.':organisation.program.manage')
                 ->name('api.v1.programs.update');
 
             Route::get('/academic-years', [AcademicYearController::class, 'index'])
@@ -270,7 +270,7 @@ Route::prefix('v1')->group(function (): void {
                 ->middleware(RequirePermission::class.':organisation.batch.view')
                 ->name('api.v1.governance-rules.index');
             Route::put('/governance-rules/{id}', [GovernanceRuleController::class, 'update'])
-                ->middleware(RequirePermission::class.':organisation.department.manage')
+                ->middleware(RequirePermission::class.':organisation.governance.manage')
                 ->name('api.v1.governance-rules.update');
 
             // Organisation: Batches

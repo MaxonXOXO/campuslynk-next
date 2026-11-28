@@ -14,4 +14,3 @@ interface ScopeAssignmentLookupContract
      */
     public function findActiveAssignmentsForScope(string $scopeLabel, array $roleKeys): array;
 }
-
