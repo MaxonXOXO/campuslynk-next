@@ -7,11 +7,13 @@ namespace App\Modules\Organisation\Http\Controllers;
 use App\Core\Contracts\ScopeAuthorizerContract;
 use App\Core\Http\ProblemDetails;
 use App\Modules\Organisation\Actions\CreateBatchAction;
+use App\Modules\Organisation\Actions\PreviewBatchPromotionAction;
 use App\Modules\Organisation\Actions\PromoteBatchSemesterAction;
 use App\Modules\Organisation\Actions\UpdateBatchAction;
 use App\Modules\Organisation\Http\Requests\CreateBatchRequest;
 use App\Modules\Organisation\Http\Resources\BatchResource;
 use App\Modules\Organisation\Models\Batch;
+use App\Modules\Organisation\Models\Department;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -48,6 +50,21 @@ class BatchController
 
     public function store(CreateBatchRequest $request, CreateBatchAction $action): JsonResponse
     {
+        /** @var Authenticatable $user */
+        $user = $request->user();
+
+        /** @var Department $homeDepartment */
+        $homeDepartment = Department::findOrFail((string) $request->validated('home_department_id'));
+
+        if (! $this->authorizer->can($user, 'organisation.batch.create', $homeDepartment)) {
+            return response()->json([
+                'type' => ProblemDetails::type('forbidden'),
+                'title' => 'Forbidden',
+                'status' => 403,
+                'detail' => 'You do not have permission to create a batch in this department.',
+            ], 403, ['Content-Type' => 'application/problem+json']);
+        }
+
         $batch = $action->execute(
             programId: (string) $request->validated('program_id'),
             homeDepartmentId: (string) $request->validated('home_department_id'),
@@ -160,6 +177,34 @@ class BatchController
             ],
             'links' => [
                 'self' => url("/api/v1/batches/{$promoted->id}"),
+            ],
+        ]);
+    }
+
+    public function promotionPreview(Request $request, string $id, PreviewBatchPromotionAction $action): JsonResponse
+    {
+        /** @var Authenticatable $user */
+        $user = $request->user();
+
+        /** @var Batch $batch */
+        $batch = Batch::findOrFail($id);
+
+        if (! $this->authorizer->can($user, 'organisation.batch.promote_semester', $batch)) {
+            return response()->json([
+                'type' => ProblemDetails::type('forbidden'),
+                'title' => 'Forbidden',
+                'status' => 403,
+                'detail' => 'You do not have permission to preview promotion for this batch.',
+            ], 403, ['Content-Type' => 'application/problem+json']);
+        }
+
+        return response()->json([
+            'data' => $action->execute($batch),
+            'meta' => [
+                'timestamp' => now()->toIso8601String(),
+            ],
+            'links' => [
+                'self' => url("/api/v1/batches/{$batch->id}/promotion-preview"),
             ],
         ]);
     }

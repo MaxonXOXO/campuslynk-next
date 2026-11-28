@@ -286,6 +286,9 @@ Route::prefix('v1')->group(function (): void {
             Route::put('/batches/{id}', [BatchController::class, 'update'])
                 ->middleware(RequirePermission::class.':organisation.batch.create')
                 ->name('api.v1.batches.update');
+            Route::get('/batches/{id}/promotion-preview', [BatchController::class, 'promotionPreview'])
+                ->middleware(RequirePermission::class.':organisation.batch.promote_semester')
+                ->name('api.v1.batches.promotion-preview');
             Route::post('/batches/{id}/promote', [BatchController::class, 'promote'])
                 ->middleware(RequirePermission::class.':organisation.batch.promote_semester')
                 ->name('api.v1.batches.promote');
