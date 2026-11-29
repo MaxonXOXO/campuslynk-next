@@ -137,7 +137,7 @@ class BatchController
         $validated = $request->validate([
             'name' => ['sometimes', 'string', 'max:100'],
             'entry_type' => ['sometimes', 'string', 'in:regular,lateral'],
-            'status' => ['sometimes', 'string', 'in:active,archived,graduated'],
+            'status' => ['prohibited'],
         ]);
 
         $updated = $action->execute($batch, $validated);

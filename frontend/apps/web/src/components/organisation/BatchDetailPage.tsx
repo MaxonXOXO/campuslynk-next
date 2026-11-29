@@ -110,7 +110,6 @@ export function BatchDetailPage({
   const [editForm, setEditForm] = React.useState({
     name: "",
     entry_type: "regular" as "regular" | "lateral",
-    status: "active" as "active" | "archived" | "graduated",
   });
   const [editFieldErrors, setEditFieldErrors] = React.useState<Record<string, string>>({});
   const [editGeneralError, setEditGeneralError] = React.useState<string | null>(null);
@@ -182,7 +181,7 @@ export function BatchDetailPage({
 
   const updateMutation = useApiMutation<
     unknown,
-    { name?: string; entry_type?: "regular" | "lateral"; status?: "active" | "archived" | "graduated" }
+    { name?: string; entry_type?: "regular" | "lateral" }
   >({
     mutationFn: (api, body) => api.organisation.batches.update(batchId, body),
     invalidateKeys: [
@@ -244,8 +243,6 @@ export function BatchDetailPage({
     setEditForm({
       name: batch.name,
       entry_type: batch.entry_type === "lateral" ? "lateral" : "regular",
-      status:
-        batch.status === "archived" || batch.status === "graduated" ? batch.status : "active",
     });
     setEditFieldErrors({});
     setEditGeneralError(null);
@@ -274,7 +271,6 @@ export function BatchDetailPage({
     updateMutation.mutate({
       name: editForm.name.trim(),
       entry_type: editForm.entry_type,
-      status: editForm.status,
     });
   };
 
@@ -434,7 +430,7 @@ export function BatchDetailPage({
               <DialogHeader>
                 <DialogTitle>Edit Batch</DialogTitle>
                 <DialogDescription>
-                  Update cohort display details, entry type, or lifecycle status.
+                  Update cohort display name or entry type. Lifecycle status transitions (archive/graduate) use dedicated workflows.
                 </DialogDescription>
               </DialogHeader>
               <form onSubmit={handleEditSubmit} className="space-y-4">
@@ -458,50 +454,25 @@ export function BatchDetailPage({
                   )}
                 </div>
 
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <div className="space-y-1.5">
-                    <Label htmlFor="edit-batch-entry">Entry Type</Label>
-                    <Select
-                      value={editForm.entry_type}
-                      onValueChange={(value) =>
-                        setEditForm((prev) => ({
-                          ...prev,
-                          entry_type: (value as "regular" | "lateral") ?? "regular",
-                        }))
-                      }
-                    >
-                      <SelectTrigger id="edit-batch-entry" className="w-full">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="regular">Regular</SelectItem>
-                        <SelectItem value="lateral">Lateral</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <Label htmlFor="edit-batch-status">Status</Label>
-                    <Select
-                      value={editForm.status}
-                      onValueChange={(value) =>
-                        setEditForm((prev) => ({
-                          ...prev,
-                          status:
-                            (value as "active" | "archived" | "graduated") ?? "active",
-                        }))
-                      }
-                    >
-                      <SelectTrigger id="edit-batch-status" className="w-full">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="active">Active</SelectItem>
-                        <SelectItem value="archived">Archived</SelectItem>
-                        <SelectItem value="graduated">Graduated</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="edit-batch-entry">Entry Type</Label>
+                  <Select
+                    value={editForm.entry_type}
+                    onValueChange={(value) =>
+                      setEditForm((prev) => ({
+                        ...prev,
+                        entry_type: (value as "regular" | "lateral") ?? "regular",
+                      }))
+                    }
+                  >
+                    <SelectTrigger id="edit-batch-entry" className="w-full">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="regular">Regular</SelectItem>
+                      <SelectItem value="lateral">Lateral</SelectItem>
+                    </SelectContent>
+                  </Select>
                 </div>
 
                 <DialogFooter>

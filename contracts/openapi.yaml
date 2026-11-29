@@ -1125,9 +1125,6 @@ paths:
                 entry_type:
                   type: string
                   enum: [regular, lateral]
-                status:
-                  type: string
-                  enum: [active, graduated, archived]
       responses:
         '200':
           description: Batch updated

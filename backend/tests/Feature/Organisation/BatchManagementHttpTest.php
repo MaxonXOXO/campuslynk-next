@@ -963,17 +963,29 @@ it('supports batch update and deactivation (allowed, unauthorized, cross-tenant)
         $createAction = app(CreateBatchAction::class);
         $batch = $createAction->execute($progCE->id, $deptCE->id, $acadYear->id, $reg2021->id, 'Civil Batch Original', 'regular', 3);
 
-        // 1. Allowed role updates batch
+        // 1. Allowed role updates batch metadata (name & entry_type)
         $updateRes = $this->withHeaders([
             'Authorization' => "Bearer {$hodTokenA}",
         ])->putJson("http://bupa.test/api/v1/batches/{$batch->id}", [
             'name' => 'Civil Batch Renamed',
-            'status' => 'graduated',
+            'entry_type' => 'lateral',
         ]);
 
         $updateRes->assertStatus(200);
         expect($updateRes->json('data.name'))->toBe('Civil Batch Renamed')
-            ->and($updateRes->json('data.status'))->toBe('graduated');
+            ->and($updateRes->json('data.entry_type'))->toBe('lateral')
+            ->and($updateRes->json('data.status'))->toBe('active');
+
+        // 1b. Lifecycle status changes via plain PUT /batches/{id} are rejected (422)
+        $this->app['auth']->forgetGuards();
+        $this->withHeaders([
+            'Authorization' => "Bearer {$hodTokenA}",
+        ])->putJson("http://bupa.test/api/v1/batches/{$batch->id}", [
+            'status' => 'graduated',
+        ])->assertStatus(422);
+
+        $this->tenantContext->setTenant($tenantA);
+        expect($batch->fresh()->status)->toBe('active');
 
         // 2. Unauthorized role receives 403 Forbidden
         $this->app['auth']->forgetGuards();

@@ -3210,8 +3210,6 @@ export interface operations {
                     name?: string;
                     /** @enum {string} */
                     entry_type?: "regular" | "lateral";
-                    /** @enum {string} */
-                    status?: "active" | "graduated" | "archived";
                 };
             };
         };
