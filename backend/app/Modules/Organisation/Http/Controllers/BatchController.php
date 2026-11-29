@@ -6,6 +6,7 @@ namespace App\Modules\Organisation\Http\Controllers;
 
 use App\Core\Contracts\ScopeAuthorizerContract;
 use App\Core\Http\ProblemDetails;
+use App\Core\Tenancy\TenantContext;
 use App\Modules\Organisation\Actions\CreateBatchAction;
 use App\Modules\Organisation\Actions\PreviewBatchPromotionAction;
 use App\Modules\Organisation\Actions\PromoteBatchSemesterAction;
@@ -17,6 +18,8 @@ use App\Modules\Organisation\Models\Department;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
+use InvalidArgumentException;
 use Symfony\Component\HttpFoundation\Response;
 
 class BatchController
@@ -167,10 +170,34 @@ class BatchController
             ], 403, ['Content-Type' => 'application/problem+json']);
         }
 
-        $promoted = $action->execute($batch);
+        $rawIdempotencyKey = trim((string) $request->header('Idempotency-Key', ''));
+        $cacheKey = null;
+        if ($rawIdempotencyKey !== '') {
+            $tenant = app(TenantContext::class)->getTenant();
+            $tenantId = $tenant !== null ? $tenant->id : 'default';
+            $userId = (string) $user->getAuthIdentifier();
+            $cacheKey = 'batch_promote:'.hash('sha256', "{$tenantId}|{$userId}|{$batch->id}|{$rawIdempotencyKey}");
 
-        return response()->json([
-            'data' => new BatchResource($promoted),
+            /** @var array<string, mixed>|null $cached */
+            $cached = Cache::get($cacheKey);
+            if (is_array($cached)) {
+                return response()->json($cached);
+            }
+        }
+
+        try {
+            $promoted = $action->execute($batch);
+        } catch (InvalidArgumentException $e) {
+            return response()->json([
+                'type' => ProblemDetails::type('validation-error'),
+                'title' => 'Promotion rejected',
+                'status' => 422,
+                'detail' => $e->getMessage(),
+            ], 422, ['Content-Type' => 'application/problem+json']);
+        }
+
+        $payload = [
+            'data' => (new BatchResource($promoted))->resolve($request),
             'meta' => [
                 'timestamp' => now()->toIso8601String(),
                 'message' => "Batch successfully promoted to Semester {$promoted->current_semester}.",
@@ -178,7 +205,13 @@ class BatchController
             'links' => [
                 'self' => url("/api/v1/batches/{$promoted->id}"),
             ],
-        ]);
+        ];
+
+        if ($cacheKey !== null) {
+            Cache::put($cacheKey, $payload, now()->addMinutes(10));
+        }
+
+        return response()->json($payload);
     }
 
     public function promotionPreview(Request $request, string $id, PreviewBatchPromotionAction $action): JsonResponse
