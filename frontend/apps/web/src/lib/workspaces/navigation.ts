@@ -6,6 +6,7 @@ export type NavIconKey =
   | "departments"
   | "programs"
   | "batches"
+  | "governance"
   | "users"
   | "setup"
   | "audit";
@@ -79,6 +80,12 @@ export const WORKSPACE_NAV: Readonly<Record<WorkspaceSlug, readonly WorkspaceNav
       label: "Batches",
       href: "/w/principal/batches",
       icon: "batches",
+      group: "Academics",
+    },
+    {
+      label: "Governance",
+      href: "/w/principal/governance",
+      icon: "governance",
       group: "Academics",
     },
   ],
