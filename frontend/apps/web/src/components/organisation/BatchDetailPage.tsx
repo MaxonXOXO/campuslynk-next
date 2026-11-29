@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import type { components } from "@academic-suite/api-client";
 import {
   Alert,
@@ -100,6 +101,7 @@ export function BatchDetailPage({
   canEdit: canEditProp,
   canPromote: canPromoteProp,
 }: BatchDetailPageProps) {
+  const router = useRouter();
   const { state } = useSession();
   const capabilities = state.user?.capabilities ?? [];
   const canEdit = canEditProp ?? capabilities.includes("organisation.batch.create");
@@ -117,6 +119,8 @@ export function BatchDetailPage({
   const [promoteOpen, setPromoteOpen] = React.useState(false);
   const [promoteIdempotencyKey, setPromoteIdempotencyKey] = React.useState("");
   const [promoteError, setPromoteError] = React.useState<string | null>(null);
+  const [promotedToSemester, setPromotedToSemester] = React.useState<number | null>(null);
+  const [handoffRedirecting, setHandoffRedirecting] = React.useState(false);
 
   const batchQuery = useApiQuery({
     queryKey: ["organisation", "batches", batchId],
@@ -221,6 +225,7 @@ export function BatchDetailPage({
       toast.success(
         msg ?? `Batch promoted to Semester ${res.data.current_semester}.`
       );
+      setPromotedToSemester(res.data.current_semester);
       setPromoteOpen(false);
       setPromoteError(null);
     },
@@ -275,10 +280,27 @@ export function BatchDetailPage({
   };
 
   const status = problemStatus(batchQuery.error);
-  const loading = batchQuery.isPending;
-  const loadError = batchQuery.error
-    ? getGeneralErrorMessage(batchQuery.error, "Failed to load batch details.")
-    : null;
+  const isHandoffLoss =
+    (promotedToSemester !== null || handoffRedirecting) && (status === 403 || status === 404);
+
+  React.useEffect(() => {
+    if (promotedToSemester === null) return;
+    if (status === 403 || status === 404) {
+      setHandoffRedirecting(true);
+      setPromotedToSemester(null);
+      router.push(backHref);
+      return;
+    }
+    if (!batchQuery.error && batch?.current_semester === promotedToSemester) {
+      setPromotedToSemester(null);
+    }
+  }, [promotedToSemester, status, batchQuery.error, batch?.current_semester, router, backHref]);
+
+  const loading = batchQuery.isPending || handoffRedirecting || isHandoffLoss;
+  const loadError =
+    !isHandoffLoss && !handoffRedirecting && batchQuery.error
+      ? getGeneralErrorMessage(batchQuery.error, "Failed to load batch details.")
+      : null;
 
   const canAdvanceSemester = Boolean(batch && batch.status === "active" && batch.current_semester < 6);
   const terminalNote =

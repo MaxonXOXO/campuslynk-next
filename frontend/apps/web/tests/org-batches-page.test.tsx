@@ -21,6 +21,7 @@ beforeAll(() => {
 });
 
 const mocks = vi.hoisted(() => ({
+  routerPush: vi.fn(),
   toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() },
   capabilities: [
     "organisation.batch.view",
@@ -61,6 +62,12 @@ vi.mock("@/lib/auth/session-provider", () => ({
         ],
       },
     },
+  }),
+}));
+
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({
+    push: mocks.routerPush,
   }),
 }));
 
@@ -397,6 +404,72 @@ describe("BatchesPage and BatchDetailPage", () => {
         "Semester 6 reached — graduation and archive workflows will be added in a future release."
       )
     ).toBeInTheDocument();
+  });
+
+  it("redirects back to batches list without showing Access denied when S2->S3 handoff revokes coordinator access", async () => {
+    const user = userEvent.setup();
+    mocks.client.organisation.batches.get
+      .mockResolvedValueOnce({
+        data: S2_BATCH,
+        meta: {},
+        links: { self: "" },
+      })
+      .mockRejectedValue(
+        new ApiError({
+          type: "https://academic-suite.test/problems/forbidden",
+          title: "Forbidden",
+          status: 403,
+          detail: "You do not have permission to view this batch.",
+        })
+      );
+    mocks.client.organisation.batches.promotionPreview.mockResolvedValue({
+      data: {
+        batch_id: "b_s2",
+        batch_name: "CE 2026-2029",
+        status: "active",
+        current_semester: 2,
+        next_semester: 3,
+        can_promote: true,
+        reason: null,
+        current_managing_department: {
+          id: "d_gen",
+          code: "GEN_AIDED",
+          name: "General Aided",
+          managing_path: "i_carmel.s_aided.d_gen.p_dce.b_ce_2026",
+        },
+        projected_managing_department: {
+          id: "d_ce",
+          code: "CE",
+          name: "Civil Engineering",
+          managing_path: "i_carmel.s_aided.d_ce.p_dce.b_ce_2026",
+        },
+        governance_transfers: true,
+        sub_batches_count: 1,
+        assignments_to_archive: [],
+      },
+      meta: {},
+      links: { self: "" },
+    });
+    mocks.client.organisation.batches.promote.mockResolvedValueOnce({
+      data: { ...S2_BATCH, current_semester: 3, managing_department_id: "d_ce" },
+      meta: { message: "Batch successfully promoted to Semester 3." },
+      links: { self: "" },
+    });
+
+    renderWithQueryClient(<BatchDetailPage batchId="b_s2" backHref="/w/gen-coord/batches" />);
+    await screen.findByRole("heading", { name: "CE 2026-2029" });
+    await user.click(screen.getByRole("button", { name: /promote semester/i }));
+
+    const dialog = await screen.findByRole("dialog");
+    const confirmBtn = await within(dialog).findByRole("button", { name: "Confirm Promote" });
+    await waitFor(() => expect(confirmBtn).not.toBeDisabled());
+    await user.click(confirmBtn);
+
+    await waitFor(() => {
+      expect(mocks.toast.success).toHaveBeenCalledWith("Batch successfully promoted to Semester 3.");
+      expect(mocks.routerPush).toHaveBeenCalledWith("/w/gen-coord/batches");
+    });
+    expect(screen.queryByText("Access denied")).not.toBeInTheDocument();
   });
 
   it("renders ErrorState when fetching a batch fails", async () => {
