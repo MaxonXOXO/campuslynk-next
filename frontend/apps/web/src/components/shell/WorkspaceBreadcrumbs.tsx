@@ -78,7 +78,9 @@ export function buildBreadcrumbTrail(
     const label =
       i > 0 && parts[i - 1] === "departments"
         ? "Department Hierarchy"
-        : formatSegmentLabel(part, currentHref, activeSlug);
+        : i > 0 && parts[i - 1] === "batches"
+          ? "Batch Details"
+          : formatSegmentLabel(part, currentHref, activeSlug);
 
     if (isLastPathSegment && part === "settings" && categoryParam) {
       const cat = CONTROL_PANEL_CATEGORIES.find((c) => c.id === categoryParam);

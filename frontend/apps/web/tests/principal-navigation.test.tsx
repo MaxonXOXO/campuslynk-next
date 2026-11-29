@@ -81,7 +81,7 @@ describe("Principal navigation and dual-role workspace switching", () => {
     cleanup();
   });
 
-  it("configures Principal sidebar with Overview, Departments, Users, Audit Trail, and Academics/Programs (no Super Admin or setup routes)", () => {
+  it("configures Principal sidebar with Overview, Departments, Users, Audit Trail, and Academics/Programs + Batches (no Super Admin or setup routes)", () => {
     const items = WORKSPACE_NAV.principal;
     expect(items.map((item) => item.label)).toEqual([
       "Overview",
@@ -89,6 +89,7 @@ describe("Principal navigation and dual-role workspace switching", () => {
       "Users",
       "Audit Trail",
       "Programs",
+      "Batches",
     ]);
     expect(items.map((item) => item.href)).toEqual([
       "/w/principal",
@@ -96,8 +97,10 @@ describe("Principal navigation and dual-role workspace switching", () => {
       "/w/principal/users",
       "/w/principal/audit",
       "/w/principal/programs",
+      "/w/principal/batches",
     ]);
     expect(items.find((item) => item.href === "/w/principal/programs")?.group).toBe("Academics");
+    expect(items.find((item) => item.href === "/w/principal/batches")?.group).toBe("Academics");
     for (const item of items) {
       expect(item.href).not.toMatch(/^\/w\/super-admin/);
       expect(item.href).not.toMatch(/^\/setup/);

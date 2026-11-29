@@ -23,6 +23,10 @@ final class PromoteBatchSemesterAction
 
     public function execute(Batch $batch): Batch
     {
+        if ($batch->status !== 'active') {
+            throw new InvalidArgumentException("Batch [{$batch->name}] has status [{$batch->status}]; only active batches can be promoted.");
+        }
+
         if ($batch->current_semester >= 6) {
             throw new InvalidArgumentException("Batch [{$batch->name}] is already in semester 6 and cannot be promoted further.");
         }
