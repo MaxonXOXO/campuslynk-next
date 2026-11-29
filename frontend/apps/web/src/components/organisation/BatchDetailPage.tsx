@@ -43,6 +43,7 @@ import {
 import { toast } from "sonner";
 import { ErrorState } from "@/components/common/ErrorState";
 import { StatCard } from "@/components/common/StatCard";
+import { SubBatchesSection } from "@/components/organisation/SubBatchesSection";
 import { useSession } from "@/lib/auth/session-provider";
 import { problemStatus } from "@/lib/auth/problem";
 import {
@@ -209,6 +210,7 @@ export function BatchDetailPage({
     invalidateKeys: [
       ["organisation", "batches"],
       ["organisation", "batches", batchId],
+      ["organisation", "batches", batchId, "sub-batches"],
       ["organisation", "batches", batchId, "promotion-preview"],
     ],
     onSuccess: (res) => {
@@ -405,6 +407,8 @@ export function BatchDetailPage({
               </div>
             </CardContent>
           </Card>
+
+          <SubBatchesSection batchId={batch.id} canManage={canEdit} />
 
           {/* Edit Batch Dialog */}
           <Dialog

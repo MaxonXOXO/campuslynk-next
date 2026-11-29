@@ -38,6 +38,7 @@ const mocks = vi.hoisted(() => ({
         promotionPreview: vi.fn(),
         promote: vi.fn(),
       },
+      subBatches: { list: vi.fn(), create: vi.fn(), update: vi.fn(), delete: vi.fn() },
       programs: { list: vi.fn() },
       departments: { list: vi.fn() },
       academicYears: { list: vi.fn(), create: vi.fn() },
@@ -143,6 +144,11 @@ describe("BatchesPage and BatchDetailPage", () => {
     mocks.client.organisation.programs.list.mockResolvedValue({ data: PROGRAMS });
     mocks.client.organisation.academicYears.list.mockResolvedValue({ data: YEARS });
     mocks.client.organisation.regulations.list.mockResolvedValue({ data: REGULATIONS });
+    mocks.client.organisation.subBatches.list.mockResolvedValue({
+      data: [],
+      meta: { total: 0 },
+      links: { self: "" },
+    });
     mocks.client.organisation.batches.list.mockResolvedValue({
       data: [S2_BATCH, S6_BATCH],
       meta: { current_page: 1, last_page: 1, per_page: 25, total: 2 },
