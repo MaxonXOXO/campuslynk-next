@@ -157,7 +157,9 @@ it('grants Principal institution-wide Organisation management permissions and en
 
         $this->app['auth']->forgetGuards();
         $this->withHeaders(['Authorization' => "Bearer {$principalToken}"])
-            ->postJson("http://orgscope.test/api/v1/batches/{$createdBatchId}/promote")
+            ->postJson("http://orgscope.test/api/v1/batches/{$createdBatchId}/promote", [
+                'expected_current_semester' => 1,
+            ])
             ->assertStatus(200)
             ->assertJsonPath('data.current_semester', 2);
 
@@ -374,7 +376,9 @@ it('matches GET /batches/{id}/promotion-preview with actual PromoteBatchSemester
         // 2. Execute promotion and verify actual state equals preview
         $this->app['auth']->forgetGuards();
         $promoteRes = $this->withHeaders(['Authorization' => "Bearer {$token}"])
-            ->postJson("http://preview.test/api/v1/batches/{$s2Batch->id}/promote");
+            ->postJson("http://preview.test/api/v1/batches/{$s2Batch->id}/promote", [
+                'expected_current_semester' => 2,
+            ]);
 
         $promoteRes->assertStatus(200)
             ->assertJsonPath('data.current_semester', 3)

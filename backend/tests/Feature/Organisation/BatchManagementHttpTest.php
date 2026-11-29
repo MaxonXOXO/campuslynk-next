@@ -204,7 +204,9 @@ it('allows authorized users to create and promote batches', function () {
         // Promote Batch to Semester 4
         $promoteResponse = $this->withHeaders([
             'Authorization' => "Bearer {$token}",
-        ])->postJson("http://batchcr.test/api/v1/batches/{$batchId}/promote");
+        ])->postJson("http://batchcr.test/api/v1/batches/{$batchId}/promote", [
+            'expected_current_semester' => 3,
+        ]);
 
         $promoteResponse->assertStatus(200);
         expect($promoteResponse->json('data.current_semester'))->toBe(4)
@@ -227,7 +229,9 @@ it('allows authorized users to create and promote batches', function () {
 
         $forbiddenPromote = $this->withHeaders([
             'Authorization' => "Bearer {$token}",
-        ])->postJson("http://batchcr.test/api/v1/batches/{$s1BatchId}/promote");
+        ])->postJson("http://batchcr.test/api/v1/batches/{$s1BatchId}/promote", [
+            'expected_current_semester' => 1,
+        ]);
         $forbiddenPromote->assertStatus(403);
     } finally {
         $this->tenantContext->forget();
@@ -330,7 +334,9 @@ it('enforces cross-tenant isolation and prevents viewing or promoting a batch fr
 
         $promoteResponse = $this->withHeaders([
             'Authorization' => "Bearer {$tokenA}",
-        ])->postJson("http://bma.test/api/v1/batches/{$batchBId}/promote");
+        ])->postJson("http://bma.test/api/v1/batches/{$batchBId}/promote", [
+            'expected_current_semester' => 3,
+        ]);
         $promoteResponse->assertStatus(404);
     } finally {
         $this->tenantContext->forget();

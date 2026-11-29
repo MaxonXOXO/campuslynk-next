@@ -203,10 +203,14 @@ export function BatchDetailPage({
 
   const promoteMutation = useApiMutation<
     components["schemas"]["BatchEnvelope"],
-    { idempotencyKey: string }
+    { expectedCurrentSemester: number; idempotencyKey: string }
   >({
-    mutationFn: (api, { idempotencyKey }) =>
-      api.organisation.batches.promote(batchId, { idempotencyKey }),
+    mutationFn: (api, { expectedCurrentSemester, idempotencyKey }) =>
+      api.organisation.batches.promote(
+        batchId,
+        { expected_current_semester: expectedCurrentSemester },
+        { idempotencyKey }
+      ),
     invalidateKeys: [
       ["organisation", "batches"],
       ["organisation", "batches", batchId],
@@ -222,6 +226,15 @@ export function BatchDetailPage({
       setPromoteError(null);
     },
     onError: (err) => {
+      if (problemStatus(err) === 409) {
+        setPromoteIdempotencyKey(createPromotionIdempotencyKey());
+        setPromoteError(
+          "This batch changed since you opened the preview. Review the refreshed preview again before confirming."
+        );
+        void batchQuery.refetch();
+        void previewQuery.refetch();
+        return;
+      }
       setPromoteError(getGeneralErrorMessage(err, "Failed to promote batch."));
     },
   });
@@ -657,7 +670,13 @@ export function BatchDetailPage({
                     Boolean(previewQuery.error) ||
                     !preview?.can_promote
                   }
-                  onClick={() => promoteMutation.mutate({ idempotencyKey: promoteIdempotencyKey })}
+                  onClick={() => {
+                    if (!preview) return;
+                    promoteMutation.mutate({
+                      expectedCurrentSemester: preview.current_semester,
+                      idempotencyKey: promoteIdempotencyKey,
+                    });
+                  }}
                 >
                   {promoteMutation.isPending && (
                     <RiLoader4Line className="size-4 animate-spin" aria-hidden="true" />

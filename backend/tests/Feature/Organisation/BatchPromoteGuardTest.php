@@ -30,7 +30,7 @@ afterEach(function () {
     $this->purgeAllTenantDatabases();
 });
 
-it('returns 422 Problem Details when promoting an S6 or inactive batch and deduplicates Idempotency-Key replays', function () {
+it('requires expected_current_semester, rejects stale previews with 409, rejects S6/inactive with 422, and deduplicates Idempotency-Key replays', function () {
     config(['app_profile.deploy_profile' => 'cloud']);
 
     $tenant = $this->provisioner->provision('tenant_promote_guard', 'Promote Guard Poly', 'promoteguard.test', 'cloud');
@@ -72,27 +72,39 @@ it('returns 422 Problem Details when promoting an S6 or inactive batch and dedup
 
         $token = $principal->createToken('principal_guard')->plainTextToken;
 
-        // 1. S6 batch promotion -> 422 Problem Details
+        // 1. Missing expected_current_semester -> 422
         $this->withHeaders(['Authorization' => "Bearer {$token}"])
-            ->postJson("http://promoteguard.test/api/v1/batches/{$s6Batch->id}/promote")
-            ->assertStatus(422)
-            ->assertHeader('Content-Type', 'application/problem+json');
+            ->postJson("http://promoteguard.test/api/v1/batches/{$s1Batch->id}/promote", [])
+            ->assertStatus(422);
 
-        // 2. Non-active batch promotion -> 422 Problem Details
+        // 2. S6 batch promotion -> 422 Problem Details
         $this->app['auth']->forgetGuards();
         $this->withHeaders(['Authorization' => "Bearer {$token}"])
-            ->postJson("http://promoteguard.test/api/v1/batches/{$archivedBatch->id}/promote")
+            ->postJson("http://promoteguard.test/api/v1/batches/{$s6Batch->id}/promote", [
+                'expected_current_semester' => 6,
+            ])
             ->assertStatus(422)
             ->assertHeader('Content-Type', 'application/problem+json');
 
-        // 3. Replaying the same Idempotency-Key does not skip a semester
+        // 3. Non-active batch promotion -> 422 Problem Details
+        $this->app['auth']->forgetGuards();
+        $this->withHeaders(['Authorization' => "Bearer {$token}"])
+            ->postJson("http://promoteguard.test/api/v1/batches/{$archivedBatch->id}/promote", [
+                'expected_current_semester' => 3,
+            ])
+            ->assertStatus(422)
+            ->assertHeader('Content-Type', 'application/problem+json');
+
+        // 4. Replaying the same Idempotency-Key does not skip a semester
         $key = 'promo-idem-12345';
 
         $this->app['auth']->forgetGuards();
         $first = $this->withHeaders([
             'Authorization' => "Bearer {$token}",
             'Idempotency-Key' => $key,
-        ])->postJson("http://promoteguard.test/api/v1/batches/{$s1Batch->id}/promote");
+        ])->postJson("http://promoteguard.test/api/v1/batches/{$s1Batch->id}/promote", [
+            'expected_current_semester' => 1,
+        ]);
         $first->assertStatus(200)
             ->assertJsonPath('data.current_semester', 2);
 
@@ -100,9 +112,22 @@ it('returns 422 Problem Details when promoting an S6 or inactive batch and dedup
         $second = $this->withHeaders([
             'Authorization' => "Bearer {$token}",
             'Idempotency-Key' => $key,
-        ])->postJson("http://promoteguard.test/api/v1/batches/{$s1Batch->id}/promote");
+        ])->postJson("http://promoteguard.test/api/v1/batches/{$s1Batch->id}/promote", [
+            'expected_current_semester' => 1,
+        ]);
         $second->assertStatus(200)
             ->assertJsonPath('data.current_semester', 2);
+
+        // 5. Different Idempotency-Key with stale expected_current_semester -> 409 Conflict Problem Details
+        $this->app['auth']->forgetGuards();
+        $stale = $this->withHeaders([
+            'Authorization' => "Bearer {$token}",
+            'Idempotency-Key' => 'promo-idem-different-key',
+        ])->postJson("http://promoteguard.test/api/v1/batches/{$s1Batch->id}/promote", [
+            'expected_current_semester' => 1,
+        ]);
+        $stale->assertStatus(409)
+            ->assertHeader('Content-Type', 'application/problem+json');
 
         $this->tenantContext->setTenant($tenant);
         expect($s1Batch->fresh()->current_semester)->toBe(2);
