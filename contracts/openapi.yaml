@@ -4590,6 +4590,7 @@ components:
           type: string
         course_offering_id:
           type: string
+          maxLength: 26
           nullable: true
 
     UpdateSubBatchInput:
@@ -4602,6 +4603,7 @@ components:
           type: string
         course_offering_id:
           type: string
+          maxLength: 26
           nullable: true
 
     SubBatchEnvelope:

@@ -83,7 +83,7 @@ class SubBatchController
         $validated = $request->validate([
             'kind' => ['required', 'string', 'in:lab,mentoring,workshop'],
             'name' => ['required', 'string', 'max:100'],
-            'course_offering_id' => ['nullable', 'string', 'max:36'],
+            'course_offering_id' => ['nullable', 'string', 'max:26'],
         ]);
 
         $subBatch = $action->execute(
@@ -175,7 +175,7 @@ class SubBatchController
         $validated = $request->validate([
             'kind' => ['sometimes', 'string', 'in:lab,mentoring,workshop'],
             'name' => ['sometimes', 'string', 'max:100'],
-            'course_offering_id' => ['nullable', 'string', 'max:36'],
+            'course_offering_id' => ['nullable', 'string', 'max:26'],
         ]);
 
         $updated = $action->execute($subBatch, $validated);

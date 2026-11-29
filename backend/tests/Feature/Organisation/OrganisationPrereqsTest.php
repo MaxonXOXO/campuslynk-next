@@ -151,6 +151,20 @@ it('grants Principal institution-wide Organisation management permissions and en
 
         $this->app['auth']->forgetGuards();
         $this->withHeaders(['Authorization' => "Bearer {$principalToken}"])
+            ->postJson("http://orgscope.test/api/v1/batches/{$createdBatchId}/sub-batches", [
+                'kind' => 'lab',
+                'name' => 'Too Long Offering',
+                'course_offering_id' => str_repeat('A', 27),
+            ])->assertStatus(422);
+
+        $this->app['auth']->forgetGuards();
+        $this->withHeaders(['Authorization' => "Bearer {$principalToken}"])
+            ->putJson("http://orgscope.test/api/v1/sub-batches/{$createdSubId}", [
+                'course_offering_id' => str_repeat('B', 27),
+            ])->assertStatus(422);
+
+        $this->app['auth']->forgetGuards();
+        $this->withHeaders(['Authorization' => "Bearer {$principalToken}"])
             ->putJson("http://orgscope.test/api/v1/sub-batches/{$createdSubId}", [
                 'name' => 'Mentor Group A',
             ])->assertStatus(200);
