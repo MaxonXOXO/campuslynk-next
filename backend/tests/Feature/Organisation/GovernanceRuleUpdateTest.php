@@ -224,6 +224,7 @@ it('matches GET /governance-rules affected counts with actually updated batches 
         $reportedBatches = (int) $ruleRow['affected_batches_count'];
         $reportedSubBatches = (int) $ruleRow['affected_sub_batches_count'];
 
+        $this->tenantContext->setTenant($tenant);
         $beforeBatches = Batch::all()->keyBy('id')->map(fn (Batch $b) => [$b->managing_department_id, $b->managing_path]);
         $beforeSubs = SubBatch::all()->keyBy('id')->map(fn (SubBatch $sb) => $sb->managing_path);
 
