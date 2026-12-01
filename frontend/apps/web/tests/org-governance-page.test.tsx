@@ -26,7 +26,10 @@ const mocks = vi.hoisted(() => ({
     organisation: {
       governanceRules: {
         list: vi.fn(),
+        impactPreview: vi.fn(),
+        create: vi.fn(),
         update: vi.fn(),
+        delete: vi.fn(),
       },
       departments: {
         list: vi.fn(),
@@ -154,7 +157,100 @@ describe("GovernanceRulesPage", () => {
     renderWithQueryClient(<GovernanceRulesPage />);
 
     await screen.findAllByText("Sem 1–2");
+    expect(screen.queryByRole("button", { name: /add rule/i })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Edit Rule" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /delete/i })).not.toBeInTheDocument();
+  });
+
+  it("creates a governance rule with live impact preview and surfaces 409 overlap errors", async () => {
+    const user = userEvent.setup();
+    mocks.client.organisation.governanceRules.impactPreview.mockResolvedValue({
+      data: {
+        action: "create",
+        home_department_id: "d_ce",
+        semester_from: 1,
+        semester_to: 2,
+        affected_batches_count: 2,
+        affected_sub_batches_count: 4,
+        fallback_to_home_count: 0,
+      },
+    });
+    mocks.client.organisation.governanceRules.create
+      .mockRejectedValueOnce(
+        new ApiError({
+          type: "https://academic-suite.test/problems/governance-rule-overlap",
+          title: "Conflict",
+          status: 409,
+          detail: "A governance rule already covers one or more semesters in this range.",
+        })
+      )
+      .mockResolvedValueOnce({
+        data: {
+          id: "gr_3",
+          home_department_id: "d_ce",
+          semester_from: 1,
+          semester_to: 2,
+          managing_department_id: "d_gen",
+        },
+        meta: { message: "Governance rule created successfully." },
+        links: { self: "" },
+      });
+
+    renderWithQueryClient(<GovernanceRulesPage />);
+    await screen.findAllByText("Sem 1–2");
+    expect(screen.getByText("Semester Coverage (S1–S6)")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: /add rule/i }));
+    const dialog = await screen.findByRole("dialog");
+
+    expect(await within(dialog).findByText(/Creating this rule will re-route/i)).toBeInTheDocument();
+
+    await user.click(within(dialog).getByRole("button", { name: "Create Rule" }));
+    expect(
+      await within(dialog).findByText(
+        "A governance rule already covers one or more semesters in this range."
+      )
+    ).toBeInTheDocument();
+
+    await user.click(within(dialog).getByRole("button", { name: "Create Rule" }));
+    await waitFor(() => {
+      expect(mocks.toast.success).toHaveBeenCalledWith("Governance rule created.");
+    });
+  });
+
+  it("deletes a governance rule after showing fallback-to-home impact preview", async () => {
+    const user = userEvent.setup();
+    mocks.client.organisation.governanceRules.impactPreview.mockResolvedValue({
+      data: {
+        action: "delete",
+        home_department_id: "d_ce",
+        semester_from: 1,
+        semester_to: 2,
+        affected_batches_count: 3,
+        affected_sub_batches_count: 7,
+        fallback_to_home_count: 3,
+      },
+    });
+    mocks.client.organisation.governanceRules.delete.mockResolvedValue({
+      data: { message: "Governance rule deleted successfully." },
+    });
+
+    renderWithQueryClient(<GovernanceRulesPage />);
+    await screen.findAllByText("Sem 1–2");
+
+    const deleteButtons = screen.getAllByRole("button", { name: "Delete rule CE Sem 1-2" });
+    await user.click(deleteButtons[0]!);
+
+    const dialog = await screen.findByRole("alertdialog");
+    expect(
+      await within(dialog).findByText(/will fall back to their home department/i)
+    ).toBeInTheDocument();
+
+    await user.click(within(dialog).getByRole("button", { name: "Delete Rule" }));
+    await waitFor(() => {
+      expect(mocks.client.organisation.governanceRules.delete).toHaveBeenCalledWith("gr_1");
+      expect(mocks.toast.success).toHaveBeenCalledWith("Governance rule deleted.");
+    });
   });
 
   it("renders ErrorState with Retry and EmptyState when no rules exist", async () => {
