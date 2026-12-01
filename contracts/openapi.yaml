@@ -1850,6 +1850,30 @@ paths:
           $ref: '#/components/responses/ProblemDetails'
         '422':
           $ref: '#/components/responses/ProblemDetails'
+    delete:
+      operationId: deleteProgram
+      summary: Delete an unused program
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Program deleted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageEnvelope'
+        '403':
+          $ref: '#/components/responses/ProblemDetails'
+        '404':
+          $ref: '#/components/responses/ProblemDetails'
+        '409':
+          $ref: '#/components/responses/ProblemDetails'
 
   /academic-years:
     get:

@@ -213,6 +213,9 @@ Route::prefix('v1')->group(function (): void {
             Route::put('/programs/{id}', [ProgramController::class, 'update'])
                 ->middleware(RequirePermission::class.':organisation.program.manage')
                 ->name('api.v1.programs.update');
+            Route::delete('/programs/{id}', [ProgramController::class, 'destroy'])
+                ->middleware(RequirePermission::class.':organisation.program.manage')
+                ->name('api.v1.programs.destroy');
 
             Route::get('/academic-years', [AcademicYearController::class, 'index'])
                 ->middleware(RequirePermission::class.':organisation.batch.view')

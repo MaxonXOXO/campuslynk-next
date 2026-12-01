@@ -5,6 +5,13 @@ import type { components } from "@academic-suite/api-client";
 import {
   Alert,
   AlertDescription,
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
   Badge,
   Button,
   Card,
@@ -37,6 +44,7 @@ import {
 import {
   RiAddLine,
   RiAlertLine,
+  RiDeleteBinLine,
   RiEditLine,
   RiGraduationCapLine,
   RiLoader4Line,
@@ -83,6 +91,8 @@ export function ProgramsPage({
   const [departmentFilter, setDepartmentFilter] = React.useState<string>(defaultDepartmentId);
   const [createOpen, setCreateOpen] = React.useState(false);
   const [editingProgram, setEditingProgram] = React.useState<Program | null>(null);
+  const [deletingProgram, setDeletingProgram] = React.useState<Program | null>(null);
+  const [deleteError, setDeleteError] = React.useState<string | null>(null);
 
   const [createForm, setCreateForm] = React.useState({
     department_id: "",
@@ -165,6 +175,19 @@ export function ProgramsPage({
     onError: (err) => {
       setEditFieldErrors(mapProblemFieldErrors(err));
       setEditGeneralError(getGeneralErrorMessage(err, "Failed to update program."));
+    },
+  });
+
+  const deleteMutation = useApiMutation<unknown, string>({
+    mutationFn: (api, id) => api.organisation.programs.delete(id),
+    invalidateKeys: [["organisation", "programs"]],
+    onSuccess: () => {
+      toast.success("Program deleted.");
+      setDeletingProgram(null);
+      setDeleteError(null);
+    },
+    onError: (err) => {
+      setDeleteError(getGeneralErrorMessage(err, "Failed to delete program."));
     },
   });
 
@@ -418,15 +441,30 @@ export function ProgramsPage({
                         </TableCell>
                         {canManage && (
                           <TableCell className="text-right">
-                            <Button
-                              type="button"
-                              variant="outline"
-                              size="sm"
-                              onClick={() => openEditDialog(program)}
-                            >
-                              <RiEditLine className="size-4" aria-hidden="true" />
-                              Edit
-                            </Button>
+                            <div className="inline-flex items-center gap-2">
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                onClick={() => openEditDialog(program)}
+                              >
+                                <RiEditLine className="size-4" aria-hidden="true" />
+                                Edit
+                              </Button>
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                aria-label={`Delete ${program.code}`}
+                                onClick={() => {
+                                  setDeleteError(null);
+                                  setDeletingProgram(program);
+                                }}
+                              >
+                                <RiDeleteBinLine className="size-4" aria-hidden="true" />
+                                Delete
+                              </Button>
+                            </div>
                           </TableCell>
                         )}
                       </TableRow>
@@ -457,14 +495,28 @@ export function ProgramsPage({
                         <h3 className="font-medium text-foreground">{program.name}</h3>
                       </div>
                       {canManage && (
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          onClick={() => openEditDialog(program)}
-                        >
-                          Edit
-                        </Button>
+                        <div className="flex items-center gap-2">
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() => openEditDialog(program)}
+                          >
+                            Edit
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            aria-label={`Delete ${program.code}`}
+                            onClick={() => {
+                              setDeleteError(null);
+                              setDeletingProgram(program);
+                            }}
+                          >
+                            Delete
+                          </Button>
+                        </div>
                       )}
                     </div>
                     <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
@@ -701,6 +753,53 @@ export function ProgramsPage({
           )}
         </DialogContent>
       </Dialog>
+
+      {/* Delete Program Confirmation */}
+      <AlertDialog
+        open={deletingProgram !== null}
+        onOpenChange={(open) => {
+          if (!open && !deleteMutation.isPending) {
+            setDeletingProgram(null);
+            setDeleteError(null);
+          }
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete program?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {deletingProgram
+                ? `This will permanently remove ${deletingProgram.code} — ${deletingProgram.name}. Programs referenced by existing batches cannot be deleted.`
+                : ""}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          {deleteError && (
+            <Alert variant="destructive">
+              <RiAlertLine className="size-4" aria-hidden="true" />
+              <AlertDescription>{deleteError}</AlertDescription>
+            </Alert>
+          )}
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={deleteMutation.isPending}>Cancel</AlertDialogCancel>
+            <Button
+              type="button"
+              variant="destructive"
+              disabled={deleteMutation.isPending}
+              onClick={() => {
+                if (deletingProgram) {
+                  setDeleteError(null);
+                  deleteMutation.mutate(deletingProgram.id);
+                }
+              }}
+            >
+              {deleteMutation.isPending && (
+                <RiLoader4Line className="size-4 animate-spin" aria-hidden="true" />
+              )}
+              Delete Program
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

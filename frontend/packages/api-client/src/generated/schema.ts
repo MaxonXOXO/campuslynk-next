@@ -859,7 +859,8 @@ export interface paths {
         /** Update program details */
         put: operations["updateProgram"];
         post?: never;
-        delete?: never;
+        /** Delete an unused program */
+        delete: operations["deleteProgram"];
         options?: never;
         head?: never;
         patch?: never;
@@ -3884,6 +3885,31 @@ export interface operations {
             403: components["responses"]["ProblemDetails"];
             404: components["responses"]["ProblemDetails"];
             422: components["responses"]["ProblemDetails"];
+        };
+    };
+    deleteProgram: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Program deleted */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessageEnvelope"];
+                };
+            };
+            403: components["responses"]["ProblemDetails"];
+            404: components["responses"]["ProblemDetails"];
+            409: components["responses"]["ProblemDetails"];
         };
     };
     listAcademicYears: {

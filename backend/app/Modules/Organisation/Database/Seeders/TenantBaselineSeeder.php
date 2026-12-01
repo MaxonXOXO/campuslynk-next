@@ -6,6 +6,7 @@ namespace App\Modules\Organisation\Database\Seeders;
 
 use App\Modules\Identity\Commands\PermissionsSyncCommand;
 use App\Modules\Identity\Database\Seeders\RbacBaselineSeeder;
+use App\Modules\Organisation\Models\Regulation;
 use App\Modules\Organisation\Models\WorkshopSection;
 use Illuminate\Database\Seeder;
 
@@ -17,7 +18,42 @@ class TenantBaselineSeeder extends Seeder
         $this->call(RbacBaselineSeeder::class);
         app(PermissionsSyncCommand::class)->syncCurrentTenant();
 
-        // 1. Central Workshop Trade Sections
+        // 1. Default Curriculum Regulations (ADR-0006)
+        $regulations = [
+            [
+                'code' => 'REV2021',
+                'name' => 'Revision 2021',
+                'effective_from_year' => 2021,
+                'config_json' => [
+                    'active' => true,
+                    'max_theory_ese' => 75,
+                    'min_theory_cia' => 20,
+                ],
+            ],
+            [
+                'code' => 'REV2026',
+                'name' => 'Revision 2026',
+                'effective_from_year' => 2026,
+                'config_json' => [
+                    'active' => true,
+                    'max_theory_ese' => 60,
+                    'min_theory_cia' => 16,
+                ],
+            ],
+        ];
+
+        foreach ($regulations as $reg) {
+            Regulation::updateOrCreate(
+                ['code' => $reg['code']],
+                [
+                    'name' => $reg['name'],
+                    'effective_from_year' => $reg['effective_from_year'],
+                    'config_json' => $reg['config_json'],
+                ]
+            );
+        }
+
+        // 2. Central Workshop Trade Sections
         $sections = [
             ['code' => 'fitting', 'name' => 'Fitting Section', 'scope_label' => 'ws_fitting'],
             ['code' => 'smithy', 'name' => 'Smithy Section', 'scope_label' => 'ws_smithy'],

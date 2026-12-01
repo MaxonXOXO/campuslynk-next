@@ -487,6 +487,11 @@ export function createApiClient(config: ApiClientConfig) {
         body,
         ...options,
       }),
+    delete: (id: string, options?: RequestOptions) =>
+      request<OperationResponse<operations['deleteProgram']>>(`/programs/${id}`, {
+        method: 'DELETE',
+        ...options,
+      }),
   };
 
   const batches = {

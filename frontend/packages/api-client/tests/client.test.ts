@@ -350,6 +350,7 @@ describe('Academic Suite API Client', () => {
       createProgram: () => client.organisation.programs.create,
       getProgram: () => client.organisation.programs.get,
       updateProgram: () => client.organisation.programs.update,
+      deleteProgram: () => client.organisation.programs.delete,
       listBatches: () => client.organisation.batches.list,
       createBatch: () => client.organisation.batches.create,
       getBatch: () => client.organisation.batches.get,
