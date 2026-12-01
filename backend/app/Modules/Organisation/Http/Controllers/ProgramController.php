@@ -7,6 +7,7 @@ namespace App\Modules\Organisation\Http\Controllers;
 use App\Core\Contracts\ScopeAuthorizerContract;
 use App\Core\Http\ProblemDetails;
 use App\Modules\Organisation\Actions\CreateProgramAction;
+use App\Modules\Organisation\Actions\DeleteProgramAction;
 use App\Modules\Organisation\Actions\UpdateProgramAction;
 use App\Modules\Organisation\Models\Department;
 use App\Modules\Organisation\Models\Program;
@@ -167,6 +168,40 @@ class ProgramController
             ],
             'links' => [
                 'self' => url("/api/v1/programs/{$updated->id}"),
+            ],
+        ]);
+    }
+
+    public function destroy(Request $request, string $id, DeleteProgramAction $action): JsonResponse
+    {
+        /** @var Authenticatable $user */
+        $user = $request->user();
+
+        /** @var Program $program */
+        $program = Program::with('department')->findOrFail($id);
+
+        if (! $this->authorizer->can($user, 'organisation.program.manage', $program->department)) {
+            return response()->json([
+                'type' => ProblemDetails::type('forbidden'),
+                'title' => 'Forbidden',
+                'status' => 403,
+                'detail' => 'You do not have permission to delete this program.',
+            ], 403, ['Content-Type' => 'application/problem+json']);
+        }
+
+        activity('organisation')
+            ->performedOn($program)
+            ->causedBy((string) $user->getAuthIdentifier())
+            ->log("Deleted program [{$program->code}].");
+
+        $action->execute($program);
+
+        return response()->json([
+            'data' => [
+                'message' => 'Program deleted successfully.',
+            ],
+            'meta' => [
+                'timestamp' => now()->toIso8601String(),
             ],
         ]);
     }

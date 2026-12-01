@@ -105,6 +105,7 @@ export function BatchesPage({
   const canCreate = canCreateProp ?? capabilities.includes("organisation.batch.create");
   const canManageAcademicYears =
     canManageAcademicYearsProp ?? capabilities.includes("organisation.academic_calendar.manage");
+  const canManageRegulations = capabilities.includes("organisation.program.manage");
 
   const [searchTerm, setSearchTerm] = React.useState("");
   const [departmentFilter, setDepartmentFilter] = React.useState(defaultDepartmentId);
@@ -133,6 +134,15 @@ export function BatchesPage({
   });
   const [yearFieldErrors, setYearFieldErrors] = React.useState<Record<string, string>>({});
   const [yearGeneralError, setYearGeneralError] = React.useState<string | null>(null);
+
+  const [newRegOpen, setNewRegOpen] = React.useState(false);
+  const [regForm, setRegForm] = React.useState({
+    code: "",
+    name: "",
+    effective_from_year: String(new Date().getFullYear()),
+  });
+  const [regFieldErrors, setRegFieldErrors] = React.useState<Record<string, string>>({});
+  const [regGeneralError, setRegGeneralError] = React.useState<string | null>(null);
 
   const batchesQuery = useApiQuery({
     queryKey: ["organisation", "batches"],
@@ -272,6 +282,30 @@ export function BatchesPage({
     },
   });
 
+  const createRegMutation = useApiMutation<
+    { data: RegulationItem },
+    { code: string; name: string; effective_from_year: number }
+  >({
+    mutationFn: (api, body) => api.organisation.regulations.create(body),
+    invalidateKeys: [["organisation", "regulations"]],
+    onSuccess: (res) => {
+      toast.success(`Regulation "${res.data.code}" created.`);
+      setCreateForm((prev) => ({ ...prev, regulation_id: res.data.id }));
+      setNewRegOpen(false);
+      setRegForm({
+        code: "",
+        name: "",
+        effective_from_year: String(new Date().getFullYear()),
+      });
+      setRegFieldErrors({});
+      setRegGeneralError(null);
+    },
+    onError: (err) => {
+      setRegFieldErrors(mapProblemFieldErrors(err));
+      setRegGeneralError(getGeneralErrorMessage(err, "Failed to create regulation."));
+    },
+  });
+
   const openCreateDialog = () => {
     const defaultProg = programs[0];
     const currentYear = academicYears.find((y) => y.is_current) ?? academicYears[0];
@@ -354,6 +388,30 @@ export function BatchesPage({
       start_date: yearForm.start_date,
       end_date: yearForm.end_date,
       is_current: yearForm.is_current,
+    });
+  };
+
+  const handleCreateRegSubmit = (event: React.FormEvent) => {
+    event.preventDefault();
+    const errors: Record<string, string> = {};
+    if (!regForm.code.trim()) errors.code = "Code is required (e.g. REV2026).";
+    if (!regForm.name.trim()) errors.name = "Name is required (e.g. Revision 2026).";
+    const year = Number(regForm.effective_from_year);
+    if (!Number.isInteger(year) || year < 1950 || year > 2100) {
+      errors.effective_from_year = "Enter a valid year between 1950 and 2100.";
+    }
+
+    if (Object.keys(errors).length > 0) {
+      setRegFieldErrors(errors);
+      return;
+    }
+
+    setRegFieldErrors({});
+    setRegGeneralError(null);
+    createRegMutation.mutate({
+      code: regForm.code.trim().toUpperCase(),
+      name: regForm.name.trim(),
+      effective_from_year: year,
     });
   };
 
@@ -831,7 +889,25 @@ export function BatchesPage({
 
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="space-y-1.5">
-                <Label htmlFor="create-batch-regulation">Regulation</Label>
+                <div className="flex items-center justify-between gap-2">
+                  <Label htmlFor="create-batch-regulation">Regulation</Label>
+                  {canManageRegulations && (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      className="h-auto px-2 py-0.5 text-xs"
+                      onClick={() => {
+                        setRegFieldErrors({});
+                        setRegGeneralError(null);
+                        setNewRegOpen(true);
+                      }}
+                    >
+                      <RiAddLine className="size-3.5" aria-hidden="true" />
+                      New regulation
+                    </Button>
+                  )}
+                </div>
                 <Select
                   value={createForm.regulation_id}
                   onValueChange={(value) =>
@@ -1027,6 +1103,94 @@ export function BatchesPage({
                   <RiLoader4Line className="size-4 animate-spin" aria-hidden="true" />
                 )}
                 Save Academic Year
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Inline New Regulation Modal */}
+      <Dialog
+        open={newRegOpen}
+        onOpenChange={(open) => {
+          if (!createRegMutation.isPending) setNewRegOpen(open);
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>New Regulation</DialogTitle>
+            <DialogDescription>
+              Create a curriculum regulation (e.g. REV2026) and select it for the new batch.
+            </DialogDescription>
+          </DialogHeader>
+          <form onSubmit={handleCreateRegSubmit} className="space-y-4">
+            {regGeneralError && (
+              <Alert variant="destructive">
+                <RiAlertLine className="size-4" aria-hidden="true" />
+                <AlertDescription>{regGeneralError}</AlertDescription>
+              </Alert>
+            )}
+
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <Label htmlFor="new-reg-code">Code</Label>
+                <Input
+                  id="new-reg-code"
+                  placeholder="e.g. REV2026"
+                  maxLength={32}
+                  value={regForm.code}
+                  onChange={(e) => setRegForm((prev) => ({ ...prev, code: e.target.value }))}
+                />
+                {regFieldErrors.code && (
+                  <p className="text-xs text-destructive">{regFieldErrors.code}</p>
+                )}
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="new-reg-year">Effective Year</Label>
+                <Input
+                  id="new-reg-year"
+                  type="number"
+                  min={1950}
+                  max={2100}
+                  value={regForm.effective_from_year}
+                  onChange={(e) =>
+                    setRegForm((prev) => ({ ...prev, effective_from_year: e.target.value }))
+                  }
+                />
+                {regFieldErrors.effective_from_year && (
+                  <p className="text-xs text-destructive">{regFieldErrors.effective_from_year}</p>
+                )}
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="new-reg-name">Name</Label>
+              <Input
+                id="new-reg-name"
+                placeholder="e.g. Revision 2026"
+                maxLength={100}
+                value={regForm.name}
+                onChange={(e) => setRegForm((prev) => ({ ...prev, name: e.target.value }))}
+              />
+              {regFieldErrors.name && (
+                <p className="text-xs text-destructive">{regFieldErrors.name}</p>
+              )}
+            </div>
+
+            <DialogFooter>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={createRegMutation.isPending}
+                onClick={() => setNewRegOpen(false)}
+              >
+                Cancel
+              </Button>
+              <Button type="submit" disabled={createRegMutation.isPending}>
+                {createRegMutation.isPending && (
+                  <RiLoader4Line className="size-4 animate-spin" aria-hidden="true" />
+                )}
+                Save Regulation
               </Button>
             </DialogFooter>
           </form>

@@ -487,6 +487,11 @@ export function createApiClient(config: ApiClientConfig) {
         body,
         ...options,
       }),
+    delete: (id: string, options?: RequestOptions) =>
+      request<OperationResponse<operations['deleteProgram']>>(`/programs/${id}`, {
+        method: 'DELETE',
+        ...options,
+      }),
   };
 
   const batches = {
@@ -603,6 +608,12 @@ export function createApiClient(config: ApiClientConfig) {
     list: (options?: RequestOptions) =>
       request<OperationResponse<operations['listRegulations']>>('/regulations', {
         method: 'GET',
+        ...options,
+      }),
+    create: (body: OperationRequestBody<operations['createRegulation']>, options?: RequestOptions) =>
+      request<OperationResponse<operations['createRegulation']>>('/regulations', {
+        method: 'POST',
+        body,
         ...options,
       }),
   };

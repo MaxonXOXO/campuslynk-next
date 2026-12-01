@@ -28,6 +28,7 @@ const mocks = vi.hoisted(() => ({
         list: vi.fn(),
         create: vi.fn(),
         update: vi.fn(),
+        delete: vi.fn(),
       },
       departments: {
         list: vi.fn(),
@@ -249,6 +250,48 @@ describe("ProgramsPage", () => {
     await screen.findAllByText("Diploma in Civil Engineering");
     expect(screen.queryByRole("button", { name: /add program/i })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Edit" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /delete/i })).not.toBeInTheDocument();
+  });
+
+  it("deletes an unused program and surfaces 409 conflict when batches reference it", async () => {
+    const user = userEvent.setup();
+    mocks.client.organisation.programs.delete
+      .mockRejectedValueOnce(
+        new ApiError({
+          type: "https://academic-suite.test/problems/program-in-use",
+          title: "Conflict",
+          status: 409,
+          detail: "Cannot delete program because one or more batches reference it.",
+        })
+      )
+      .mockResolvedValueOnce({
+        data: { message: "Program deleted successfully." },
+        meta: { timestamp: "2026-12-01T00:00:00Z" },
+      });
+
+    renderWithQueryClient(<ProgramsPage />);
+    await screen.findAllByText("Diploma in Civil Engineering");
+
+    const deleteButtons = screen.getAllByRole("button", { name: "Delete DCE" });
+    await user.click(deleteButtons[0]!);
+
+    const dialog = await screen.findByRole("alertdialog");
+    expect(within(dialog).getByText("Delete program?")).toBeInTheDocument();
+
+    await user.click(within(dialog).getByRole("button", { name: "Delete Program" }));
+
+    expect(
+      await within(dialog).findByText(
+        "Cannot delete program because one or more batches reference it."
+      )
+    ).toBeInTheDocument();
+    expect(mocks.client.organisation.programs.delete).toHaveBeenCalledWith("p_dce");
+
+    await user.click(within(dialog).getByRole("button", { name: "Delete Program" }));
+
+    await waitFor(() => {
+      expect(mocks.toast.success).toHaveBeenCalledWith("Program deleted.");
+    });
   });
 
   it("renders EmptyState when no programs exist and ErrorState with Retry when loading fails", async () => {

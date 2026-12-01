@@ -859,7 +859,8 @@ export interface paths {
         /** Update program details */
         put: operations["updateProgram"];
         post?: never;
-        delete?: never;
+        /** Delete an unused program */
+        delete: operations["deleteProgram"];
         options?: never;
         head?: never;
         patch?: never;
@@ -911,7 +912,8 @@ export interface paths {
         /** List academic regulations (REV2021, REV2026) */
         get: operations["listRegulations"];
         put?: never;
-        post?: never;
+        /** Create a curriculum regulation */
+        post: operations["createRegulation"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3893,6 +3895,31 @@ export interface operations {
             422: components["responses"]["ProblemDetails"];
         };
     };
+    deleteProgram: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Program deleted */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessageEnvelope"];
+                };
+            };
+            403: components["responses"]["ProblemDetails"];
+            404: components["responses"]["ProblemDetails"];
+            409: components["responses"]["ProblemDetails"];
+        };
+    };
     listAcademicYears: {
         parameters: {
             query?: {
@@ -4023,6 +4050,46 @@ export interface operations {
                 };
                 content?: never;
             };
+        };
+    };
+    createRegulation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    code: string;
+                    name: string;
+                    effective_from_year: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Regulation created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            code: string;
+                            name: string;
+                            effective_from_year: number;
+                            config?: {
+                                [key: string]: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+            403: components["responses"]["ProblemDetails"];
+            422: components["responses"]["ProblemDetails"];
         };
     };
     listWorkshopSections: {
