@@ -70,4 +70,3 @@ final class CreateGovernanceRuleAction
         return $rule;
     }
 }
-

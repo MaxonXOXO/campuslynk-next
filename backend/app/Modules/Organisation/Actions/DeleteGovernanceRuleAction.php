@@ -39,4 +39,3 @@ final class DeleteGovernanceRuleAction
         GovernanceRuleUpdated::dispatch($rule);
     }
 }
-
