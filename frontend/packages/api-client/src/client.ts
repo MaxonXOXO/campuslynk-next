@@ -522,9 +522,14 @@ export function createApiClient(config: ApiClientConfig) {
         method: 'GET',
         ...options,
       }),
-    promote: (id: string, options?: RequestOptions) =>
+    promote: (
+      id: string,
+      body: OperationRequestBody<operations['promoteBatchSemester']>,
+      options?: RequestOptions
+    ) =>
       request<OperationResponse<operations['promoteBatchSemester']>>(`/batches/${id}/promote`, {
         method: 'POST',
+        body,
         ...options,
       }),
   };

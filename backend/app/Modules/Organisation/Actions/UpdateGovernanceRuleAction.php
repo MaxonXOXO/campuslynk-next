@@ -39,10 +39,10 @@ final class UpdateGovernanceRuleAction
         }
         $rule->save();
 
-        // Recompute all affected active batches
-        $batches = Batch::where('home_department_id', $rule->home_department_id)
-            ->whereBetween('current_semester', [$rule->semester_from, $rule->semester_to])
-            ->where('status', 'active')
+        // Recompute every active batch of this home department through GovernanceResolver
+        // so cohorts entering OR leaving an edited semester range stay consistent.
+        $batches = DepartmentSemesterGovernance::activeBatchesForHomeDepartmentsQuery([$rule->home_department_id])
+            ->with('subBatches')
             ->get();
 
         /** @var Institution $institution */
@@ -51,13 +51,32 @@ final class UpdateGovernanceRuleAction
         /** @var Department $homeDept */
         $homeDept = Department::findOrFail($rule->home_department_id);
 
-        /** @var Department $managingDept */
-        $managingDept = Department::findOrFail($managingDepartmentId);
+        /** @var array<string, Department> $departmentsCache */
+        $departmentsCache = [$homeDept->id => $homeDept];
+
+        /** @var array<string, Program> $programsCache */
+        $programsCache = [];
 
         /** @var Batch $batch */
         foreach ($batches as $batch) {
-            /** @var Program $program */
-            $program = Program::findOrFail($batch->program_id);
+            $resolvedManagingDeptId = $this->governanceResolver->resolve(
+                $rule->home_department_id,
+                $batch->current_semester
+            );
+
+            if (! isset($departmentsCache[$resolvedManagingDeptId])) {
+                /** @var Department $resolvedDept */
+                $resolvedDept = Department::findOrFail($resolvedManagingDeptId);
+                $departmentsCache[$resolvedManagingDeptId] = $resolvedDept;
+            }
+            $managingDept = $departmentsCache[$resolvedManagingDeptId];
+
+            if (! isset($programsCache[$batch->program_id])) {
+                /** @var Program $resolvedProg */
+                $resolvedProg = Program::findOrFail($batch->program_id);
+                $programsCache[$batch->program_id] = $resolvedProg;
+            }
+            $program = $programsCache[$batch->program_id];
 
             $paths = $this->pathBuilder->buildBatchPaths(
                 $institution,
@@ -67,17 +86,23 @@ final class UpdateGovernanceRuleAction
                 $batch->scope_label
             );
 
-            $batch->managing_department_id = $managingDepartmentId;
+            $batch->managing_department_id = $resolvedManagingDeptId;
             $batch->home_path = $paths['home_path'];
             $batch->managing_path = $paths['managing_path'];
-            $batch->save();
+
+            if ($batch->isDirty(['managing_department_id', 'home_path', 'managing_path'])) {
+                $batch->save();
+            }
 
             /** @var SubBatch $subBatch */
             foreach ($batch->subBatches as $subBatch) {
                 $subPaths = $this->pathBuilder->buildSubBatchPaths($batch, $subBatch->scope_label);
                 $subBatch->home_path = $subPaths['home_path'];
                 $subBatch->managing_path = $subPaths['managing_path'];
-                $subBatch->save();
+
+                if ($subBatch->isDirty(['home_path', 'managing_path'])) {
+                    $subBatch->save();
+                }
             }
         }
 

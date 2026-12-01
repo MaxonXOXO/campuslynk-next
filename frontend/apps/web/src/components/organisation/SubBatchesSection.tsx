@@ -99,11 +99,9 @@ export function SubBatchesSection({
   const [formState, setFormState] = React.useState<{
     kind: SubBatchKind;
     name: string;
-    course_offering_id: string;
   }>({
     kind: "lab",
     name: "",
-    course_offering_id: "",
   });
   const [fieldErrors, setFieldErrors] = React.useState<Record<string, string>>({});
   const [generalError, setGeneralError] = React.useState<string | null>(null);
@@ -187,7 +185,6 @@ export function SubBatchesSection({
     setFormState({
       kind: kindFilter === "all" ? "lab" : kindFilter,
       name: "",
-      course_offering_id: "",
     });
     setFieldErrors({});
     setGeneralError(null);
@@ -198,7 +195,6 @@ export function SubBatchesSection({
     setFormState({
       kind: sb.kind,
       name: sb.name,
-      course_offering_id: sb.course_offering_id ?? "",
     });
     setFieldErrors({});
     setGeneralError(null);
@@ -221,7 +217,6 @@ export function SubBatchesSection({
     createMutation.mutate({
       kind: formState.kind,
       name: formState.name.trim(),
-      course_offering_id: formState.course_offering_id.trim() || null,
     });
   };
 
@@ -245,7 +240,6 @@ export function SubBatchesSection({
       body: {
         kind: formState.kind,
         name: formState.name.trim(),
-        course_offering_id: formState.course_offering_id.trim() || null,
       },
     });
   };
@@ -498,22 +492,6 @@ export function SubBatchesSection({
               )}
             </div>
 
-            <div className="space-y-1.5">
-              <Label htmlFor="create-sb-offering">Course Offering ID (Optional)</Label>
-              <Input
-                id="create-sb-offering"
-                value={formState.course_offering_id}
-                maxLength={36}
-                placeholder="Optional ULID for lab-specific partitions"
-                onChange={(e) =>
-                  setFormState((prev) => ({ ...prev, course_offering_id: e.target.value }))
-                }
-              />
-              {fieldErrors.course_offering_id && (
-                <p className="text-xs text-destructive">{fieldErrors.course_offering_id}</p>
-              )}
-            </div>
-
             <DialogFooter>
               <Button
                 type="button"
@@ -544,7 +522,7 @@ export function SubBatchesSection({
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Edit Sub-batch</DialogTitle>
-            <DialogDescription>Update sub-batch name, kind, or course offering link.</DialogDescription>
+            <DialogDescription>Update sub-batch name or kind.</DialogDescription>
           </DialogHeader>
           {editingSubBatch && (
             <form onSubmit={handleEditSubmit} className="space-y-4">
@@ -588,18 +566,6 @@ export function SubBatchesSection({
                 {fieldErrors.name && (
                   <p className="text-xs text-destructive">{fieldErrors.name}</p>
                 )}
-              </div>
-
-              <div className="space-y-1.5">
-                <Label htmlFor="edit-sb-offering">Course Offering ID (Optional)</Label>
-                <Input
-                  id="edit-sb-offering"
-                  value={formState.course_offering_id}
-                  maxLength={36}
-                  onChange={(e) =>
-                    setFormState((prev) => ({ ...prev, course_offering_id: e.target.value }))
-                  }
-                />
               </div>
 
               <DialogFooter>

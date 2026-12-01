@@ -137,7 +137,7 @@ class BatchController
         $validated = $request->validate([
             'name' => ['sometimes', 'string', 'max:100'],
             'entry_type' => ['sometimes', 'string', 'in:regular,lateral'],
-            'status' => ['sometimes', 'string', 'in:active,archived,graduated'],
+            'status' => ['prohibited'],
         ]);
 
         $updated = $action->execute($batch, $validated);
@@ -170,6 +170,11 @@ class BatchController
             ], 403, ['Content-Type' => 'application/problem+json']);
         }
 
+        $validated = $request->validate([
+            'expected_current_semester' => ['required', 'integer', 'between:1,6'],
+        ]);
+        $expectedSemester = (int) $validated['expected_current_semester'];
+
         $rawIdempotencyKey = trim((string) $request->header('Idempotency-Key', ''));
         $cacheKey = null;
         if ($rawIdempotencyKey !== '') {
@@ -183,6 +188,15 @@ class BatchController
             if (is_array($cached)) {
                 return response()->json($cached);
             }
+        }
+
+        if ($batch->current_semester !== $expectedSemester) {
+            return response()->json([
+                'type' => ProblemDetails::type('conflict'),
+                'title' => 'Stale promotion preview',
+                'status' => 409,
+                'detail' => "Batch [{$batch->name}] is currently in Semester {$batch->current_semester}, not Semester {$expectedSemester}. Refresh the preview and review again.",
+            ], 409, ['Content-Type' => 'application/problem+json']);
         }
 
         try {

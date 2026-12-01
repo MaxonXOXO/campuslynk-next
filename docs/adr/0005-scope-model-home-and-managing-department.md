@@ -33,3 +33,11 @@ Additionally, inside a single batch, students are simultaneously partitioned alo
 - A semester promotion action (`PromoteBatchSemesterAction`) advances `batches.current_semester`, re-resolves `managing_department_id`, archives S1/S2 tutor assignments when crossing S2 → S3, and notifies the home department HOD to assign S3 tutors.
 
 Permission names follow the catalogue in `docs/role_and_permission_spec.md` §5 (`<module>.<resource>.<action>`, spelling `organisation`).
+
+## Addendum: `gen_dept_coordinator` S1/S2 Batch Governance Permissions
+
+To align the seeded permission map with the decision above (full managing-department governance over S1/S2 cohorts without special-case semester checks), `gen_dept_coordinator` is granted:
+
+- `organisation.batch.create` — allows editing S1/S2 batches (`PUT /api/v1/batches/{id}`) and managing their sub-batches (`POST/PUT/DELETE /api/v1/batches/{batchId}/sub-batches`, `/api/v1/sub-batches/{id}`) where the batch's `managing_path` is inside the coordinator's department (`d_gen_aided` / `d_gen_sf`). Creating a new branch batch via `POST /api/v1/batches` authorizes against the target `home_department_id` (`$homeDepartment`), so a general-department coordinator still receives `403 Forbidden` when attempting to create a new batch under a home branch such as `CE`.
+- `organisation.batch.promote_semester` — allows previewing and executing semester promotion (`GET /api/v1/batches/{id}/promotion-preview`, `POST /api/v1/batches/{id}/promote`) for S1/S2 batches under the coordinator's managing department. Upon S2 → S3 promotion, `managing_department_id` and `managing_path` transfer to the home department and the coordinator immediately loses access to the batch; the HTTP promote response still succeeds (`200`) and the frontend redirects back to the batches list with a success toast when the follow-up refetch returns `403`/`404`.
+

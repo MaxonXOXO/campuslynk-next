@@ -440,18 +440,29 @@ export function GovernanceRulesPage({
 
               <Alert>
                 <RiAlertLine className="size-4" aria-hidden="true" />
-                <AlertTitle>Impact summary</AlertTitle>
-                <AlertDescription>
-                  Saving this rule will recompute managing department and{" "}
-                  <span className="font-mono">ltree</span> paths on{" "}
-                  <span className="font-semibold text-foreground">
-                    {editingRule.affected_batches_count} active batch(es)
-                  </span>{" "}
-                  and{" "}
-                  <span className="font-semibold text-foreground">
-                    {editingRule.affected_sub_batches_count} sub-batch(es)
-                  </span>{" "}
-                  currently in Sem {editingRule.semester_from}–{editingRule.semester_to}.
+                <AlertTitle>Impact summary (current matches)</AlertTitle>
+                <AlertDescription className="space-y-1">
+                  <p>
+                    This rule currently matches{" "}
+                    <span className="font-semibold text-foreground">
+                      {editingRule.affected_batches_count} active batch(es)
+                    </span>{" "}
+                    and{" "}
+                    <span className="font-semibold text-foreground">
+                      {editingRule.affected_sub_batches_count} sub-batch(es)
+                    </span>{" "}
+                    in Sem {editingRule.semester_from}–{editingRule.semester_to}. Saving will
+                    recompute managing department and <span className="font-mono">ltree</span>{" "}
+                    paths.
+                  </p>
+                  {(editForm.semester_from !== String(editingRule.semester_from) ||
+                    editForm.semester_to !== String(editingRule.semester_to)) && (
+                    <p className="text-xs text-muted-foreground">
+                      Semester bounds changed — saving will re-evaluate all active cohorts in{" "}
+                      {editingRule.home_department_code}, including batches entering or leaving this
+                      range.
+                    </p>
+                  )}
                 </AlertDescription>
               </Alert>
 

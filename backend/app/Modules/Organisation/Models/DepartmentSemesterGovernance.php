@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Organisation\Models;
 
 use App\Core\Tenancy\Concerns\UsesTenantConnection;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -60,5 +61,23 @@ class DepartmentSemesterGovernance extends Model
     public function managingDepartment(): BelongsTo
     {
         return $this->belongsTo(Department::class, 'managing_department_id');
+    }
+
+    /**
+     * Shared query for active batches governed by the given home department IDs.
+     *
+     * @param  list<string>  $homeDepartmentIds
+     * @return Builder<Batch>
+     */
+    public static function activeBatchesForHomeDepartmentsQuery(array $homeDepartmentIds): Builder
+    {
+        return Batch::query()
+            ->whereIn('home_department_id', $homeDepartmentIds)
+            ->where('status', 'active');
+    }
+
+    public function matchesSemester(int $semester): bool
+    {
+        return $semester >= $this->semester_from && $semester <= $this->semester_to;
     }
 }
