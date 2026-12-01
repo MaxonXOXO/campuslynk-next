@@ -115,6 +115,8 @@ class OrganisationModule extends ServiceProvider implements ModuleManifestContra
             ],
             'gen_dept_coordinator' => [
                 'organisation.batch.view',
+                'organisation.batch.create',
+                'organisation.batch.promote_semester',
                 'organisation.batch.assign_tutor',
                 'organisation.batch.assign_mentor',
                 'organisation.course_offering.manage',

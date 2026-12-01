@@ -204,7 +204,9 @@ it('allows authorized users to create and promote batches', function () {
         // Promote Batch to Semester 4
         $promoteResponse = $this->withHeaders([
             'Authorization' => "Bearer {$token}",
-        ])->postJson("http://batchcr.test/api/v1/batches/{$batchId}/promote");
+        ])->postJson("http://batchcr.test/api/v1/batches/{$batchId}/promote", [
+            'expected_current_semester' => 3,
+        ]);
 
         $promoteResponse->assertStatus(200);
         expect($promoteResponse->json('data.current_semester'))->toBe(4)
@@ -227,7 +229,9 @@ it('allows authorized users to create and promote batches', function () {
 
         $forbiddenPromote = $this->withHeaders([
             'Authorization' => "Bearer {$token}",
-        ])->postJson("http://batchcr.test/api/v1/batches/{$s1BatchId}/promote");
+        ])->postJson("http://batchcr.test/api/v1/batches/{$s1BatchId}/promote", [
+            'expected_current_semester' => 1,
+        ]);
         $forbiddenPromote->assertStatus(403);
     } finally {
         $this->tenantContext->forget();
@@ -330,7 +334,9 @@ it('enforces cross-tenant isolation and prevents viewing or promoting a batch fr
 
         $promoteResponse = $this->withHeaders([
             'Authorization' => "Bearer {$tokenA}",
-        ])->postJson("http://bma.test/api/v1/batches/{$batchBId}/promote");
+        ])->postJson("http://bma.test/api/v1/batches/{$batchBId}/promote", [
+            'expected_current_semester' => 3,
+        ]);
         $promoteResponse->assertStatus(404);
     } finally {
         $this->tenantContext->forget();
@@ -957,17 +963,29 @@ it('supports batch update and deactivation (allowed, unauthorized, cross-tenant)
         $createAction = app(CreateBatchAction::class);
         $batch = $createAction->execute($progCE->id, $deptCE->id, $acadYear->id, $reg2021->id, 'Civil Batch Original', 'regular', 3);
 
-        // 1. Allowed role updates batch
+        // 1. Allowed role updates batch metadata (name & entry_type)
         $updateRes = $this->withHeaders([
             'Authorization' => "Bearer {$hodTokenA}",
         ])->putJson("http://bupa.test/api/v1/batches/{$batch->id}", [
             'name' => 'Civil Batch Renamed',
-            'status' => 'graduated',
+            'entry_type' => 'lateral',
         ]);
 
         $updateRes->assertStatus(200);
         expect($updateRes->json('data.name'))->toBe('Civil Batch Renamed')
-            ->and($updateRes->json('data.status'))->toBe('graduated');
+            ->and($updateRes->json('data.entry_type'))->toBe('lateral')
+            ->and($updateRes->json('data.status'))->toBe('active');
+
+        // 1b. Lifecycle status changes via plain PUT /batches/{id} are rejected (422)
+        $this->app['auth']->forgetGuards();
+        $this->withHeaders([
+            'Authorization' => "Bearer {$hodTokenA}",
+        ])->putJson("http://bupa.test/api/v1/batches/{$batch->id}", [
+            'status' => 'graduated',
+        ])->assertStatus(422);
+
+        $this->tenantContext->setTenant($tenantA);
+        expect($batch->fresh()->status)->toBe('active');
 
         // 2. Unauthorized role receives 403 Forbidden
         $this->app['auth']->forgetGuards();

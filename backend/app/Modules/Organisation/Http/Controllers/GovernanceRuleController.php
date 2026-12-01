@@ -25,16 +25,18 @@ class GovernanceRuleController
         /** @var Authenticatable $user */
         $user = $request->user();
 
-        $visibleDepartmentIds = Department::visibleTo($user, 'organisation.batch.view')->pluck('id');
+        /** @var list<string> $visibleDepartmentIds */
+        $visibleDepartmentIds = Department::visibleTo($user, 'organisation.batch.view')
+            ->pluck('id')
+            ->map(fn ($id): string => (string) $id)
+            ->all();
 
         $rules = DepartmentSemesterGovernance::with(['homeDepartment', 'managingDepartment'])
             ->whereIn('home_department_id', $visibleDepartmentIds)
             ->orderBy('semester_from')
             ->get();
 
-        $activeBatches = Batch::query()
-            ->whereIn('home_department_id', $visibleDepartmentIds)
-            ->where('status', 'active')
+        $activeBatches = DepartmentSemesterGovernance::activeBatchesForHomeDepartmentsQuery($visibleDepartmentIds)
             ->withCount('subBatches')
             ->get(['id', 'home_department_id', 'current_semester']);
 
@@ -42,8 +44,7 @@ class GovernanceRuleController
             'data' => $rules->map(function (DepartmentSemesterGovernance $r) use ($activeBatches): array {
                 $matchingBatches = $activeBatches->filter(
                     fn (Batch $b): bool => $b->home_department_id === $r->home_department_id
-                        && $b->current_semester >= $r->semester_from
-                        && $b->current_semester <= $r->semester_to
+                        && $r->matchesSemester($b->current_semester)
                 );
 
                 return [

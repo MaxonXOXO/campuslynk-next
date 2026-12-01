@@ -123,7 +123,7 @@ describe("GovernanceRulesPage", () => {
     await user.click(editButtons[0]!);
 
     const dialog = await screen.findByRole("dialog");
-    expect(within(dialog).getByText("Impact summary")).toBeInTheDocument();
+    expect(within(dialog).getByText("Impact summary (current matches)")).toBeInTheDocument();
     expect(within(dialog).getByText("3 active batch(es)")).toBeInTheDocument();
     expect(within(dialog).getByText("7 sub-batch(es)")).toBeInTheDocument();
 
