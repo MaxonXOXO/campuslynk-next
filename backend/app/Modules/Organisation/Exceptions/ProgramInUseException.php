@@ -21,4 +21,3 @@ class ProgramInUseException extends RuntimeException
         );
     }
 }
-

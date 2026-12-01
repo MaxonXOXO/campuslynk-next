@@ -367,6 +367,7 @@ describe('Academic Suite API Client', () => {
       getAcademicYear: () => client.organisation.academicYears.get,
       updateAcademicYear: () => client.organisation.academicYears.update,
       listRegulations: () => client.organisation.regulations.list,
+      createRegulation: () => client.organisation.regulations.create,
       listWorkshopSections: () => client.organisation.workshopSections.list,
       listGovernanceRules: () => client.organisation.governanceRules.list,
       updateGovernanceRule: () => client.organisation.governanceRules.update,

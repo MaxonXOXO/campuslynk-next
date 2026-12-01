@@ -605,6 +605,12 @@ export function createApiClient(config: ApiClientConfig) {
         method: 'GET',
         ...options,
       }),
+    create: (body: OperationRequestBody<operations['createRegulation']>, options?: RequestOptions) =>
+      request<OperationResponse<operations['createRegulation']>>('/regulations', {
+        method: 'POST',
+        body,
+        ...options,
+      }),
   };
 
   const workshopSections = {

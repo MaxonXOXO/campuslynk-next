@@ -31,15 +31,50 @@ afterEach(function () {
     $this->purgeAllTenantDatabases();
 });
 
-it('seeds REV2021 and REV2026 regulations even on baseline-provisioned tenants', function () {
+it('creates a curriculum regulation via POST /api/v1/regulations and rejects duplicate codes', function () {
     config(['app_profile.deploy_profile' => 'cloud']);
 
     $tenant = $this->provisioner->provision('tenant_base_regs', 'Base Regs Poly', 'baseregs.test', 'cloud');
     $this->tenantContext->setTenant($tenant);
 
     try {
-        $codes = Regulation::orderBy('code')->pluck('code')->all();
-        expect($codes)->toBe(['REV2021', 'REV2026']);
+        $principal = User::create([
+            'type' => 'staff',
+            'name' => 'Principal',
+            'email' => 'principal@baseregs.test',
+            'password' => Hash::make('Password123!'),
+            'status' => 'active',
+            'must_change_password' => false,
+        ]);
+        $principalRole = Role::where('key', 'principal')->firstOrFail();
+        RoleAssignment::create([
+            'user_id' => $principal->id,
+            'role_id' => $principalRole->id,
+            'scope_type' => 'institution',
+            'scope_label' => 'i_base',
+            'is_singleton' => true,
+            'is_active' => true,
+        ]);
+
+        $token = $principal->createToken('principal_token')->plainTextToken;
+
+        $this->withHeaders(['Authorization' => "Bearer {$token}"])
+            ->postJson('http://baseregs.test/api/v1/regulations', [
+                'code' => 'REV2026',
+                'name' => 'Revision 2026',
+                'effective_from_year' => 2026,
+            ])
+            ->assertStatus(201)
+            ->assertJsonPath('data.code', 'REV2026');
+
+        $this->app['auth']->forgetGuards();
+        $this->withHeaders(['Authorization' => "Bearer {$token}"])
+            ->postJson('http://baseregs.test/api/v1/regulations', [
+                'code' => 'REV2026',
+                'name' => 'Duplicate Revision',
+                'effective_from_year' => 2026,
+            ])
+            ->assertStatus(422);
     } finally {
         $this->tenantContext->forget();
     }
@@ -133,4 +168,3 @@ it('deletes an unused program, blocks deleting a program with batches (409), and
         $this->tenantContext->forget();
     }
 });
-

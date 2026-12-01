@@ -2001,6 +2001,57 @@ paths:
       responses:
         '200':
           description: Regulations list
+    post:
+      operationId: createRegulation
+      summary: Create a curriculum regulation
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code, name, effective_from_year]
+              properties:
+                code:
+                  type: string
+                  maxLength: 32
+                name:
+                  type: string
+                  maxLength: 100
+                effective_from_year:
+                  type: integer
+                  minimum: 1950
+                  maximum: 2100
+      responses:
+        '201':
+          description: Regulation created
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [id, code, name, effective_from_year]
+                    properties:
+                      id:
+                        type: string
+                      code:
+                        type: string
+                      name:
+                        type: string
+                      effective_from_year:
+                        type: integer
+                      config:
+                        type: object
+                        additionalProperties: true
+        '403':
+          $ref: '#/components/responses/ProblemDetails'
+        '422':
+          $ref: '#/components/responses/ProblemDetails'
 
   /workshop-sections:
     get:

@@ -233,6 +233,9 @@ Route::prefix('v1')->group(function (): void {
             Route::get('/regulations', [RegulationController::class, 'index'])
                 ->middleware(RequirePermission::class.':organisation.batch.view')
                 ->name('api.v1.regulations.index');
+            Route::post('/regulations', [RegulationController::class, 'store'])
+                ->middleware(RequirePermission::class.':organisation.program.manage')
+                ->name('api.v1.regulations.store');
             Route::get('/workshop-sections', [WorkshopSectionController::class, 'index'])
                 ->middleware(RequirePermission::class.':organisation.batch.view')
                 ->name('api.v1.workshop-sections.index');
