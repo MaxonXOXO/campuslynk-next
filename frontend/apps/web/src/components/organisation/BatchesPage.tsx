@@ -473,6 +473,23 @@ export function BatchesPage({
         }
       />
 
+      {!loading && !loadError && canCreate && programs.length === 0 && (
+        <Alert>
+          <RiAlertLine className="size-4" aria-hidden="true" />
+          <AlertDescription className="flex flex-wrap items-center justify-between gap-2">
+            <span>
+              Create at least one academic program before launching a batch.
+            </span>
+            <Link
+              href={detailHrefPrefix.replace(/\/batches$/, "/programs")}
+              className={buttonVariants({ variant: "outline", size: "sm" })}
+            >
+              Go to Programs
+            </Link>
+          </AlertDescription>
+        </Alert>
+      )}
+
       {!loading && !loadError && (
         <div className="grid gap-4 sm:grid-cols-3">
           <StatCard

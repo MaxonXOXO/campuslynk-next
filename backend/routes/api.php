@@ -275,9 +275,18 @@ Route::prefix('v1')->group(function (): void {
             Route::get('/governance-rules', [GovernanceRuleController::class, 'index'])
                 ->middleware(RequirePermission::class.':organisation.batch.view')
                 ->name('api.v1.governance-rules.index');
+            Route::get('/governance-rules/impact-preview', [GovernanceRuleController::class, 'impactPreview'])
+                ->middleware(RequirePermission::class.':organisation.governance.manage')
+                ->name('api.v1.governance-rules.impact-preview');
+            Route::post('/governance-rules', [GovernanceRuleController::class, 'store'])
+                ->middleware(RequirePermission::class.':organisation.governance.manage')
+                ->name('api.v1.governance-rules.store');
             Route::put('/governance-rules/{id}', [GovernanceRuleController::class, 'update'])
                 ->middleware(RequirePermission::class.':organisation.governance.manage')
                 ->name('api.v1.governance-rules.update');
+            Route::delete('/governance-rules/{id}', [GovernanceRuleController::class, 'destroy'])
+                ->middleware(RequirePermission::class.':organisation.governance.manage')
+                ->name('api.v1.governance-rules.destroy');
 
             // Organisation: Batches
             Route::get('/batches', [BatchController::class, 'index'])

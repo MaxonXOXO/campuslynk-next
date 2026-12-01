@@ -595,10 +595,46 @@ export function createApiClient(config: ApiClientConfig) {
         method: 'GET',
         ...options,
       }),
+    impactPreview: (
+      params:
+        | { rule_id: string }
+        | {
+            home_department_id: string;
+            managing_department_id: string;
+            semester_from: number;
+            semester_to: number;
+          },
+      options?: RequestOptions
+    ) => {
+      const qs = new URLSearchParams();
+      for (const [k, v] of Object.entries(params)) {
+        if (v !== undefined && v !== null) {
+          qs.set(k, String(v));
+        }
+      }
+      return request<OperationResponse<operations['previewGovernanceRuleImpact']>>(
+        `/governance-rules/impact-preview?${qs.toString()}`,
+        {
+          method: 'GET',
+          ...options,
+        }
+      );
+    },
+    create: (body: OperationRequestBody<operations['createGovernanceRule']>, options?: RequestOptions) =>
+      request<OperationResponse<operations['createGovernanceRule']>>('/governance-rules', {
+        method: 'POST',
+        body,
+        ...options,
+      }),
     update: (id: string, body: OperationRequestBody<operations['updateGovernanceRule']>, options?: RequestOptions) =>
       request<OperationResponse<operations['updateGovernanceRule']>>(`/governance-rules/${id}`, {
         method: 'PUT',
         body,
+        ...options,
+      }),
+    delete: (id: string, options?: RequestOptions) =>
+      request<OperationResponse<operations['deleteGovernanceRule']>>(`/governance-rules/${id}`, {
+        method: 'DELETE',
         ...options,
       }),
   };
