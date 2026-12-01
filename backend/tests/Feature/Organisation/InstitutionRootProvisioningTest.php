@@ -120,4 +120,3 @@ it('creates and syncs the institution root node via SaveSetupStepAction so batch
         $this->tenantContext->forget();
     }
 });
-

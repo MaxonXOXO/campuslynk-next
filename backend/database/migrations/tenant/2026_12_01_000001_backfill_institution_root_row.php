@@ -72,4 +72,3 @@ return new class extends Migration
         // Non-destructive backfill migration.
     }
 };
-
