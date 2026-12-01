@@ -486,5 +486,24 @@ describe("BatchesPage and BatchDetailPage", () => {
     expect(await screen.findByText("Batch not found")).toBeInTheDocument();
     expect(screen.getByText("Batch record could not be found.")).toBeInTheDocument();
   });
+
+  it("shows an explanatory helper linking to Programs when no programs exist", async () => {
+    mocks.client.organisation.programs.list.mockResolvedValue({ data: [] });
+    mocks.client.organisation.batches.list.mockResolvedValue({
+      data: [],
+      meta: { current_page: 1, last_page: 1, per_page: 25, total: 0 },
+      links: { self: "" },
+    });
+
+    renderWithQueryClient(<BatchesPage />);
+
+    expect(
+      await screen.findByText("Create at least one academic program before launching a batch.")
+    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Go to Programs" })).toHaveAttribute(
+      "href",
+      "/w/principal/programs"
+    );
+  });
 });
 
