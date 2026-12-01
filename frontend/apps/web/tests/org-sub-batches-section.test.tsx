@@ -122,9 +122,10 @@ describe("SubBatchesSection", () => {
     await user.click(screen.getByRole("tab", { name: "Workshop (0)" }));
     expect(await screen.findByText("No workshop sub-batches")).toBeInTheDocument();
 
-    // Add sub-batch from Workshop tab defaults kind to workshop
+    // Add sub-batch from Workshop tab defaults kind to workshop (course_offering_id input hidden)
     await user.click(screen.getByRole("button", { name: /add sub-batch/i }));
     const createDialog = await screen.findByRole("dialog");
+    expect(within(createDialog).queryByLabelText(/course offering/i)).not.toBeInTheDocument();
     await user.type(within(createDialog).getByLabelText("Sub-batch Name"), "Workshop Batch 1");
     await user.click(within(createDialog).getByRole("button", { name: "Create Sub-batch" }));
 
@@ -132,7 +133,6 @@ describe("SubBatchesSection", () => {
       expect(mocks.client.organisation.subBatches.create).toHaveBeenCalledWith("b_1", {
         kind: "workshop",
         name: "Workshop Batch 1",
-        course_offering_id: null,
       });
     });
 
@@ -142,6 +142,7 @@ describe("SubBatchesSection", () => {
     await user.click(editButtons[0]!);
 
     const editDialog = await screen.findByRole("dialog");
+    expect(within(editDialog).queryByLabelText(/course offering/i)).not.toBeInTheDocument();
     const nameInput = within(editDialog).getByLabelText("Sub-batch Name");
     await user.clear(nameInput);
     await user.type(nameInput, "Lab Group Alpha");
@@ -151,7 +152,6 @@ describe("SubBatchesSection", () => {
       expect(mocks.client.organisation.subBatches.update).toHaveBeenCalledWith("sb_1", {
         kind: "lab",
         name: "Lab Group Alpha",
-        course_offering_id: null,
       });
     });
   });

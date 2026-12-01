@@ -1752,6 +1752,9 @@ export interface components {
             entry_type?: "regular" | "lateral";
             current_semester?: number;
         };
+        PromoteBatchInput: {
+            expected_current_semester: number;
+        };
         BatchEnvelope: {
             data: {
                 id: string;
@@ -3208,8 +3211,6 @@ export interface operations {
                     name?: string;
                     /** @enum {string} */
                     entry_type?: "regular" | "lateral";
-                    /** @enum {string} */
-                    status?: "active" | "graduated" | "archived";
                 };
             };
         };
@@ -3260,7 +3261,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PromoteBatchInput"];
+            };
+        };
         responses: {
             /** @description Batch promoted */
             200: {
@@ -3272,6 +3277,8 @@ export interface operations {
                 };
             };
             403: components["responses"]["ProblemDetails"];
+            409: components["responses"]["ProblemDetails"];
+            422: components["responses"]["ProblemDetails"];
         };
     };
     unlockUserAccount: {

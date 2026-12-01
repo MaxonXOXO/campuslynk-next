@@ -713,7 +713,7 @@ describe('Academic Suite API Client', () => {
     });
     await client.identity.auditLogs.list({ log_name: 'identity', per_page: 25 });
     await client.organisation.batches.promotionPreview('01B1');
-    await client.organisation.batches.promote('01B1');
+    await client.organisation.batches.promote('01B1', { expected_current_semester: 2 });
 
     expect(calls.map((c) => `${c.method} ${c.url.replace('https://api.carmelpoly.in/api/v1', '')}`)).toEqual([
       'GET /auth/capabilities',

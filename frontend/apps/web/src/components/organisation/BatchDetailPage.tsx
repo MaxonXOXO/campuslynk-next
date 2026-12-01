@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import type { components } from "@academic-suite/api-client";
 import {
   Alert,
@@ -100,6 +101,7 @@ export function BatchDetailPage({
   canEdit: canEditProp,
   canPromote: canPromoteProp,
 }: BatchDetailPageProps) {
+  const router = useRouter();
   const { state } = useSession();
   const capabilities = state.user?.capabilities ?? [];
   const canEdit = canEditProp ?? capabilities.includes("organisation.batch.create");
@@ -110,7 +112,6 @@ export function BatchDetailPage({
   const [editForm, setEditForm] = React.useState({
     name: "",
     entry_type: "regular" as "regular" | "lateral",
-    status: "active" as "active" | "archived" | "graduated",
   });
   const [editFieldErrors, setEditFieldErrors] = React.useState<Record<string, string>>({});
   const [editGeneralError, setEditGeneralError] = React.useState<string | null>(null);
@@ -118,6 +119,8 @@ export function BatchDetailPage({
   const [promoteOpen, setPromoteOpen] = React.useState(false);
   const [promoteIdempotencyKey, setPromoteIdempotencyKey] = React.useState("");
   const [promoteError, setPromoteError] = React.useState<string | null>(null);
+  const [promotedToSemester, setPromotedToSemester] = React.useState<number | null>(null);
+  const [handoffRedirecting, setHandoffRedirecting] = React.useState(false);
 
   const batchQuery = useApiQuery({
     queryKey: ["organisation", "batches", batchId],
@@ -182,7 +185,7 @@ export function BatchDetailPage({
 
   const updateMutation = useApiMutation<
     unknown,
-    { name?: string; entry_type?: "regular" | "lateral"; status?: "active" | "archived" | "graduated" }
+    { name?: string; entry_type?: "regular" | "lateral" }
   >({
     mutationFn: (api, body) => api.organisation.batches.update(batchId, body),
     invalidateKeys: [
@@ -203,10 +206,14 @@ export function BatchDetailPage({
 
   const promoteMutation = useApiMutation<
     components["schemas"]["BatchEnvelope"],
-    { idempotencyKey: string }
+    { expectedCurrentSemester: number; idempotencyKey: string }
   >({
-    mutationFn: (api, { idempotencyKey }) =>
-      api.organisation.batches.promote(batchId, { idempotencyKey }),
+    mutationFn: (api, { expectedCurrentSemester, idempotencyKey }) =>
+      api.organisation.batches.promote(
+        batchId,
+        { expected_current_semester: expectedCurrentSemester },
+        { idempotencyKey }
+      ),
     invalidateKeys: [
       ["organisation", "batches"],
       ["organisation", "batches", batchId],
@@ -218,10 +225,20 @@ export function BatchDetailPage({
       toast.success(
         msg ?? `Batch promoted to Semester ${res.data.current_semester}.`
       );
+      setPromotedToSemester(res.data.current_semester);
       setPromoteOpen(false);
       setPromoteError(null);
     },
     onError: (err) => {
+      if (problemStatus(err) === 409) {
+        setPromoteIdempotencyKey(createPromotionIdempotencyKey());
+        setPromoteError(
+          "This batch changed since you opened the preview. Review the refreshed preview again before confirming."
+        );
+        void batchQuery.refetch();
+        void previewQuery.refetch();
+        return;
+      }
       setPromoteError(getGeneralErrorMessage(err, "Failed to promote batch."));
     },
   });
@@ -231,8 +248,6 @@ export function BatchDetailPage({
     setEditForm({
       name: batch.name,
       entry_type: batch.entry_type === "lateral" ? "lateral" : "regular",
-      status:
-        batch.status === "archived" || batch.status === "graduated" ? batch.status : "active",
     });
     setEditFieldErrors({});
     setEditGeneralError(null);
@@ -261,15 +276,31 @@ export function BatchDetailPage({
     updateMutation.mutate({
       name: editForm.name.trim(),
       entry_type: editForm.entry_type,
-      status: editForm.status,
     });
   };
 
   const status = problemStatus(batchQuery.error);
-  const loading = batchQuery.isPending;
-  const loadError = batchQuery.error
-    ? getGeneralErrorMessage(batchQuery.error, "Failed to load batch details.")
-    : null;
+  const isHandoffLoss =
+    (promotedToSemester !== null || handoffRedirecting) && (status === 403 || status === 404);
+
+  React.useEffect(() => {
+    if (promotedToSemester === null) return;
+    if (status === 403 || status === 404) {
+      setHandoffRedirecting(true);
+      setPromotedToSemester(null);
+      router.push(backHref);
+      return;
+    }
+    if (!batchQuery.error && batch?.current_semester === promotedToSemester) {
+      setPromotedToSemester(null);
+    }
+  }, [promotedToSemester, status, batchQuery.error, batch?.current_semester, router, backHref]);
+
+  const loading = batchQuery.isPending || handoffRedirecting || isHandoffLoss;
+  const loadError =
+    !isHandoffLoss && !handoffRedirecting && batchQuery.error
+      ? getGeneralErrorMessage(batchQuery.error, "Failed to load batch details.")
+      : null;
 
   const canAdvanceSemester = Boolean(batch && batch.status === "active" && batch.current_semester < 6);
   const terminalNote =
@@ -421,7 +452,7 @@ export function BatchDetailPage({
               <DialogHeader>
                 <DialogTitle>Edit Batch</DialogTitle>
                 <DialogDescription>
-                  Update cohort display details, entry type, or lifecycle status.
+                  Update cohort display name or entry type. Lifecycle status transitions (archive/graduate) use dedicated workflows.
                 </DialogDescription>
               </DialogHeader>
               <form onSubmit={handleEditSubmit} className="space-y-4">
@@ -445,50 +476,25 @@ export function BatchDetailPage({
                   )}
                 </div>
 
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <div className="space-y-1.5">
-                    <Label htmlFor="edit-batch-entry">Entry Type</Label>
-                    <Select
-                      value={editForm.entry_type}
-                      onValueChange={(value) =>
-                        setEditForm((prev) => ({
-                          ...prev,
-                          entry_type: (value as "regular" | "lateral") ?? "regular",
-                        }))
-                      }
-                    >
-                      <SelectTrigger id="edit-batch-entry" className="w-full">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="regular">Regular</SelectItem>
-                        <SelectItem value="lateral">Lateral</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <Label htmlFor="edit-batch-status">Status</Label>
-                    <Select
-                      value={editForm.status}
-                      onValueChange={(value) =>
-                        setEditForm((prev) => ({
-                          ...prev,
-                          status:
-                            (value as "active" | "archived" | "graduated") ?? "active",
-                        }))
-                      }
-                    >
-                      <SelectTrigger id="edit-batch-status" className="w-full">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="active">Active</SelectItem>
-                        <SelectItem value="archived">Archived</SelectItem>
-                        <SelectItem value="graduated">Graduated</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="edit-batch-entry">Entry Type</Label>
+                  <Select
+                    value={editForm.entry_type}
+                    onValueChange={(value) =>
+                      setEditForm((prev) => ({
+                        ...prev,
+                        entry_type: (value as "regular" | "lateral") ?? "regular",
+                      }))
+                    }
+                  >
+                    <SelectTrigger id="edit-batch-entry" className="w-full">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="regular">Regular</SelectItem>
+                      <SelectItem value="lateral">Lateral</SelectItem>
+                    </SelectContent>
+                  </Select>
                 </div>
 
                 <DialogFooter>
@@ -657,7 +663,13 @@ export function BatchDetailPage({
                     Boolean(previewQuery.error) ||
                     !preview?.can_promote
                   }
-                  onClick={() => promoteMutation.mutate({ idempotencyKey: promoteIdempotencyKey })}
+                  onClick={() => {
+                    if (!preview) return;
+                    promoteMutation.mutate({
+                      expectedCurrentSemester: preview.current_semester,
+                      idempotencyKey: promoteIdempotencyKey,
+                    });
+                  }}
                 >
                   {promoteMutation.isPending && (
                     <RiLoader4Line className="size-4 animate-spin" aria-hidden="true" />
