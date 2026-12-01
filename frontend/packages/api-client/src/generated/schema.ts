@@ -947,6 +947,24 @@ export interface paths {
         /** List department semester governance rules */
         get: operations["listGovernanceRules"];
         put?: never;
+        /** Create department semester governance rule */
+        post: operations["createGovernanceRule"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/governance-rules/impact-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Preview active batches and sub-batches affected by a proposed governance rule create or delete */
+        get: operations["previewGovernanceRuleImpact"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -965,7 +983,8 @@ export interface paths {
         /** Update department semester governance rule */
         put: operations["updateGovernanceRule"];
         post?: never;
-        delete?: never;
+        /** Delete department semester governance rule */
+        delete: operations["deleteGovernanceRule"];
         options?: never;
         head?: never;
         patch?: never;
@@ -4130,6 +4149,78 @@ export interface operations {
             };
         };
     };
+    createGovernanceRule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    home_department_id: string;
+                    managing_department_id: string;
+                    semester_from: number;
+                    semester_to: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Governance rule created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GovernanceRuleUpdateEnvelope"];
+                };
+            };
+            403: components["responses"]["ProblemDetails"];
+            409: components["responses"]["ProblemDetails"];
+            422: components["responses"]["ProblemDetails"];
+        };
+    };
+    previewGovernanceRuleImpact: {
+        parameters: {
+            query?: {
+                rule_id?: string;
+                home_department_id?: string;
+                managing_department_id?: string;
+                semester_from?: number;
+                semester_to?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Governance impact preview */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            /** @enum {string} */
+                            action: "create" | "delete";
+                            home_department_id: string;
+                            semester_from: number;
+                            semester_to: number;
+                            affected_batches_count: number;
+                            affected_sub_batches_count: number;
+                            fallback_to_home_count: number;
+                        };
+                    };
+                };
+            };
+            403: components["responses"]["ProblemDetails"];
+            404: components["responses"]["ProblemDetails"];
+            422: components["responses"]["ProblemDetails"];
+        };
+    };
     updateGovernanceRule: {
         parameters: {
             query?: never;
@@ -4156,7 +4247,32 @@ export interface operations {
             };
             403: components["responses"]["ProblemDetails"];
             404: components["responses"]["ProblemDetails"];
+            409: components["responses"]["ProblemDetails"];
             422: components["responses"]["ProblemDetails"];
+        };
+    };
+    deleteGovernanceRule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Governance rule deleted */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessageEnvelope"];
+                };
+            };
+            403: components["responses"]["ProblemDetails"];
+            404: components["responses"]["ProblemDetails"];
         };
     };
     listBatchSubBatches: {

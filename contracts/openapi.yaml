@@ -2083,6 +2083,122 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/GovernanceRuleListEnvelope'
+    post:
+      operationId: createGovernanceRule
+      summary: Create department semester governance rule
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [home_department_id, managing_department_id, semester_from, semester_to]
+              properties:
+                home_department_id:
+                  type: string
+                managing_department_id:
+                  type: string
+                semester_from:
+                  type: integer
+                  minimum: 1
+                  maximum: 6
+                semester_to:
+                  type: integer
+                  minimum: 1
+                  maximum: 6
+      responses:
+        '201':
+          description: Governance rule created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GovernanceRuleUpdateEnvelope'
+        '403':
+          $ref: '#/components/responses/ProblemDetails'
+        '409':
+          $ref: '#/components/responses/ProblemDetails'
+        '422':
+          $ref: '#/components/responses/ProblemDetails'
+
+  /governance-rules/impact-preview:
+    get:
+      operationId: previewGovernanceRuleImpact
+      summary: Preview active batches and sub-batches affected by a proposed governance rule create or delete
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: rule_id
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: home_department_id
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: managing_department_id
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: semester_from
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 6
+        - name: semester_to
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 6
+      responses:
+        '200':
+          description: Governance impact preview
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required:
+                      - action
+                      - home_department_id
+                      - semester_from
+                      - semester_to
+                      - affected_batches_count
+                      - affected_sub_batches_count
+                      - fallback_to_home_count
+                    properties:
+                      action:
+                        type: string
+                        enum: [create, delete]
+                      home_department_id:
+                        type: string
+                      semester_from:
+                        type: integer
+                      semester_to:
+                        type: integer
+                      affected_batches_count:
+                        type: integer
+                      affected_sub_batches_count:
+                        type: integer
+                      fallback_to_home_count:
+                        type: integer
+        '403':
+          $ref: '#/components/responses/ProblemDetails'
+        '404':
+          $ref: '#/components/responses/ProblemDetails'
+        '422':
+          $ref: '#/components/responses/ProblemDetails'
 
   /governance-rules/{id}:
     put:
@@ -2113,7 +2229,31 @@ paths:
           $ref: '#/components/responses/ProblemDetails'
         '404':
           $ref: '#/components/responses/ProblemDetails'
+        '409':
+          $ref: '#/components/responses/ProblemDetails'
         '422':
+          $ref: '#/components/responses/ProblemDetails'
+    delete:
+      operationId: deleteGovernanceRule
+      summary: Delete department semester governance rule
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Governance rule deleted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageEnvelope'
+        '403':
+          $ref: '#/components/responses/ProblemDetails'
+        '404':
           $ref: '#/components/responses/ProblemDetails'
 
   /batches/{batchId}/sub-batches:
