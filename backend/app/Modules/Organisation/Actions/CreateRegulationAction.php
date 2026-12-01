@@ -28,4 +28,3 @@ final class CreateRegulationAction
         return $regulation;
     }
 }
-

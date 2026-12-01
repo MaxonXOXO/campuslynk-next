@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Organisation;
 
+use App\Core\Modules\ModuleRegistry;
 use App\Core\Tenancy\Services\TenantProvisioner;
 use App\Core\Tenancy\TenantContext;
 use App\Modules\Identity\Models\Role;
@@ -38,6 +39,8 @@ it('creates a curriculum regulation via POST /api/v1/regulations and rejects dup
     $this->tenantContext->setTenant($tenant);
 
     try {
+        app(ModuleRegistry::class)->seed('baseline');
+
         $principal = User::create([
             'type' => 'staff',
             'name' => 'Principal',
