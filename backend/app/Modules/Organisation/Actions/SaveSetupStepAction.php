@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace App\Modules\Organisation\Actions;
 
+use App\Core\Authorization\ScopeLabelValidator;
 use App\Core\Tenancy\Models\TenantSetting;
+use App\Core\Tenancy\TenantContext;
 use App\Modules\Organisation\Exceptions\SetupLockedException;
+use App\Modules\Organisation\Models\Institution;
 use App\Modules\Organisation\Services\SetupAuditRedactor;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -15,7 +18,8 @@ final class SaveSetupStepAction
 {
     public function __construct(
         protected GetSetupStatusAction $statusAction,
-        protected LockSetupStateAction $lockSetupStateAction
+        protected LockSetupStateAction $lockSetupStateAction,
+        protected TenantContext $tenantContext
     ) {}
 
     /**
@@ -112,6 +116,10 @@ final class SaveSetupStepAction
             $setting->value = $payload;
             $setting->save();
 
+            if ($step === 'institution_profile') {
+                $this->syncInstitutionRoot($payload);
+            }
+
             /** @var array<string, mixed> $steps */
             $steps = isset($setupData['steps']) && is_array($setupData['steps']) ? $setupData['steps'] : [];
 
@@ -162,5 +170,51 @@ final class SaveSetupStepAction
         }
 
         return $this->statusAction->execute();
+    }
+
+    /**
+     * Ensure the tenant's root `institution` scope node exists and stays in sync
+     * with `institution_profile`, preserving its immutable `scope_label` (ADR-0014).
+     *
+     * @param  array<string, mixed>  $payload
+     */
+    private function syncInstitutionRoot(array $payload): void
+    {
+        $tenant = $this->tenantContext->getTenant();
+        $fallbackSlug = $tenant !== null ? $tenant->slug : 'institution';
+        $cleanSlug = strtolower((string) preg_replace('/[^a-zA-Z0-9_]/', '_', $fallbackSlug));
+        if ($cleanSlug === '') {
+            $cleanSlug = 'institution';
+        }
+
+        $nameRaw = isset($payload['name']) && is_string($payload['name']) ? trim($payload['name']) : '';
+        $codeRaw = isset($payload['short_code']) && is_string($payload['short_code']) ? trim($payload['short_code']) : '';
+
+        $resolvedName = $nameRaw !== ''
+            ? mb_substr($nameRaw, 0, 255)
+            : mb_substr($tenant !== null ? $tenant->name : 'Institution', 0, 255);
+        $resolvedCode = $codeRaw !== ''
+            ? substr(strtoupper($codeRaw), 0, 50)
+            : substr(strtoupper($cleanSlug), 0, 50);
+
+        /** @var Institution|null $existing */
+        $existing = Institution::query()->lockForUpdate()->first();
+        if ($existing !== null) {
+            $existing->forceFill([
+                'name' => $resolvedName,
+                'code' => $resolvedCode,
+            ])->save();
+
+            return;
+        }
+
+        $scopeLabel = substr('i_'.$cleanSlug, 0, 32);
+        ScopeLabelValidator::validate($scopeLabel);
+
+        Institution::create([
+            'name' => $resolvedName,
+            'code' => $resolvedCode,
+            'scope_label' => $scopeLabel,
+        ]);
     }
 }
