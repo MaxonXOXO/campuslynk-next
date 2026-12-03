@@ -2,10 +2,18 @@
 
 import * as React from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import type { components } from "@academic-suite/api-client";
 import {
   Alert,
   AlertDescription,
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
   AlertTitle,
   Badge,
   Button,
@@ -54,6 +62,8 @@ import {
   RiArrowLeftLine,
   RiBuilding2Line,
   RiCheckLine,
+  RiDeleteBinLine,
+  RiEditLine,
   RiExpandUpDownLine,
   RiGraduationCapLine,
   RiLoader4Line,
@@ -67,6 +77,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import {
   STALE_TIME_REFERENCE_MS,
   scopedQueryKey,
+  useApiMutation,
   useApiQuery,
   useQueryScope,
 } from "@/lib/query/api-query";
@@ -188,7 +199,73 @@ export interface DepartmentHierarchyPageProps {
 }
 
 export function DepartmentHierarchyPage({ departmentId }: DepartmentHierarchyPageProps) {
+  const router = useRouter();
+  const { state } = useSession();
+  const canManageDepartments = (state.user?.capabilities ?? []).includes(
+    "organisation.department.manage"
+  );
+
+  const [editOpen, setEditOpen] = React.useState(false);
+  const [editForm, setEditForm] = React.useState({
+    code: "",
+    name: "",
+    kind: "academic" as "academic" | "general" | "administrative",
+    is_active: true,
+  });
+  const [editFieldErrors, setEditFieldErrors] = React.useState<Record<string, string>>({});
+  const [editGeneralError, setEditGeneralError] = React.useState<string | null>(null);
+
+  const [deleteOpen, setDeleteOpen] = React.useState(false);
+  const [deleteError, setDeleteError] = React.useState<string | null>(null);
+
   const client = useApiClient();
+
+  const updateDeptMutation = useApiMutation<
+    unknown,
+    {
+      id: string;
+      body: {
+        code?: string;
+        name?: string;
+        kind?: "academic" | "general" | "administrative";
+        is_active?: boolean;
+      };
+    }
+  >({
+    mutationFn: (api, { id, body }) =>
+      (api.organisation?.departments ?? api.departments).update(id, body),
+    invalidateKeys: [
+      ["principal", "departments"],
+      ["organisation", "departments"],
+      ["principal", "department-hierarchy", departmentId],
+    ],
+    onSuccess: () => {
+      toast.success("Department settings updated.");
+      setEditOpen(false);
+      setEditFieldErrors({});
+      setEditGeneralError(null);
+    },
+    onError: (err) => {
+      setEditFieldErrors(mapProblemFieldErrors(err));
+      setEditGeneralError(getGeneralErrorMessage(err, "Failed to update department."));
+    },
+  });
+
+  const deleteDeptMutation = useApiMutation<unknown, string>({
+    mutationFn: (api, id) => (api.organisation?.departments ?? api.departments).delete(id),
+    invalidateKeys: [
+      ["principal", "departments"],
+      ["organisation", "departments"],
+    ],
+    onSuccess: () => {
+      toast.success("Department deleted.");
+      setDeleteOpen(false);
+      router.push("/w/principal/departments");
+    },
+    onError: (err) => {
+      setDeleteError(getGeneralErrorMessage(err, "Failed to delete department."));
+    },
+  });
   const queryClient = useQueryClient();
   const scope = useQueryScope();
   const { state: sessionState } = useSession();
@@ -518,13 +595,50 @@ export function DepartmentHierarchyPage({ departmentId }: DepartmentHierarchyPag
             : "Inspect department leadership and staff hierarchy."
         }
         actions={
-          <Link
-            href="/w/principal/departments"
-            className={buttonVariants({ variant: "outline", size: "sm" })}
-          >
-            <RiArrowLeftLine className="size-4" aria-hidden="true" />
-            Back to Departments
-          </Link>
+          <div className="flex flex-wrap items-center gap-2">
+            {canManageDepartments && dept && (
+              <>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    setEditForm({
+                      code: dept.code,
+                      name: dept.name,
+                      kind: (dept.kind as "academic" | "general" | "administrative") ?? "academic",
+                      is_active: dept.is_active !== false,
+                    });
+                    setEditFieldErrors({});
+                    setEditGeneralError(null);
+                    setEditOpen(true);
+                  }}
+                >
+                  <RiEditLine className="size-4" aria-hidden="true" />
+                  Edit Settings
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    setDeleteError(null);
+                    setDeleteOpen(true);
+                  }}
+                >
+                  <RiDeleteBinLine className="size-4" aria-hidden="true" />
+                  Delete
+                </Button>
+              </>
+            )}
+            <Link
+              href="/w/principal/departments"
+              className={buttonVariants({ variant: "outline", size: "sm" })}
+            >
+              <RiArrowLeftLine className="size-4" aria-hidden="true" />
+              Back to Departments
+            </Link>
+          </div>
         }
       />
 
@@ -1137,6 +1251,170 @@ export function DepartmentHierarchyPage({ departmentId }: DepartmentHierarchyPag
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {/* Edit Department Settings Dialog */}
+      <Dialog
+        open={editOpen}
+        onOpenChange={(open) => {
+          if (!updateDeptMutation.isPending) setEditOpen(open);
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Edit Department Settings</DialogTitle>
+            <DialogDescription>
+              Update department code, name, or kind. Changes reflect immediately across all batches and governance rules.
+            </DialogDescription>
+          </DialogHeader>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (!dept) return;
+              const errors: Record<string, string> = {};
+              if (!editForm.code.trim()) errors.code = "Department code is required.";
+              if (!editForm.name.trim()) errors.name = "Department name is required.";
+              if (Object.keys(errors).length > 0) {
+                setEditFieldErrors(errors);
+                return;
+              }
+              setEditFieldErrors({});
+              setEditGeneralError(null);
+              updateDeptMutation.mutate({
+                id: dept.id,
+                body: {
+                  code: editForm.code.trim().toUpperCase(),
+                  name: editForm.name.trim(),
+                  kind: editForm.kind,
+                  is_active: editForm.is_active,
+                },
+              });
+            }}
+            noValidate
+            className="space-y-4"
+          >
+            {editGeneralError && (
+              <Alert variant="destructive">
+                <RiAlertLine className="size-4" aria-hidden="true" />
+                <AlertDescription>{editGeneralError}</AlertDescription>
+              </Alert>
+            )}
+
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <Label htmlFor="edit-dept-code">Code</Label>
+                <Input
+                  id="edit-dept-code"
+                  value={editForm.code}
+                  maxLength={32}
+                  onChange={(e) => setEditForm((prev) => ({ ...prev, code: e.target.value }))}
+                />
+                {editFieldErrors.code && (
+                  <p className="text-xs text-destructive">{editFieldErrors.code}</p>
+                )}
+              </div>
+
+              <div className="space-y-1.5">
+                <Label htmlFor="edit-dept-kind">Kind</Label>
+                <Select
+                  value={editForm.kind}
+                  onValueChange={(value) =>
+                    setEditForm((prev) => ({
+                      ...prev,
+                      kind: (value ?? "academic") as "academic" | "general" | "administrative",
+                    }))
+                  }
+                >
+                  <SelectTrigger id="edit-dept-kind" className="w-full">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="academic">Academic</SelectItem>
+                    <SelectItem value="general">General (S1/S2)</SelectItem>
+                    <SelectItem value="administrative">Administrative</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="edit-dept-name">Department Name</Label>
+              <Input
+                id="edit-dept-name"
+                value={editForm.name}
+                maxLength={255}
+                onChange={(e) => setEditForm((prev) => ({ ...prev, name: e.target.value }))}
+              />
+              {editFieldErrors.name && (
+                <p className="text-xs text-destructive">{editFieldErrors.name}</p>
+              )}
+            </div>
+
+            <DialogFooter>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={updateDeptMutation.isPending}
+                onClick={() => setEditOpen(false)}
+              >
+                Cancel
+              </Button>
+              <Button type="submit" disabled={updateDeptMutation.isPending}>
+                {updateDeptMutation.isPending && (
+                  <RiLoader4Line className="size-4 animate-spin" aria-hidden="true" />
+                )}
+                Save Settings
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Delete Department Confirmation */}
+      <AlertDialog
+        open={deleteOpen}
+        onOpenChange={(open) => {
+          if (!open && !deleteDeptMutation.isPending) {
+            setDeleteOpen(false);
+            setDeleteError(null);
+          }
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete department?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {dept
+                ? `This will permanently remove ${dept.code} — ${dept.name}. Departments referenced by programs, batches, or governance rules cannot be deleted.`
+                : ""}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          {deleteError && (
+            <Alert variant="destructive">
+              <RiAlertLine className="size-4" aria-hidden="true" />
+              <AlertDescription>{deleteError}</AlertDescription>
+            </Alert>
+          )}
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={deleteDeptMutation.isPending}>Cancel</AlertDialogCancel>
+            <Button
+              type="button"
+              variant="destructive"
+              disabled={deleteDeptMutation.isPending}
+              onClick={() => {
+                if (dept) {
+                  setDeleteError(null);
+                  deleteDeptMutation.mutate(dept.id);
+                }
+              }}
+            >
+              {deleteDeptMutation.isPending && (
+                <RiLoader4Line className="size-4 animate-spin" aria-hidden="true" />
+              )}
+              Delete Department
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

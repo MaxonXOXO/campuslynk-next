@@ -486,33 +486,35 @@ describe('Principal User Lifecycle & Policy Matrix', function () {
 
         expect(collect($byDept->json('data'))->pluck('id')->all())->toBe([$this->meLecturer->id]);
 
-        // Principal can read governance-rules and departments, but cannot manage departments
+        // Principal can read governance-rules and manage departments
         $this->withHeaders([
             'Authorization' => "Bearer {$pToken}",
             'X-Tenant' => 'tenant_life_test',
         ])->getJson('http://lifecycle.test/api/v1/governance-rules')->assertOk();
 
-        $this->withHeaders([
+        $createdDept = $this->withHeaders([
             'Authorization' => "Bearer {$pToken}",
             'X-Tenant' => 'tenant_life_test',
         ])->postJson('http://lifecycle.test/api/v1/departments', [
-            'name' => 'Blocked Dept',
-            'code' => 'BLK',
+            'name' => 'Principal Created Dept',
+            'code' => 'PCD',
             'stream_id' => $this->ceDept->stream_id,
-        ])->assertForbidden();
+        ])->assertCreated();
+
+        $createdDeptId = (string) $createdDept->json('data.id');
 
         $this->withHeaders([
             'Authorization' => "Bearer {$pToken}",
             'X-Tenant' => 'tenant_life_test',
-        ])->putJson("http://lifecycle.test/api/v1/departments/{$this->ceDept->id}", [
-            'name' => 'Renamed Dept',
-        ])->assertForbidden();
+        ])->putJson("http://lifecycle.test/api/v1/departments/{$createdDeptId}", [
+            'name' => 'Renamed Principal Dept',
+        ])->assertOk();
 
         $this->withHeaders([
             'Authorization' => "Bearer {$pToken}",
             'X-Tenant' => 'tenant_life_test',
-        ])->deleteJson("http://lifecycle.test/api/v1/departments/{$this->ceDept->id}")
-            ->assertForbidden();
+        ])->deleteJson("http://lifecycle.test/api/v1/departments/{$createdDeptId}")
+            ->assertOk();
     });
 
     it('keeps GET /users query count O(1) across 50 users when computing UserResource abilities', function () {

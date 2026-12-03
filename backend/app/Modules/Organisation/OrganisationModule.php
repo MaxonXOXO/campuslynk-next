@@ -99,6 +99,8 @@ class OrganisationModule extends ServiceProvider implements ModuleManifestContra
                 'organisation.academic_calendar.manage',
             ],
             'principal' => [
+                'organisation.stream.manage',
+                'organisation.department.manage',
                 'organisation.program.manage',
                 'organisation.governance.manage',
                 'organisation.batch.view',
