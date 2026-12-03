@@ -22,6 +22,7 @@ import { PrincipalDepartmentsPage } from "../src/components/principal/PrincipalD
 import { DepartmentHierarchyPage } from "../src/components/principal/DepartmentHierarchyPage";
 
 const mocks = vi.hoisted(() => ({
+  routerPush: vi.fn(),
   toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() },
   client: {
     organisation: {
@@ -47,6 +48,12 @@ vi.mock("@/lib/auth/session-provider", () => ({
   useApiClient: () => mocks.client,
   useSession: () => ({
     state: { status: "authenticated", user: mocks.user },
+  }),
+}));
+
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({
+    push: mocks.routerPush,
   }),
 }));
 
