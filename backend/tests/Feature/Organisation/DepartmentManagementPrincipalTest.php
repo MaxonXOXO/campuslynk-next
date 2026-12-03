@@ -99,4 +99,3 @@ it('allows Principal to create streams and create, update (including code), and 
         $this->tenantContext->forget();
     }
 });
-
