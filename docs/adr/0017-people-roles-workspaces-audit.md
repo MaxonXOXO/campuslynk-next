@@ -121,6 +121,19 @@ Requirements for both layers:
 - The application database user may only insert into audit tables. It cannot update or delete them.
 - Secrets are redacted or excluded in both layers: passwords, temporary passwords, reset tokens, password hashes.
 - Audit rows are never edited in place.
+- **No scope column on `db_audit_events`:** `db_audit_events` does not carry a `scope_label` column; dynamic `managing_path` changes (e.g., semester promotion) and transfers make static scope columns stale on a forensic table.
+
+#### Activity log vs. DB trigger layer
+
+The `spatie/laravel-activitylog` layer and the PostgreSQL trigger layer serve complementary, non-overlapping purposes: **`activity_log` records business-level intent** (who initiated a named domain action such as promoting a batch, starting an impersonation session, or importing staff, along with human-readable summaries, request metadata, and domain-specific properties), whereas **`db_audit_events` records ground-truth data mutations** (exact row-level `INSERT`/`UPDATE`/`DELETE` diffs across every tracked table regardless of whether the write came through an Action, raw SQL, a queued job, a seeder, or an artisan console command). Because `activity_log` can be skipped if a developer forgets to call `activity()` or executes raw SQL, `db_audit_events` acts as the unbypassable forensic safety net, while `activity_log` remains the primary feed for user-facing operational timelines.
+
+#### Guarantees and limits (Database Change-Tracking Layer)
+
+- **Audit failure blocks the write by design:** `audit_row_change()` contains no `EXCEPTION WHEN OTHERS THEN NULL` handler; if inserting into `db_audit_events` fails (for example, missing partition or constraint error), the enclosing write transaction rolls back rather than silently losing audit history.
+- **Append-only vs. table owner (pre-ADR-0012):** Until ADR-0012's role split lands (`tenant_<slug>_u` is currently both the database/table owner and the runtime DML user), append-only is **not** enforced against the table owner.
+  - **Protected today:** All `INSERT`/`UPDATE`/`DELETE` mutations on tracked tables are captured automatically; per-table declared secrets (`[REDACTED]`) and PII (`[CHANGED]` or last-4 masked) are scrubbed inside the trigger before insert; `set_config(..., true)` transaction-local GUCs prevent cross-request leaks over PgBouncer; and a row-level `BEFORE UPDATE OR DELETE` trigger on `db_audit_events` rejects in-place edits or deletes from normal DML.
+  - **Not protected today:** Any session holding the database owner role (`tenant_<slug>_u`) or superuser can `ALTER TABLE ... DISABLE TRIGGER`, `TRUNCATE`, or `DROP` `db_audit_events`. Privilege-level enforcement (`INSERT`-only grant to a non-owner runtime DML role, `REVOKE UPDATE, DELETE, TRUNCATE`) activates when ADR-0012's role split is implemented.
+- **Partition retention drops:** Monthly partitions (`db_audit_events_YYYY_MM`) are dropped by `audit:maintain-partitions` once past the retention window. Dropping a partition (`DROP TABLE`) is DDL that bypasses the row-level append-only trigger and must run as a privileged maintenance job.
 
 ## Consequences
 
