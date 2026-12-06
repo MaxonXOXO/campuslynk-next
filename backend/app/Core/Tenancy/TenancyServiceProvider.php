@@ -8,6 +8,7 @@ use App\Core\Tenancy\Bootstrappers\CacheBootstrapper;
 use App\Core\Tenancy\Bootstrappers\DatabaseBootstrapper;
 use App\Core\Tenancy\Bootstrappers\FilesystemBootstrapper;
 use App\Core\Tenancy\Bootstrappers\LoggingBootstrapper;
+use App\Core\Audit\Commands\MaintainAuditPartitionsCommand;
 use App\Core\Tenancy\Commands\AppInstallCommand;
 use App\Core\Tenancy\Commands\LandlordMigrateCommand;
 use App\Core\Tenancy\Commands\TenantsCreateCommand;
@@ -63,6 +64,7 @@ class TenancyServiceProvider extends ServiceProvider
                 TenantsCreateCommand::class,
                 TenantsMigrateCommand::class,
                 TenantsLicenseRenewCommand::class,
+                MaintainAuditPartitionsCommand::class,
             ]);
         }
 
