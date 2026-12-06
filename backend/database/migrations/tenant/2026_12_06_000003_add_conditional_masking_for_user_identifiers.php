@@ -38,8 +38,14 @@ return new class extends Migration
                     RETURN NULL;
                 END IF;
 
-                v_setting_key := COALESCE(NULLIF(p_setting_key, ''), p_data ->> 'key', '');
-                v_row_kind := lower(COALESCE(NULLIF(p_row_kind, ''), p_data ->> 'kind', ''));
+                v_setting_key := CASE
+                    WHEN p_table = 'tenant_settings' THEN COALESCE(NULLIF(p_setting_key, ''), p_data ->> 'key', '')
+                    ELSE ''
+                END;
+                v_row_kind := CASE
+                    WHEN p_table = 'user_identifiers' THEN lower(COALESCE(NULLIF(p_row_kind, ''), p_data ->> 'kind', ''))
+                    ELSE ''
+                END;
 
                 FOR v_key, v_val IN SELECT key, value FROM jsonb_each(p_data)
                 LOOP
@@ -208,16 +214,16 @@ return new class extends Migration
                         v_filtered_old,
                         v_secret_cols,
                         v_pii_cols,
-                        COALESCE(v_ref ->> 'key', ''),
-                        COALESCE(v_ref ->> 'kind', '')
+                        CASE WHEN TG_TABLE_NAME = 'tenant_settings' THEN COALESCE(v_ref ->> 'key', '') ELSE '' END,
+                        CASE WHEN TG_TABLE_NAME = 'user_identifiers' THEN COALESCE(v_ref ->> 'kind', '') ELSE '' END
                     ),
                     _audit_redact_jsonb(
                         TG_TABLE_NAME,
                         v_filtered_new,
                         v_secret_cols,
                         v_pii_cols,
-                        COALESCE(v_ref ->> 'key', ''),
-                        COALESCE(v_ref ->> 'kind', '')
+                        CASE WHEN TG_TABLE_NAME = 'tenant_settings' THEN COALESCE(v_ref ->> 'key', '') ELSE '' END,
+                        CASE WHEN TG_TABLE_NAME = 'user_identifiers' THEN COALESCE(v_ref ->> 'kind', '') ELSE '' END
                     ),
                     CASE WHEN TG_OP = 'UPDATE' THEN v_changed_fields ELSE NULL END
                 );

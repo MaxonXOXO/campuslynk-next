@@ -31,10 +31,11 @@ test('raw SQL INSERT, UPDATE, DELETE are captured with unattributed source and c
     $conn = DB::connection('tenant');
     $streamId = (string) Str::ulid();
 
-    $conn->insert('INSERT INTO streams (id, name, code, created_at, updated_at) VALUES (?, ?, ?, now(), now())', [
+    $conn->insert('INSERT INTO streams (id, name, code, scope_label, created_at, updated_at) VALUES (?, ?, ?, ?, now(), now())', [
         $streamId,
         'Diploma',
         'DIP',
+        'stream_dip',
     ]);
 
     $conn->update('UPDATE streams SET name = ?, updated_at = now() WHERE id = ?', [
@@ -86,10 +87,11 @@ test('composite PK and non-id PK tables record deterministic row_pk', function (
     $roleId = (string) Str::ulid();
     $permId = (string) Str::ulid();
 
-    $conn->insert('INSERT INTO roles (id, key, name, is_system, created_at, updated_at) VALUES (?, ?, ?, false, now(), now())', [
+    $conn->insert('INSERT INTO roles (id, key, name, scope_type, created_at, updated_at) VALUES (?, ?, ?, ?, now(), now())', [
         $roleId,
         'tmp_role',
         'Temp Role',
+        'institution',
     ]);
     $conn->insert('INSERT INTO permissions (id, key, name, module, created_at, updated_at) VALUES (?, ?, ?, ?, now(), now())', [
         $permId,
@@ -181,10 +183,11 @@ test('db_audit_events is append-only against UPDATE and DELETE on partitioned ro
     $conn = DB::connection('tenant');
     $streamId = (string) Str::ulid();
 
-    $conn->insert('INSERT INTO streams (id, name, code, created_at, updated_at) VALUES (?, ?, ?, now(), now())', [
+    $conn->insert('INSERT INTO streams (id, name, code, scope_label, created_at, updated_at) VALUES (?, ?, ?, ?, now(), now())', [
         $streamId,
         'Immutable Test',
         'IMM',
+        'stream_imm',
     ]);
 
     expect(fn () => $conn->update("UPDATE db_audit_events SET source = 'tampered' WHERE row_pk = ?", [$streamId]))
@@ -229,7 +232,7 @@ test('1000-row bulk insert overhead stays within acceptable ratio versus untrack
         $ratio = $auditMs / max($baseMs, 1.0);
         fwrite(STDOUT, sprintf("\n[Audit Overhead 1000 rows] baseline=%.2fms audited=%.2fms ratio=%.2fx\n", $baseMs, $auditMs, $ratio));
 
-        expect($ratio)->toBeLessThan(15.0);
+        expect($ratio)->toBeLessThan(3.0);
     } finally {
         $conn->statement('DROP TABLE IF EXISTS tmp_bench_baseline');
         $conn->statement('DROP TABLE IF EXISTS tmp_bench_audited');
@@ -317,10 +320,10 @@ test('smoke test: insert, update, and delete on every tracked table fires the au
 
     // 1. INSERTS in FK-safe order
     $conn->insert('INSERT INTO tenant_settings (key, value, created_at, updated_at) VALUES (?, ?::json, now(), now())', ['smoke_key', '"v1"']);
-    $conn->insert('INSERT INTO streams (id, name, code, created_at, updated_at) VALUES (?, ?, ?, now(), now())', [$streamId, 'Smoke Stream', 'SMK']);
+    $conn->insert('INSERT INTO streams (id, name, code, scope_label, created_at, updated_at) VALUES (?, ?, ?, ?, now(), now())', [$streamId, 'Smoke Stream', 'SMK', 'stream_smk']);
     $conn->insert('INSERT INTO institution (id, name, code, scope_label, created_at, updated_at) VALUES (?, ?, ?, ?, now(), now())', [$instId, 'Smoke Inst', 'SMKI', 'inst_smk']);
-    $conn->insert('INSERT INTO departments (id, code, name, stream_id, funding_stream, kind, is_active, scope_label, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, true, ?, now(), now())', [$deptId, 'SMKD', 'Smoke Dept', $streamId, 'AIDED', 'academic', 'dept_smk']);
-    $conn->insert('INSERT INTO departments (id, code, name, stream_id, funding_stream, kind, is_active, scope_label, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, true, ?, now(), now())', [$genDeptId, 'SMKG', 'Smoke Gen', $streamId, 'SHARED', 'general', 'dept_smkg']);
+    $conn->insert('INSERT INTO departments (id, code, name, stream_id, kind, is_active, scope_label, created_at, updated_at) VALUES (?, ?, ?, ?, ?, true, ?, now(), now())', [$deptId, 'SMKD', 'Smoke Dept', $streamId, 'academic', 'dept_smk']);
+    $conn->insert('INSERT INTO departments (id, code, name, stream_id, kind, is_active, scope_label, created_at, updated_at) VALUES (?, ?, ?, ?, ?, true, ?, now(), now())', [$genDeptId, 'SMKG', 'Smoke Gen', $streamId, 'general', 'dept_smkg']);
     $conn->insert('INSERT INTO programs (id, department_id, code, name, duration_semesters, scope_label, created_at, updated_at) VALUES (?, ?, ?, ?, 6, ?, now(), now())', [$programId, $deptId, 'SMKP', 'Smoke Prog', 'prog_smk']);
     $conn->insert('INSERT INTO regulations (id, code, name, effective_from_year, config_json, created_at, updated_at) VALUES (?, ?, ?, 2021, ?::jsonb, now(), now())', [$regId, 'REV2021', 'Smoke Reg', '{}']);
     $conn->insert('INSERT INTO academic_years (id, label, start_date, end_date, is_current, created_at, updated_at) VALUES (?, ?, ?, ?, false, now(), now())', [$ayId, '2026-27-smk', '2026-06-01', '2027-05-31']);
@@ -330,7 +333,7 @@ test('smoke test: insert, update, and delete on every tracked table fires the au
     $conn->insert("INSERT INTO sub_batches (id, batch_id, kind, name, scope_label, home_path, managing_path, created_at, updated_at) VALUES (?, ?, 'lab', ?, ?, 'inst_smk.dept_smk.batch_smk'::ltree, 'inst_smk.dept_smkg.batch_smk'::ltree, now(), now())", [$subBatchId, $batchId, 'Lab A', 'sb_smk']);
     $conn->insert('INSERT INTO users (id, type, name, email, mobile, password, must_change_password, status, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, false, ?, now(), now())', [$userId, 'staff', 'Smoke User', 'smoke@test.edu', '9111111111', 'secret', 'active']);
     $conn->insert('INSERT INTO user_identifiers (id, user_id, kind, value, value_normalised, created_at, updated_at) VALUES (?, ?, ?, ?, ?, now(), now())', [$identId, $userId, 'email', 'smoke@test.edu', 'smoke@test.edu']);
-    $conn->insert('INSERT INTO roles (id, key, name, is_system, created_at, updated_at) VALUES (?, ?, ?, false, now(), now())', [$roleId, 'smoke_role', 'Smoke Role']);
+    $conn->insert('INSERT INTO roles (id, key, name, scope_type, created_at, updated_at) VALUES (?, ?, ?, ?, now(), now())', [$roleId, 'smoke_role', 'Smoke Role', 'institution']);
     $conn->insert('INSERT INTO permissions (id, key, name, module, created_at, updated_at) VALUES (?, ?, ?, ?, now(), now())', [$permId, 'smoke.item.view', 'Smoke Perm', 'identity']);
     $conn->insert('INSERT INTO role_permission (role_id, permission_id, created_at, updated_at) VALUES (?, ?, now(), now())', [$roleId, $permId]);
     $conn->insert('INSERT INTO role_assignments (id, user_id, role_id, scope_type, scope_id, scope_label, is_singleton, is_active, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, false, true, now(), now())', [$assignId, $userId, $roleId, 'institution', $instId, 'inst_smk']);
@@ -400,8 +403,8 @@ test('smoke test: insert, update, and delete on every tracked table fires the au
             [$table]
         );
         $opNames = array_map(static fn (object $row): string => $row->operation, $ops);
-        expect($opNames)->toContain('INSERT', "Missing INSERT audit for [{$table}]")
-            ->and($opNames)->toContain('UPDATE', "Missing UPDATE audit for [{$table}]")
-            ->and($opNames)->toContain('DELETE', "Missing DELETE audit for [{$table}]");
+        expect($opNames)->toContain('INSERT')
+            ->and($opNames)->toContain('UPDATE')
+            ->and($opNames)->toContain('DELETE');
     }
 });
