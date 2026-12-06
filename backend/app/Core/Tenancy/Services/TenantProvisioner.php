@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Core\Tenancy\Services;
 
+use App\Core\Audit\AuditPartitionManager;
 use App\Core\Tenancy\Models\Domain;
 use App\Core\Tenancy\Models\License;
 use App\Core\Tenancy\Models\SchemaVersion;
@@ -190,6 +191,8 @@ class TenantProvisioner
                 $output = Artisan::output();
                 throw new RuntimeException(sprintf('Tenant migration failed with exit code %d: %s', $exitCode, $output));
             }
+
+            AuditPartitionManager::ensurePartitions(DB::connection('tenant'), 3);
 
             SchemaVersion::updateOrCreate(
                 [
