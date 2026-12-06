@@ -70,6 +70,16 @@ class TenantProvisioner
 
         $adminConnection = DB::connection('pgsql_admin');
 
+        /** @var object{server_version_num: string|int}|null $versionRow */
+        $versionRow = $adminConnection->selectOne('SHOW server_version_num');
+        $serverVersionNum = $versionRow !== null ? (int) $versionRow->server_version_num : 0;
+        if ($serverVersionNum < 130000) {
+            throw new RuntimeException(sprintf(
+                'PostgreSQL 13+ (server_version_num >= 130000) is required for partitioned audit triggers; found [%d].',
+                $serverVersionNum
+            ));
+        }
+
         // Check if database or role already exists
         $dbExists = $adminConnection->selectOne(
             'SELECT 1 FROM pg_database WHERE datname = ?',

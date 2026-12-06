@@ -69,6 +69,62 @@ test('every tenant table is either audit-tracked or explicitly exempt', function
     }
 });
 
+test('every attached audit trigger declares pkColumns that match the table real primary key', function (): void {
+    $this->purgeAllTenantDatabases();
+    $provisioner = app(TenantProvisioner::class);
+    $tenantContext = app(TenantContext::class);
+
+    $tenant = $provisioner->provision('tenant_auditpk', 'Audit PK College', 'auditpk.test', 'cloud');
+    $tenantContext->setTenant($tenant);
+
+    try {
+        $conn = DB::connection('tenant');
+
+        /** @var list<object{table_name: string, trigger_def: string}> $triggers */
+        $triggers = $conn->select(
+            "SELECT c.relname AS table_name, pg_get_triggerdef(t.oid) AS trigger_def
+             FROM pg_trigger t
+             JOIN pg_class c ON c.oid = t.tgrelid
+             JOIN pg_namespace n ON n.oid = c.relnamespace
+             WHERE n.nspname = current_schema()
+               AND NOT t.tgisinternal
+               AND t.tgname LIKE 'trg_audit_%'
+             ORDER BY c.relname"
+        );
+
+        expect($triggers)->not->toBeEmpty();
+
+        foreach ($triggers as $trigger) {
+            expect(preg_match("/audit_row_change\('([^']*)'/", $trigger->trigger_def, $matches))->toBe(1);
+            $declaredPk = array_values(array_filter(explode(',', $matches[1]), static fn (string $v): bool => $v !== ''));
+
+            /** @var list<object{attname: string}> $realPkRows */
+            $realPkRows = $conn->select(
+                'SELECT a.attname
+                 FROM pg_index i
+                 JOIN pg_class c ON c.oid = i.indrelid
+                 JOIN pg_namespace n ON n.oid = c.relnamespace
+                 JOIN LATERAL unnest(i.indkey) WITH ORDINALITY AS k(attnum, ord) ON true
+                 JOIN pg_attribute a ON a.attrelid = i.indrelid AND a.attnum = k.attnum
+                 WHERE n.nspname = current_schema()
+                   AND c.relname = ?
+                   AND i.indisprimary
+                 ORDER BY k.ord',
+                [$trigger->table_name]
+            );
+
+            $realPk = array_map(static fn (object $row): string => $row->attname, $realPkRows);
+
+            expect($declaredPk)->toBe(
+                $realPk,
+                "Declared pkColumns on [{$trigger->table_name}] do not match real primary key."
+            );
+        }
+    } finally {
+        $tenantContext->forget();
+    }
+});
+
 /**
  * @return list<string>
  */

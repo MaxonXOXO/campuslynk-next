@@ -23,7 +23,7 @@ return new class extends Migration
         'regulations' => ['secrets' => [], 'pii' => []],
         'academic_years' => ['secrets' => [], 'pii' => []],
         'workshop_sections' => ['secrets' => [], 'pii' => []],
-        'department_semester_governance_rules' => ['secrets' => [], 'pii' => []],
+        'department_semester_governance' => ['secrets' => [], 'pii' => []],
         'batches' => ['secrets' => [], 'pii' => []],
         'sub_batches' => ['secrets' => [], 'pii' => []],
         'roles' => ['secrets' => [], 'pii' => []],
