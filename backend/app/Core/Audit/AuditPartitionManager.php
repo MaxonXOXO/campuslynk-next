@@ -79,7 +79,7 @@ final class AuditPartitionManager
         foreach ($rows as $row) {
             if (preg_match('/^db_audit_events_(\d{4})_(\d{2})$/', $row->relname, $m) === 1) {
                 $monthStart = CarbonImmutable::create((int) $m[1], (int) $m[2], 1, 0, 0, 0, 'UTC');
-                if ($maxMonth === null || $monthStart->greaterThan($maxMonth)) {
+                if ($monthStart !== null && ($maxMonth === null || $monthStart->greaterThan($maxMonth))) {
                     $maxMonth = $monthStart;
                 }
             }
@@ -123,8 +123,8 @@ final class AuditPartitionManager
         $dropped = [];
         foreach ($rows as $row) {
             if (preg_match('/^db_audit_events_(\d{4})_(\d{2})$/', $row->relname, $m) === 1) {
-                $partitionEnd = CarbonImmutable::create((int) $m[1], (int) $m[2], 1, 0, 0, 0, 'UTC')->addMonth();
-                if ($partitionEnd->lessThanOrEqualTo($cutoff)) {
+                $monthStart = CarbonImmutable::create((int) $m[1], (int) $m[2], 1, 0, 0, 0, 'UTC');
+                if ($monthStart !== null && $monthStart->addMonth()->lessThanOrEqualTo($cutoff)) {
                     $connection->statement("DROP TABLE IF EXISTS \"{$row->relname}\"");
                     $dropped[] = $row->relname;
                 }
