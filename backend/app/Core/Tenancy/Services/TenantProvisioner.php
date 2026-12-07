@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Core\Tenancy\Services;
 
+use App\Core\Audit\AuditPartitionManager;
 use App\Core\Tenancy\Models\Domain;
 use App\Core\Tenancy\Models\License;
 use App\Core\Tenancy\Models\SchemaVersion;
@@ -68,6 +69,16 @@ class TenantProvisioner
         $plainPassword = Str::random(32);
 
         $adminConnection = DB::connection('pgsql_admin');
+
+        /** @var object{server_version_num: string|int}|null $versionRow */
+        $versionRow = $adminConnection->selectOne('SHOW server_version_num');
+        $serverVersionNum = $versionRow !== null ? (int) $versionRow->server_version_num : 0;
+        if ($serverVersionNum < 130000) {
+            throw new RuntimeException(sprintf(
+                'PostgreSQL 13+ (server_version_num >= 130000) is required for partitioned audit triggers; found [%d].',
+                $serverVersionNum
+            ));
+        }
 
         // Check if database or role already exists
         $dbExists = $adminConnection->selectOne(
@@ -190,6 +201,8 @@ class TenantProvisioner
                 $output = Artisan::output();
                 throw new RuntimeException(sprintf('Tenant migration failed with exit code %d: %s', $exitCode, $output));
             }
+
+            AuditPartitionManager::ensurePartitions(DB::connection('tenant'), 3);
 
             SchemaVersion::updateOrCreate(
                 [
