@@ -165,6 +165,111 @@ jobs:
           ADMIN_DB_PASSWORD: secret
         run: composer test
 
+  clean-tenant-e2e:
+    name: 2b. Clean-Tenant Organisation E2E
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: landlord
+          POSTGRES_USER: academic_suite
+          POSTGRES_PASSWORD: secret
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U academic_suite -d landlord"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 5
+      pgbouncer:
+        image: edoburu/pgbouncer:v1.26.0-p0@sha256:b17551c776ef7e5769ef80b956d20f85e2fd25dd8912d31d58f782aad495b711
+        env:
+          DB_HOST: postgres
+          DB_PORT: 5432
+          DB_USER: pgbouncer_auth
+          DB_PASSWORD: secret
+          LISTEN_PORT: 6432
+          POOL_MODE: transaction
+          MAX_CLIENT_CONN: 100
+          DEFAULT_POOL_SIZE: 20
+          MAX_PREPARED_STATEMENTS: 100
+          AUTH_TYPE: scram-sha-256
+          AUTH_USER: pgbouncer_auth
+          AUTH_QUERY: "SELECT usename, passwd FROM user_search($1)"
+          AUTH_DBNAME: landlord
+          SERVER_LOGIN_RETRY: 0
+          ADMIN_USERS: pgbouncer_auth
+        ports:
+          - 6432:6432
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -p 6432 -U pgbouncer_auth"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 5
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Initialize PostgreSQL Schema
+        env:
+          PGPASSWORD: secret
+        run: psql -h 127.0.0.1 -U academic_suite -d landlord -f ../deploy/docker/postgres-init.sql
+
+      - name: Setup PHP 8.4
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: pdo_pgsql, pgsql, redis, bcmath, intl, zip
+          coverage: none
+
+      - name: Cache Composer dependencies
+        uses: actions/cache@v4
+        with:
+          path: backend/vendor
+          key: ${{ runner.os }}-composer-${{ hashFiles('backend/composer.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-composer-
+
+      - name: Install dependencies
+        run: composer install --no-interaction --prefer-dist --optimize-autoloader
+
+      - name: Run Landlord Migrations as Ops Provisioner
+        env:
+          APP_ENV: testing
+          DEPLOY_PROFILE: onprem
+          DB_CONNECTION: unconfigured
+          TENANT_DB_PREFIX: tenant_test_
+          LANDLORD_DB_HOST: 127.0.0.1
+          LANDLORD_DB_PORT: 5432
+          LANDLORD_DB_DATABASE: landlord
+          LANDLORD_DB_USERNAME: provisioner
+          LANDLORD_DB_PASSWORD: secret
+        run: php artisan landlord:migrate
+
+      - name: Run Clean-Tenant Organisation E2E Suite
+        env:
+          APP_ENV: testing
+          DEPLOY_PROFILE: onprem
+          DB_CONNECTION: unconfigured
+          TENANT_DB_PREFIX: tenant_test_
+          LANDLORD_DB_HOST: 127.0.0.1
+          LANDLORD_DB_PORT: 6432
+          LANDLORD_DB_DATABASE: landlord_test
+          LANDLORD_DB_USERNAME: landlord_app
+          LANDLORD_DB_PASSWORD: secret
+          TENANT_DB_HOST: 127.0.0.1
+          TENANT_DB_PORT: 6432
+          ADMIN_DB_HOST: 127.0.0.1
+          ADMIN_DB_PORT: 5432
+          ADMIN_DB_DATABASE: landlord_test
+          ADMIN_DB_USERNAME: provisioner
+          ADMIN_DB_PASSWORD: secret
+        run: php artisan test --group=clean-tenant-e2e
+
   frontend-checks:
     name: 3. Frontend Quality Checks & Build
     runs-on: ubuntu-latest
