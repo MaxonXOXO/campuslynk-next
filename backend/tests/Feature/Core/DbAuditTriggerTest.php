@@ -124,6 +124,19 @@ test('composite PK and non-id PK tables record deterministic row_pk', function (
 
     expect($settingEvent)->not->toBeNull()
         ->and($settingEvent->row_pk)->toBe('institution_timezone');
+
+    // Null-byte escape in json column must not break audit_row_change() to_jsonb()
+    $conn->insert('INSERT INTO tenant_settings (key, value, created_at, updated_at) VALUES (?, ?::json, now(), now())', [
+        'null_byte_setting',
+        '{"text":"admin\\u0000test"}',
+    ]);
+
+    $nullByteEvent = $conn->selectOne(
+        'SELECT new_values FROM db_audit_events WHERE table_name = ? AND row_pk = ? ORDER BY id DESC LIMIT 1',
+        ['tenant_settings', 'null_byte_setting']
+    );
+    expect($nullByteEvent)->not->toBeNull()
+        ->and((string) $nullByteEvent->new_values)->toContain('admintest');
 });
 
 test('redaction scrubs secrets, masks mobile/email, marks dob/address as changed, and redacts secret tenant_settings', function (): void {

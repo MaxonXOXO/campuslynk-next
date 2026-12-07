@@ -145,10 +145,18 @@ return new class extends Migration
                 END;
 
                 IF TG_OP IN ('UPDATE', 'DELETE') THEN
-                    v_raw_old := to_jsonb(OLD);
+                    BEGIN
+                        v_raw_old := to_jsonb(OLD);
+                    EXCEPTION WHEN untranslatable_character THEN
+                        v_raw_old := regexp_replace(to_json(OLD)::text, '(?<!\\)\\u0000', '', 'g')::jsonb;
+                    END;
                 END IF;
                 IF TG_OP IN ('INSERT', 'UPDATE') THEN
-                    v_raw_new := to_jsonb(NEW);
+                    BEGIN
+                        v_raw_new := to_jsonb(NEW);
+                    EXCEPTION WHEN untranslatable_character THEN
+                        v_raw_new := regexp_replace(to_json(NEW)::text, '(?<!\\)\\u0000', '', 'g')::jsonb;
+                    END;
                 END IF;
 
                 v_ref := COALESCE(v_raw_new, v_raw_old);
