@@ -19,6 +19,7 @@ use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -222,7 +223,9 @@ class BatchController
         ];
 
         if ($cacheKey !== null) {
-            Cache::put($cacheKey, $payload, now()->addMinutes(10));
+            DB::connection('tenant')->afterCommit(static function () use ($cacheKey, $payload): void {
+                Cache::put($cacheKey, $payload, now()->addMinutes(10));
+            });
         }
 
         return response()->json($payload);

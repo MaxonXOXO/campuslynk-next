@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Modules\Identity\Actions;
 
+use App\Core\Audit\AuditContext;
+use App\Core\Audit\Savepoint;
 use App\Core\Tenancy\Models\TenantSetting;
 use App\Core\Tenancy\TenantContext;
 use App\Modules\Identity\Contracts\AuthenticatesUserContract;
@@ -15,6 +17,7 @@ use App\Modules\Identity\Models\User;
 use App\Modules\Identity\Models\UserIdentifier;
 use App\Modules\Identity\Services\LoginRateLimiter;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 
 final class LoginAction implements AuthenticatesUserContract
@@ -26,7 +29,8 @@ final class LoginAction implements AuthenticatesUserContract
 
     public function __construct(
         protected TenantContext $tenantContext,
-        protected LoginRateLimiter $rateLimiter
+        protected LoginRateLimiter $rateLimiter,
+        protected AuditContext $auditContext,
     ) {}
 
     /**
@@ -54,13 +58,9 @@ final class LoginAction implements AuthenticatesUserContract
         $tenant = $this->tenantContext->tenant();
         $trimmedIdentifier = trim($identifier);
 
-        // 1. Check rate limiting per tenant + identifier + IP
+        // 1. Check rate limiting per tenant + identifier + IP (cache-only; no writes to users)
         if ($this->rateLimiter->tooManyAttempts($tenant->id, $trimmedIdentifier, $ip)) {
             $seconds = $this->rateLimiter->availableIn($tenant->id, $trimmedIdentifier, $ip);
-            $lockedUser = $this->resolveUser($trimmedIdentifier);
-            if ($lockedUser !== null && $seconds > 0) {
-                $lockedUser->forceFill(['locked_until' => Carbon::now()->addSeconds($seconds)])->save();
-            }
 
             throw new LockoutException($seconds);
         }
@@ -83,16 +83,9 @@ final class LoginAction implements AuthenticatesUserContract
             && $user->temporary_password_expires_at->isPast();
 
         // 4. Validate credentials, temporary password expiry, and account status
-        //    (all failures return the identical generic 401 error to avoid enumeration)
+        //    (all failures return the identical generic 401 error to avoid enumeration; lockout is cache-only)
         if ($user === null || ! $passwordValid || ! $user->isActive() || $tempPasswordExpired) {
             $this->rateLimiter->hit($tenant->id, $trimmedIdentifier, $ip);
-
-            if ($user !== null && $this->rateLimiter->tooManyAttempts($tenant->id, $trimmedIdentifier, $ip)) {
-                $seconds = $this->rateLimiter->availableIn($tenant->id, $trimmedIdentifier, $ip);
-                if ($seconds > 0) {
-                    $user->forceFill(['locked_until' => Carbon::now()->addSeconds($seconds)])->save();
-                }
-            }
 
             $failureReason = $user === null
                 ? 'unknown_user'
@@ -110,8 +103,9 @@ final class LoginAction implements AuthenticatesUserContract
             throw new AuthenticationException('Invalid credentials provided.');
         }
 
-        // 5. Successful login: clear throttle attempts and timed lockout marker
+        // 5. Successful login: clear throttle attempts and set actor before writing
         $this->rateLimiter->clear($tenant->id, $trimmedIdentifier, $ip);
+        $this->auditContext->setActor($user->id);
 
         // 6. Token lifetime per client type (ADR-0011 with tenant_settings override)
         $expiresAt = $this->resolveTokenExpiresAt($client);
@@ -121,21 +115,33 @@ final class LoginAction implements AuthenticatesUserContract
             ? ['password:change', 'auth:logout']
             : ['*'];
 
-        $newAccessToken = $user->createToken($deviceName, $abilities, $expiresAt);
-
         $truncatedUserAgent = $userAgent !== null && trim($userAgent) !== ''
             ? mb_substr(trim($userAgent), 0, 512)
             : null;
-        $newAccessToken->accessToken->forceFill([
-            'user_agent' => $truncatedUserAgent,
-            'ip_address' => $ip !== '' ? mb_substr($ip, 0, 45) : null,
-        ])->save();
 
-        // 8. Update last login timestamp and clear locked_until
-        $user->forceFill([
-            'last_login_at' => Carbon::now(),
-            'locked_until' => null,
-        ])->save();
+        $newAccessToken = DB::connection('tenant')->transaction(function () use (
+            $user,
+            $deviceName,
+            $abilities,
+            $expiresAt,
+            $truncatedUserAgent,
+            $ip
+        ) {
+            $token = $user->createToken($deviceName, $abilities, $expiresAt);
+
+            $token->accessToken->forceFill([
+                'user_agent' => $truncatedUserAgent,
+                'ip_address' => $ip !== '' ? mb_substr($ip, 0, 45) : null,
+            ])->save();
+
+            // 8. Update last login timestamp and clear locked_until
+            $user->forceFill([
+                'last_login_at' => Carbon::now(),
+                'locked_until' => null,
+            ])->save();
+
+            return $token;
+        });
 
         LoginSucceeded::dispatch($user, $client, $ip, $tenant->slug);
 
@@ -170,39 +176,37 @@ final class LoginAction implements AuthenticatesUserContract
     {
         if ($client === 'mobile') {
             $defaultDays = 30;
-            try {
+            $days = Savepoint::attempt(static function () use ($defaultDays): int {
                 /** @var TenantSetting|null $setting */
                 $setting = TenantSetting::where('key', 'auth.token_lifetime_mobile_days')->first();
                 if ($setting !== null && is_array($setting->value)) {
-                    $days = $setting->value['days'] ?? $setting->value['value'] ?? $defaultDays;
-                } elseif ($setting !== null && is_numeric($setting->value)) {
-                    $days = (int) $setting->value;
-                } else {
-                    $days = $defaultDays;
+                    return (int) ($setting->value['days'] ?? $setting->value['value'] ?? $defaultDays);
                 }
-            } catch (\Throwable) {
-                $days = $defaultDays;
-            }
+                if ($setting !== null && is_numeric($setting->value)) {
+                    return (int) $setting->value;
+                }
 
-            return Carbon::now()->addDays((int) $days);
+                return $defaultDays;
+            }, $defaultDays);
+
+            return Carbon::now()->addDays($days);
         }
 
         // Web client
         $defaultHours = 12;
-        try {
+        $hours = Savepoint::attempt(static function () use ($defaultHours): int {
             /** @var TenantSetting|null $setting */
             $setting = TenantSetting::where('key', 'auth.token_lifetime_web_hours')->first();
             if ($setting !== null && is_array($setting->value)) {
-                $hours = $setting->value['hours'] ?? $setting->value['value'] ?? $defaultHours;
-            } elseif ($setting !== null && is_numeric($setting->value)) {
-                $hours = (int) $setting->value;
-            } else {
-                $hours = $defaultHours;
+                return (int) ($setting->value['hours'] ?? $setting->value['value'] ?? $defaultHours);
             }
-        } catch (\Throwable) {
-            $hours = $defaultHours;
-        }
+            if ($setting !== null && is_numeric($setting->value)) {
+                return (int) $setting->value;
+            }
 
-        return Carbon::now()->addHours((int) $hours);
+            return $defaultHours;
+        }, $defaultHours);
+
+        return Carbon::now()->addHours($hours);
     }
 }

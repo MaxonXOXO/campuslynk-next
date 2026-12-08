@@ -163,6 +163,45 @@ final class FileStorageService
         string $disk = self::DISK_PRIVATE,
         string $visibility = 'private',
     ): FileRecord {
+        $staged = $this->uploadBytes(
+            bytes: $bytes,
+            originalName: $originalName,
+            mimeType: $mimeType,
+            category: $category,
+            disk: $disk,
+            visibility: $visibility,
+        );
+
+        return $this->createRecord(
+            staged: $staged,
+            category: $category,
+            ownerType: $ownerType,
+            ownerId: $ownerId,
+            createdBy: $createdBy,
+            visibility: $visibility,
+        );
+    }
+
+    /**
+     * Validate and upload raw bytes to object storage without writing to the database.
+     *
+     * @return array{
+     *     disk: string,
+     *     path: string,
+     *     original_name: string,
+     *     mime_type: string,
+     *     size_bytes: int,
+     *     checksum_sha256: string
+     * }
+     */
+    public function uploadBytes(
+        string $bytes,
+        string $originalName,
+        string $mimeType,
+        string $category,
+        string $disk = self::DISK_PRIVATE,
+        string $visibility = 'private',
+    ): array {
         $sizeBytes = strlen($bytes);
         if ($sizeBytes <= 0) {
             throw new FileValidationException('File contents must not be empty.', [
@@ -195,16 +234,46 @@ final class FileStorageService
             throw new StorageUnavailableException('File storage write failed.', $e);
         }
 
-        return FileRecord::query()->create([
-            'owner_type' => $ownerType,
-            'owner_id' => $ownerId,
-            'category' => $category,
+        return [
             'disk' => $disk,
             'path' => $path,
             'original_name' => $this->sanitizeOriginalName($originalName),
             'mime_type' => $mimeType,
             'size_bytes' => $sizeBytes,
             'checksum_sha256' => $checksum,
+        ];
+    }
+
+    /**
+     * Persist a FileRecord row for previously uploaded bytes.
+     *
+     * @param  array{
+     *     disk: string,
+     *     path: string,
+     *     original_name: string,
+     *     mime_type: string,
+     *     size_bytes: int,
+     *     checksum_sha256: string
+     * }  $staged
+     */
+    public function createRecord(
+        array $staged,
+        string $category,
+        string $ownerType,
+        string $ownerId,
+        ?string $createdBy = null,
+        string $visibility = 'private',
+    ): FileRecord {
+        return FileRecord::query()->create([
+            'owner_type' => $ownerType,
+            'owner_id' => $ownerId,
+            'category' => $category,
+            'disk' => $staged['disk'],
+            'path' => $staged['path'],
+            'original_name' => $staged['original_name'],
+            'mime_type' => $staged['mime_type'],
+            'size_bytes' => $staged['size_bytes'],
+            'checksum_sha256' => $staged['checksum_sha256'],
             'visibility' => $visibility,
             'created_by' => $createdBy,
         ]);
