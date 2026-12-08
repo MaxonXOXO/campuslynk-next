@@ -90,7 +90,7 @@ jobs:
           LISTEN_PORT: 6432
           POOL_MODE: transaction
           MAX_CLIENT_CONN: 100
-          DEFAULT_POOL_SIZE: 20
+          DEFAULT_POOL_SIZE: 1
           MAX_PREPARED_STATEMENTS: 100
           AUTH_TYPE: scram-sha-256
           AUTH_USER: pgbouncer_auth
@@ -195,7 +195,7 @@ jobs:
           LISTEN_PORT: 6432
           POOL_MODE: transaction
           MAX_CLIENT_CONN: 100
-          DEFAULT_POOL_SIZE: 20
+          DEFAULT_POOL_SIZE: 1
           MAX_PREPARED_STATEMENTS: 100
           AUTH_TYPE: scram-sha-256
           AUTH_USER: pgbouncer_auth
