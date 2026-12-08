@@ -14,11 +14,12 @@ final class AuditTestStreamJob extends TenantJob implements WrapsInAuditTransact
 
     public function handle(): void
     {
-        Stream::create([
-            'id' => $this->streamId,
+        $stream = new Stream([
             'name' => 'Job Stream',
             'code' => 'JOB',
             'scope_label' => 'stream_job',
         ]);
+        $stream->id = $this->streamId;
+        $stream->save();
     }
 }

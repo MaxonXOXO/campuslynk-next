@@ -636,6 +636,7 @@ it('persists optional reason on DELETE /role-assignments/{id} via body or query,
 
         // 4. UserResource includes active assignments, is_locked / locked_until, and temporary_password_expires_at
         //    (LoginAction lockout is cache-only; users.locked_until is tested directly via UserResource + unlock)
+        $this->tenantContext->setTenant($ctx['tenant']);
         $staff1->forceFill(['locked_until' => now()->addMinutes(15)])->save();
 
         $this->app['auth']->forgetGuards();

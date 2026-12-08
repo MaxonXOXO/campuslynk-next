@@ -326,6 +326,7 @@ test('impersonation records both actor and impersonator, enforces duration/reaso
     $sessionId = $start->json('data.session_id');
 
     // Stop as impersonated user -> db_audit_events on impersonation_sessions records actor=target, impersonator=admin, joinable to reason
+    $this->app['auth']->forgetGuards();
     $stop = $this->withHeaders([
         'Host' => 'auditimp.test',
         'Authorization' => "Bearer {$impToken}",
@@ -346,6 +347,7 @@ test('impersonation records both actor and impersonator, enforces duration/reaso
         ->and($joined->reason)->toBe('Investigating gradebook discrepancy');
 
     // Start another session and expire it in DB while token expires_at is still future -> 401 impersonation_expired with no writes
+    $this->app['auth']->forgetGuards();
     $start2 = $this->withHeaders([
         'Host' => 'auditimp.test',
         'Authorization' => "Bearer {$adminToken}",
@@ -364,6 +366,7 @@ test('impersonation records both actor and impersonator, enforces duration/reaso
         ->where('id', $sessionId2)
         ->update(['expires_at' => now()->subMinute()]);
 
+    $this->app['auth']->forgetGuards();
     $expiredRes = $this->withHeaders([
         'Host' => 'auditimp.test',
         'Authorization' => "Bearer {$impToken2}",
@@ -433,7 +436,7 @@ test('batch promote idempotency never caches on rollback and cache hit does zero
     $this->tenantContext->setTenant($tenant);
     app(KeralaPolytechnicProfileSeeder::class)->run();
 
-    [$admin, $token] = createAuditTestUser('super_admin', 'admin@auditidem.test', 'i_'.$tenant->slug);
+    [$principal, $token] = createAuditTestUser('principal', 'principal@auditidem.test', 'i_'.$tenant->slug);
 
     $dept = Department::firstOrFail();
     $program = Program::firstOrFail();
@@ -462,7 +465,7 @@ test('batch promote idempotency never caches on rollback and cache hit does zero
         'expected_current_semester' => 2,
     ])->assertStatus(409);
 
-    $cacheKey = 'batch_promote:'.hash('sha256', "{$tenant->id}|{$admin->id}|{$batchId}|idem-key-1");
+    $cacheKey = 'batch_promote:'.hash('sha256', "{$tenant->id}|{$principal->id}|{$batchId}|idem-key-1");
     expect(Cache::get($cacheKey))->toBeNull();
 
     // 2. Valid promote -> 200, populates cache after commit
