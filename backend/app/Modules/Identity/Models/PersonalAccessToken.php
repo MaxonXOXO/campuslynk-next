@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Identity\Models;
 
+use App\Core\Audit\Contracts\ImpersonationTokenContract;
 use App\Core\Tenancy\Concerns\UsesTenantConnection;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Support\Carbon;
@@ -25,7 +26,7 @@ use Laravel\Sanctum\PersonalAccessToken as SanctumPersonalAccessToken;
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
-class PersonalAccessToken extends SanctumPersonalAccessToken
+class PersonalAccessToken extends SanctumPersonalAccessToken implements ImpersonationTokenContract
 {
     use HasUlids;
     use UsesTenantConnection;

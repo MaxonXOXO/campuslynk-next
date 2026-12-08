@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Core\Audit\Middleware;
 
 use App\Core\Audit\AuditContext;
+use App\Core\Audit\Contracts\ImpersonationTokenContract;
 use App\Core\Tenancy\TenantContext;
-use App\Modules\Identity\Models\PersonalAccessToken;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -34,7 +34,7 @@ final class AuditTenantTransactionMiddleware
 
         if ($user !== null) {
             $token = $user->currentAccessToken();
-            if ($token instanceof PersonalAccessToken) {
+            if ($token instanceof ImpersonationTokenContract) {
                 $impersonatorId = $token->impersonatorUserId();
             }
         }

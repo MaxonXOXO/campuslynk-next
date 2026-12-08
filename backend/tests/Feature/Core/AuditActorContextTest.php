@@ -3,11 +3,9 @@
 declare(strict_types=1);
 
 use App\Core\Audit\AuditContext;
-use App\Core\Audit\Contracts\WrapsInAuditTransaction;
 use App\Core\Http\ProblemDetails;
 use App\Core\Modules\ModuleRegistry;
 use App\Core\Storage\Services\FileStorageService;
-use App\Core\Tenancy\Jobs\TenantJob;
 use App\Core\Tenancy\Services\TenantProvisioner;
 use App\Core\Tenancy\TenantContext;
 use App\Modules\Identity\Actions\DeleteMyAvatarAction;
@@ -18,8 +16,8 @@ use App\Modules\Identity\Models\RoleAssignment;
 use App\Modules\Identity\Models\User;
 use App\Modules\Organisation\Database\Seeders\KeralaPolytechnicProfileSeeder;
 use App\Modules\Organisation\Models\AcademicYear;
-use App\Modules\Organisation\Models\Batch;
 use App\Modules\Organisation\Models\Department;
+use App\Modules\Organisation\Models\DepartmentSemesterGovernance;
 use App\Modules\Organisation\Models\Program;
 use App\Modules\Organisation\Models\Regulation;
 use App\Modules\Organisation\Models\Stream;
@@ -31,6 +29,7 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Tests\Feature\Tenancy\TenancyTestHelper;
+use Tests\Fixtures\AuditTestStreamJob;
 
 uses(TenancyTestHelper::class);
 
@@ -96,6 +95,7 @@ test('HTTP mutation under wrapper attributes db_audit_events with actor, request
     $response->assertCreated();
     expect($response->headers->get('X-Request-Id'))->toBe('req-audit-http-001');
 
+    $this->tenantContext->setTenant($tenant);
     $streamId = $response->json('data.id');
     $audit = DB::connection('tenant')->selectOne(
         'SELECT actor_user_id, impersonator_user_id, request_id, source FROM db_audit_events WHERE table_name = ? AND row_pk = ? AND operation = ?',
@@ -147,6 +147,7 @@ test('governance overlap 409 through HTTP middleware rolls back cleanly and does
 
     $deptA = Department::firstOrFail();
     $deptB = Department::where('id', '!=', $deptA->id)->firstOrFail();
+    DepartmentSemesterGovernance::where('home_department_id', $deptA->id)->delete();
 
     // Create initial rule covering semesters 1..2
     $first = $this->withHeaders([
@@ -161,6 +162,7 @@ test('governance overlap 409 through HTTP middleware rolls back cleanly and does
     $first->assertCreated();
     $firstRuleId = $first->json('data.id');
 
+    $this->tenantContext->setTenant($tenant);
     $beforeGovCount = DB::connection('tenant')->table('department_semester_governance')->count();
     $beforeAuditCount = DB::connection('tenant')->table('db_audit_events')->count();
 
@@ -176,6 +178,7 @@ test('governance overlap 409 through HTTP middleware rolls back cleanly and does
     ]);
     $overlapPost->assertStatus(409);
 
+    $this->tenantContext->setTenant($tenant);
     expect(DB::connection('tenant')->table('department_semester_governance')->count())->toBe($beforeGovCount)
         ->and(DB::connection('tenant')->table('db_audit_events')->count())->toBe($beforeAuditCount);
 
@@ -226,23 +229,11 @@ test('queued job propagates actor, impersonator, request_id, source=job:<Class> 
     app(AuditContext::class)->populate($actorId, $impersonatorId, $requestId, 'http');
 
     $streamId = (string) Str::ulid();
-    $job = new class($streamId) extends TenantJob implements WrapsInAuditTransaction
-    {
-        public function __construct(public readonly string $streamId) {}
-
-        public function handle(): void
-        {
-            Stream::create([
-                'id' => $this->streamId,
-                'name' => 'Job Stream',
-                'code' => 'JOB',
-                'scope_label' => 'stream_job',
-            ]);
-        }
-    };
+    $job = new AuditTestStreamJob($streamId);
 
     dispatch_sync($job);
 
+    $this->tenantContext->setTenant($tenant);
     // Context must be cleared after job completes
     expect(app(AuditContext::class)->isPopulated())->toBeFalse();
 
@@ -291,6 +282,7 @@ test('seeder and console command attribute writes with NULL actor and seeder:/co
 
     Artisan::call('impersonation:prune-expired');
 
+    $this->tenantContext->setTenant($tenant);
     $pruneAudit = DB::connection('tenant')->selectOne(
         'SELECT actor_user_id, source FROM db_audit_events WHERE table_name = ? AND row_pk = ? AND operation = ?',
         ['impersonation_sessions', $session->id, 'UPDATE']
@@ -340,6 +332,7 @@ test('impersonation records both actor and impersonator, enforces duration/reaso
     ])->postJson('http://auditimp.test/api/v1/impersonation/stop');
     $stop->assertOk();
 
+    $this->tenantContext->setTenant($tenant);
     $joined = DB::connection('tenant')->selectOne(
         'SELECT e.actor_user_id, e.impersonator_user_id, s.reason
          FROM db_audit_events e
@@ -366,6 +359,7 @@ test('impersonation records both actor and impersonator, enforces duration/reaso
     $impToken2 = $start2->json('data.token');
     $sessionId2 = $start2->json('data.session_id');
 
+    $this->tenantContext->setTenant($tenant);
     DB::connection('tenant')->table('impersonation_sessions')
         ->where('id', $sessionId2)
         ->update(['expires_at' => now()->subMinute()]);
@@ -397,6 +391,7 @@ test('login sets actor on success and failed login writes nothing to users while
             ])->assertStatus(401);
     }
 
+    $this->tenantContext->setTenant($tenant);
     expect($user->fresh()->locked_until)->toBeNull();
 
     // 6th attempt -> 429 lockout via cache
@@ -422,6 +417,7 @@ test('login sets actor on success and failed login writes nothing to users while
     ]);
     $ok->assertOk();
 
+    $this->tenantContext->setTenant($tenant);
     $loginAudit = DB::connection('tenant')->selectOne(
         'SELECT actor_user_id, request_id, source FROM db_audit_events WHERE table_name = ? AND row_pk = ? AND operation = ? ORDER BY id DESC LIMIT 1',
         ['users', $user->id, 'UPDATE']
@@ -444,28 +440,29 @@ test('batch promote idempotency never caches on rollback and cache hit does zero
     $regulation = Regulation::firstOrFail();
     $ay = AcademicYear::firstOrFail();
 
-    $batch = Batch::create([
+    $batchRes = $this->withHeaders([
+        'Host' => 'auditidem.test',
+        'Authorization' => "Bearer {$token}",
+    ])->postJson('http://auditidem.test/api/v1/batches', [
         'name' => 'CE 2026',
         'program_id' => $program->id,
         'regulation_id' => $regulation->id,
         'academic_year_id' => $ay->id,
         'home_department_id' => $dept->id,
-        'managing_department_id' => $dept->id,
-        'current_semester' => 1,
-        'status' => 'active',
-        'scope_label' => 'b_ce_2026',
     ]);
+    $batchRes->assertCreated();
+    $batchId = $batchRes->json('data.id');
 
     // 1. Stale semester -> 409, must NOT populate idempotency cache
     $this->withHeaders([
         'Host' => 'auditidem.test',
         'Authorization' => "Bearer {$token}",
         'Idempotency-Key' => 'idem-key-1',
-    ])->postJson("http://auditidem.test/api/v1/batches/{$batch->id}/promote", [
+    ])->postJson("http://auditidem.test/api/v1/batches/{$batchId}/promote", [
         'expected_current_semester' => 2,
     ])->assertStatus(409);
 
-    $cacheKey = 'batch_promote:'.hash('sha256', "{$tenant->id}|{$admin->id}|{$batch->id}|idem-key-1");
+    $cacheKey = 'batch_promote:'.hash('sha256', "{$tenant->id}|{$admin->id}|{$batchId}|idem-key-1");
     expect(Cache::get($cacheKey))->toBeNull();
 
     // 2. Valid promote -> 200, populates cache after commit
@@ -473,10 +470,11 @@ test('batch promote idempotency never caches on rollback and cache hit does zero
         'Host' => 'auditidem.test',
         'Authorization' => "Bearer {$token}",
         'Idempotency-Key' => 'idem-key-2',
-    ])->postJson("http://auditidem.test/api/v1/batches/{$batch->id}/promote", [
+    ])->postJson("http://auditidem.test/api/v1/batches/{$batchId}/promote", [
         'expected_current_semester' => 1,
     ])->assertOk();
 
+    $this->tenantContext->setTenant($tenant);
     $auditCountBeforeHit = DB::connection('tenant')->table('db_audit_events')->count();
 
     // 3. Replay with same Idempotency-Key -> zero DB writes
@@ -484,10 +482,11 @@ test('batch promote idempotency never caches on rollback and cache hit does zero
         'Host' => 'auditidem.test',
         'Authorization' => "Bearer {$token}",
         'Idempotency-Key' => 'idem-key-2',
-    ])->postJson("http://auditidem.test/api/v1/batches/{$batch->id}/promote", [
+    ])->postJson("http://auditidem.test/api/v1/batches/{$batchId}/promote", [
         'expected_current_semester' => 1,
     ])->assertOk();
 
+    $this->tenantContext->setTenant($tenant);
     expect(DB::connection('tenant')->table('db_audit_events')->count())->toBe($auditCountBeforeHit);
 });
 

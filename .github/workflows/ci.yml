@@ -90,7 +90,7 @@ jobs:
           LISTEN_PORT: 6432
           POOL_MODE: transaction
           MAX_CLIENT_CONN: 100
-          DEFAULT_POOL_SIZE: 1
+          DEFAULT_POOL_SIZE: 20
           MAX_PREPARED_STATEMENTS: 100
           AUTH_TYPE: scram-sha-256
           AUTH_USER: pgbouncer_auth
@@ -165,6 +165,28 @@ jobs:
           ADMIN_DB_PASSWORD: secret
         run: composer test
 
+      - name: Run PgBouncer Audit Leak Test (pool_size=1)
+        env:
+          APP_ENV: testing
+          DEPLOY_PROFILE: onprem
+          DB_CONNECTION: unconfigured
+          TENANT_DB_PREFIX: tenant_test_
+          LANDLORD_DB_HOST: 127.0.0.1
+          LANDLORD_DB_PORT: 6432
+          LANDLORD_DB_DATABASE: landlord_test
+          LANDLORD_DB_USERNAME: landlord_app
+          LANDLORD_DB_PASSWORD: secret
+          TENANT_DB_HOST: 127.0.0.1
+          TENANT_DB_PORT: 6432
+          ADMIN_DB_HOST: 127.0.0.1
+          ADMIN_DB_PORT: 5432
+          ADMIN_DB_DATABASE: landlord_test
+          ADMIN_DB_USERNAME: provisioner
+          ADMIN_DB_PASSWORD: secret
+        run: |
+          PGPASSWORD=secret psql -h 127.0.0.1 -p 6432 -U pgbouncer_auth -d pgbouncer -c "SET default_pool_size = 1;"
+          ./vendor/bin/pest tests/Feature/Core/PgBouncerAuditLeakTest.php
+
   clean-tenant-e2e:
     name: 2b. Clean-Tenant Organisation E2E
     runs-on: ubuntu-latest
@@ -195,7 +217,7 @@ jobs:
           LISTEN_PORT: 6432
           POOL_MODE: transaction
           MAX_CLIENT_CONN: 100
-          DEFAULT_POOL_SIZE: 1
+          DEFAULT_POOL_SIZE: 20
           MAX_PREPARED_STATEMENTS: 100
           AUTH_TYPE: scram-sha-256
           AUTH_USER: pgbouncer_auth

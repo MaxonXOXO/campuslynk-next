@@ -68,9 +68,9 @@ it('never leaks transaction-local audit GUCs across PgBouncer pooled connections
     ]);
     $res->assertCreated();
 
-    // 2. Simulate next worker request with NO AuditContext and a purged connection (reusing PgBouncer pool_size=1)
+    // 2. Simulate next worker request with NO AuditContext and a re-bootstrapped connection (reusing PgBouncer pool_size=1)
     app(AuditContext::class)->forget();
-    DB::purge('tenant');
+    $this->tenantContext->setTenant($tenant);
 
     $streamId2 = (string) Str::ulid();
     DB::connection('tenant')->transaction(function () use ($streamId2): void {
