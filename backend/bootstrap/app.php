@@ -1,5 +1,8 @@
 <?php
 
+use App\Core\Audit\Middleware\AssignAuditRequestContext;
+use App\Core\Audit\Middleware\AuditTenantTransactionMiddleware;
+use App\Core\Audit\Middleware\BypassAuditTransaction;
 use App\Core\Http\ProblemDetails;
 use App\Core\Modules\Middleware\EnforceModuleLicense;
 use App\Core\Tenancy\Middleware\ResolveTenant;
@@ -8,6 +11,7 @@ use App\Modules\Identity\Middleware\EnsurePasswordNotMustChange;
 use App\Modules\Identity\Middleware\EnsureSuperAdminAtInstitutionScope;
 use App\Modules\Identity\Middleware\RequirePermission;
 use App\Modules\Identity\Middleware\WithoutImpersonation;
+use Illuminate\Auth\Middleware\Authenticate;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -22,9 +26,12 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->api(prepend: [
             ResolveTenant::class,
+            AssignAuditRequestContext::class,
+            AuditTenantTransactionMiddleware::class,
         ]);
 
         $middleware->alias([
+            'audit.bypass_transaction' => BypassAuditTransaction::class,
             'without_impersonation' => WithoutImpersonation::class,
             'require_permission' => RequirePermission::class,
             'module' => EnforceModuleLicense::class,
@@ -33,6 +40,9 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->priority([
             ResolveTenant::class,
+            AssignAuditRequestContext::class,
+            Authenticate::class,
+            AuditTenantTransactionMiddleware::class,
             EnforceModuleLicense::class,
             EnsurePasswordNotMustChange::class,
             EnsureSuperAdminAtInstitutionScope::class,
