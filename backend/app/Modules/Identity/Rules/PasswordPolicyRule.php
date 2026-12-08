@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Identity\Rules;
 
+use App\Core\Audit\Savepoint;
 use App\Core\Tenancy\TenantContext;
 use Closure;
 use Illuminate\Contracts\Validation\ValidationRule;
@@ -125,15 +126,14 @@ class PasswordPolicyRule implements ValidationRule
 
         // Try tenant institution table if name/slug not yet resolved
         if ($slug === null) {
-            try {
-                /** @var object{name: string, code: string}|null $inst */
-                $inst = DB::connection('tenant')->table('institution')->first();
-                if ($inst !== null) {
-                    $name = $inst->name;
-                    $slug = strtolower($inst->code);
-                }
-            } catch (\Throwable) {
-                // Not in a tenant context or unmigrated
+            /** @var object{name: string, code: string}|null $inst */
+            $inst = Savepoint::attempt(
+                static fn (): ?object => DB::connection('tenant')->table('institution')->first(),
+                null
+            );
+            if ($inst !== null) {
+                $name = $inst->name;
+                $slug = strtolower($inst->code);
             }
         }
 

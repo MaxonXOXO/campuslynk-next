@@ -9,6 +9,7 @@ use App\Core\Storage\Services\FileStorageService;
 use App\Core\Tenancy\TenantContext;
 use App\Modules\Identity\Models\User;
 use App\Modules\Identity\Services\UserAuditScopeResolver;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
 final class DeleteMyAvatarAction
@@ -36,7 +37,9 @@ final class DeleteMyAvatarAction
 
         $tenantId = $this->tenantContext->tenant()->id;
         $thumbPath = sprintf('tenants/%s/avatar_thumb/%s', $tenantId, $previousFileId);
-        Storage::disk(FileStorageService::DISK_HOT)->delete($thumbPath);
+        DB::connection('tenant')->afterCommit(static function () use ($thumbPath): void {
+            Storage::disk(FileStorageService::DISK_HOT)->delete($thumbPath);
+        });
 
         activity('identity')
             ->causedBy($user)

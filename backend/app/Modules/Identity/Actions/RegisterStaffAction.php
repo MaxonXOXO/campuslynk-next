@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Identity\Actions;
 
+use App\Core\Audit\Savepoint;
 use App\Core\Tenancy\Models\TenantSetting;
 use App\Core\Tenancy\TenantContext;
 use App\Modules\Identity\Models\StaffProfile;
@@ -170,7 +171,7 @@ final class RegisterStaffAction
 
     public function isSelfRegistrationEnabled(): bool
     {
-        try {
+        return Savepoint::attempt(static function (): bool {
             /** @var TenantSetting|null $setting */
             $setting = TenantSetting::where('key', 'auth.staff_self_registration_enabled')->first();
             if ($setting === null) {
@@ -181,9 +182,7 @@ final class RegisterStaffAction
                 : $setting->value;
 
             return (bool) $val;
-        } catch (\Throwable) {
-            return false;
-        }
+        }, false);
     }
 
     public function dailyPendingCount(): int
@@ -197,7 +196,7 @@ final class RegisterStaffAction
 
     public function dailyPendingCap(): int
     {
-        try {
+        return Savepoint::attempt(static function (): int {
             /** @var TenantSetting|null $setting */
             $setting = TenantSetting::where('key', 'auth.staff_self_registration_daily_cap')->first();
             if ($setting !== null) {
@@ -208,11 +207,9 @@ final class RegisterStaffAction
                     return (int) $raw;
                 }
             }
-        } catch (\Throwable) {
-            // Fall through to default
-        }
 
-        return self::DEFAULT_DAILY_CAP;
+            return self::DEFAULT_DAILY_CAP;
+        }, self::DEFAULT_DAILY_CAP);
     }
 
     private function canResubmitRejected(User $user): bool
@@ -221,8 +218,7 @@ final class RegisterStaffAction
             return false;
         }
 
-        $cooldownDays = self::DEFAULT_REJECTED_COOLDOWN_DAYS;
-        try {
+        $cooldownDays = Savepoint::attempt(static function (): int {
             /** @var TenantSetting|null $setting */
             $setting = TenantSetting::where('key', 'auth.rejected_resubmit_cooldown_days')->first();
             if ($setting !== null) {
@@ -230,12 +226,12 @@ final class RegisterStaffAction
                     ? ($setting->value['days'] ?? $setting->value['value'] ?? null)
                     : $setting->value;
                 if (is_numeric($raw) && (int) $raw >= 0) {
-                    $cooldownDays = (int) $raw;
+                    return (int) $raw;
                 }
             }
-        } catch (\Throwable) {
-            $cooldownDays = self::DEFAULT_REJECTED_COOLDOWN_DAYS;
-        }
+
+            return self::DEFAULT_REJECTED_COOLDOWN_DAYS;
+        }, self::DEFAULT_REJECTED_COOLDOWN_DAYS);
 
         return $user->rejected_at->copy()->addDays($cooldownDays)->lte(Carbon::now());
     }

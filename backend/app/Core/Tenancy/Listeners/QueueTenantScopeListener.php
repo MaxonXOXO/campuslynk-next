@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Core\Tenancy\Listeners;
 
+use App\Core\Audit\AuditContext;
 use App\Core\Tenancy\Contracts\LandlordJobContract;
 use App\Core\Tenancy\Contracts\TenantAwareJobContract;
 use App\Core\Tenancy\Exceptions\MissingTenantContextException;
@@ -82,6 +83,7 @@ class QueueTenantScopeListener
      */
     public function handleJobProcessed(JobProcessed $event): void
     {
+        app(AuditContext::class)->forget();
         $this->tenantContext->forget();
     }
 
@@ -90,6 +92,7 @@ class QueueTenantScopeListener
      */
     public function handleJobFailed(JobFailed $event): void
     {
+        app(AuditContext::class)->forget();
         $this->tenantContext->forget();
     }
 

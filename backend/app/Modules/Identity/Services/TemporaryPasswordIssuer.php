@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Identity\Services;
 
+use App\Core\Audit\Savepoint;
 use App\Core\Tenancy\Models\TenantSetting;
 use App\Modules\Identity\Contracts\IssuesTemporaryPasswordContract;
 use App\Modules\Identity\Models\User;
@@ -50,9 +51,7 @@ final class TemporaryPasswordIssuer implements IssuesTemporaryPasswordContract
 
     public function resolveExpiresAt(): Carbon
     {
-        $ttlHours = self::DEFAULT_TTL_HOURS;
-
-        try {
+        $ttlHours = Savepoint::attempt(static function (): int {
             /** @var TenantSetting|null $setting */
             $setting = TenantSetting::where('key', 'auth.temp_password_ttl_hours')->first();
             if ($setting !== null) {
@@ -63,13 +62,13 @@ final class TemporaryPasswordIssuer implements IssuesTemporaryPasswordContract
                 if (is_numeric($raw)) {
                     $parsed = (int) $raw;
                     if ($parsed >= 1 && $parsed <= 720) {
-                        $ttlHours = $parsed;
+                        return $parsed;
                     }
                 }
             }
-        } catch (\Throwable) {
-            $ttlHours = self::DEFAULT_TTL_HOURS;
-        }
+
+            return self::DEFAULT_TTL_HOURS;
+        }, self::DEFAULT_TTL_HOURS);
 
         return Carbon::now()->addHours($ttlHours);
     }

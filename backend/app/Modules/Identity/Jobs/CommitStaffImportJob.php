@@ -35,10 +35,12 @@ final class CommitStaffImportJob extends TenantJob
         /** @var User|null $actor */
         $actor = User::find($this->actorUserId);
 
-        $batch->forceFill([
-            'status' => 'processing',
-            'started_at' => $batch->started_at ?? Carbon::now(),
-        ])->save();
+        DB::connection('tenant')->transaction(static function () use ($batch): void {
+            $batch->forceFill([
+                'status' => 'processing',
+                'started_at' => $batch->started_at ?? Carbon::now(),
+            ])->save();
+        });
 
         $createdCount = $batch->created_count;
         $skippedCount = $batch->skipped_duplicate_count;
@@ -177,16 +179,24 @@ final class CommitStaffImportJob extends TenantJob
                 }
             });
 
-        $batch->forceFill([
-            'status' => 'completed',
-            'created_count' => $createdCount,
-            'skipped_duplicate_count' => $skippedCount,
-            'failed_count' => $failedCount,
-            'error_summary' => $errorSummary,
-            'completed_at' => Carbon::now(),
-        ])->save();
+        DB::connection('tenant')->transaction(static function () use (
+            $batch,
+            $createdCount,
+            $skippedCount,
+            $failedCount,
+            $errorSummary
+        ): void {
+            $batch->forceFill([
+                'status' => 'completed',
+                'created_count' => $createdCount,
+                'skipped_duplicate_count' => $skippedCount,
+                'failed_count' => $failedCount,
+                'error_summary' => $errorSummary,
+                'completed_at' => Carbon::now(),
+            ])->save();
 
-        // Purge staged import rows after completion (counts and error_summary remain on batch)
-        StaffImportRow::where('batch_id', $batch->id)->delete();
+            // Purge staged import rows after completion (counts and error_summary remain on batch)
+            StaffImportRow::where('batch_id', $batch->id)->delete();
+        });
     }
 }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Core\Tenancy\Commands;
 
+use App\Core\Audit\AuditContext;
 use App\Core\Modules\ModuleRegistry;
 use App\Core\Tenancy\Models\Tenant;
 use App\Core\Tenancy\Services\TenantProvisioner;
@@ -128,48 +129,61 @@ class TenantsCreateCommand extends Command
                     if ($userModel::query()->where('type', 'staff')->count() === 0) {
                         $oneTimePassword = Str::password(16);
 
-                        DB::connection('tenant')->transaction(function () use ($userModel, $adminName, $adminEmail, $oneTimePassword, $tenant): void {
-                            /** @var object{id: string}|null $superAdminRole */
-                            $superAdminRole = DB::connection('tenant')->table('roles')->where('key', 'super_admin')->first();
-                            if ($superAdminRole === null) {
-                                throw new \RuntimeException('Cannot bootstrap Super Admin: role [super_admin] does not exist in tenant database.');
-                            }
+                        /** @var AuditContext $auditContext */
+                        $auditContext = app(AuditContext::class);
+                        $auditContext->populate(
+                            actorUserId: null,
+                            impersonatorUserId: null,
+                            requestId: (string) Str::ulid(),
+                            source: 'console:tenants:create',
+                        );
 
-                            /** @var Model $user */
-                            $user = $userModel::query()->create([
-                                'type' => 'staff',
-                                'name' => $adminName,
-                                'email' => strtolower($adminEmail),
-                                'password' => Hash::make($oneTimePassword),
-                                'must_change_password' => true,
-                                'status' => 'active',
-                            ]);
+                        try {
+                            DB::connection('tenant')->transaction(function () use ($userModel, $adminName, $adminEmail, $oneTimePassword, $tenant): void {
+                                /** @var object{id: string}|null $superAdminRole */
+                                $superAdminRole = DB::connection('tenant')->table('roles')->where('key', 'super_admin')->first();
+                                if ($superAdminRole === null) {
+                                    throw new \RuntimeException('Cannot bootstrap Super Admin: role [super_admin] does not exist in tenant database.');
+                                }
 
-                            /** @var object{scope_label: string}|null $inst */
-                            $inst = DB::connection('tenant')->table('institution')->first();
-                            $scopeLabel = $inst !== null ? $inst->scope_label : 'i_'.$tenant->slug;
+                                /** @var Model $user */
+                                $user = $userModel::query()->create([
+                                    'type' => 'staff',
+                                    'name' => $adminName,
+                                    'email' => strtolower($adminEmail),
+                                    'password' => Hash::make($oneTimePassword),
+                                    'must_change_password' => true,
+                                    'status' => 'active',
+                                ]);
 
-                            $assigned = DB::connection('tenant')->table('role_assignments')->insert([
-                                'id' => (string) Str::ulid(),
-                                'user_id' => $user->getKey(),
-                                'role_id' => $superAdminRole->id,
-                                'scope_type' => 'institution',
-                                'scope_id' => null,
-                                'scope_label' => $scopeLabel,
-                                'is_singleton' => false,
-                                'valid_from' => Carbon::now(),
-                                'valid_to' => null,
-                                'is_active' => true,
-                                'assigned_by_user_id' => $user->getKey(),
-                                'order_record' => 'Bootstrap Super Admin',
-                                'created_at' => Carbon::now(),
-                                'updated_at' => Carbon::now(),
-                            ]);
+                                /** @var object{scope_label: string}|null $inst */
+                                $inst = DB::connection('tenant')->table('institution')->first();
+                                $scopeLabel = $inst !== null ? $inst->scope_label : 'i_'.$tenant->slug;
 
-                            if (! $assigned) {
-                                throw new \RuntimeException('Cannot bootstrap Super Admin: failed to create role assignment.');
-                            }
-                        });
+                                $assigned = DB::connection('tenant')->table('role_assignments')->insert([
+                                    'id' => (string) Str::ulid(),
+                                    'user_id' => $user->getKey(),
+                                    'role_id' => $superAdminRole->id,
+                                    'scope_type' => 'institution',
+                                    'scope_id' => null,
+                                    'scope_label' => $scopeLabel,
+                                    'is_singleton' => false,
+                                    'valid_from' => Carbon::now(),
+                                    'valid_to' => null,
+                                    'is_active' => true,
+                                    'assigned_by_user_id' => $user->getKey(),
+                                    'order_record' => 'Bootstrap Super Admin',
+                                    'created_at' => Carbon::now(),
+                                    'updated_at' => Carbon::now(),
+                                ]);
+
+                                if (! $assigned) {
+                                    throw new \RuntimeException('Cannot bootstrap Super Admin: failed to create role assignment.');
+                                }
+                            });
+                        } finally {
+                            $auditContext->forget();
+                        }
 
                         $this->newLine();
                         $this->warn('================================================================');

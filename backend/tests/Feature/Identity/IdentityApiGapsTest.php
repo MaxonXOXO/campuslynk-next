@@ -635,14 +635,9 @@ it('persists optional reason on DELETE /role-assignments/{id} via body or query,
         expect(count($queries))->toBeLessThan(15);
 
         // 4. UserResource includes active assignments, is_locked / locked_until, and temporary_password_expires_at
-        for ($i = 0; $i < 5; $i++) {
-            $this->postJson('http://gaplist.test/api/v1/auth/login', [
-                'identifier' => 'lec1@gaplist.test',
-                'password' => 'WrongPass!',
-                'device_name' => 'TestWeb',
-                'client' => 'web',
-            ])->assertStatus(401);
-        }
+        //    (LoginAction lockout is cache-only; users.locked_until is tested directly via UserResource + unlock)
+        $this->tenantContext->setTenant($ctx['tenant']);
+        $staff1->forceFill(['locked_until' => now()->addMinutes(15)])->save();
 
         $this->app['auth']->forgetGuards();
         $userShowRes = $this->withHeaders(['Authorization' => "Bearer {$ctx['token']}"])

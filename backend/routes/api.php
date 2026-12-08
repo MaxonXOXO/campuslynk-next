@@ -68,7 +68,7 @@ Route::prefix('v1')->group(function (): void {
                 ->middleware('throttle:profile-security')
                 ->name('api.v1.me.update');
             Route::post('/me/avatar', [MeController::class, 'uploadAvatar'])
-                ->middleware('throttle:profile-security')
+                ->middleware(['throttle:profile-security', 'audit.bypass_transaction'])
                 ->name('api.v1.me.avatar.upload');
             Route::delete('/me/avatar', [MeController::class, 'deleteAvatar'])
                 ->middleware('throttle:profile-security')
@@ -154,7 +154,7 @@ Route::prefix('v1')->group(function (): void {
                 ->middleware(RequirePermission::class.':identity.user.deactivate')
                 ->name('api.v1.users.deactivate');
             Route::post('/users/bulk-approve', [UserController::class, 'bulkApprove'])
-                ->middleware(RequirePermission::class.':identity.user.approve')
+                ->middleware([RequirePermission::class.':identity.user.approve', 'audit.bypass_transaction'])
                 ->name('api.v1.users.bulk-approve');
 
             // Identity: Staff Bulk Import & Onboarding
@@ -162,7 +162,7 @@ Route::prefix('v1')->group(function (): void {
                 ->middleware(RequirePermission::class.':identity.user.import')
                 ->name('api.v1.staff-imports.template');
             Route::post('/staff-imports/preview', [StaffImportController::class, 'preview'])
-                ->middleware(RequirePermission::class.':identity.user.import')
+                ->middleware([RequirePermission::class.':identity.user.import', 'audit.bypass_transaction'])
                 ->name('api.v1.staff-imports.preview');
             Route::post('/staff-imports/{id}/commit', [StaffImportController::class, 'commit'])
                 ->middleware(RequirePermission::class.':identity.user.import')
@@ -174,7 +174,7 @@ Route::prefix('v1')->group(function (): void {
                 ->middleware(RequirePermission::class.':identity.user.import')
                 ->name('api.v1.staff-imports.failed-rows');
             Route::post('/staff-imports/{id}/approve', [StaffImportController::class, 'approveBatch'])
-                ->middleware(RequirePermission::class.':identity.user.approve')
+                ->middleware([RequirePermission::class.':identity.user.approve', 'audit.bypass_transaction'])
                 ->name('api.v1.staff-imports.approve');
 
             // Identity: Principal Governance (Atomic Appointment & Replacement)

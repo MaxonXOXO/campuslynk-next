@@ -9,6 +9,7 @@ use App\Core\Modules\Contracts\ModuleManifestContract;
 use App\Modules\Identity\Actions\ChangePasswordAction;
 use App\Modules\Identity\Actions\LoginAction;
 use App\Modules\Identity\Commands\PermissionsSyncCommand;
+use App\Modules\Identity\Commands\PruneExpiredImpersonationSessionsCommand;
 use App\Modules\Identity\Commands\UsersUnlockCommand;
 use App\Modules\Identity\Contracts\AuthenticatesUserContract;
 use App\Modules\Identity\Contracts\ChangesPasswordContract;
@@ -186,6 +187,7 @@ class IdentityModule extends ServiceProvider implements ModuleManifestContract
             $this->commands([
                 UsersUnlockCommand::class,
                 PermissionsSyncCommand::class,
+                PruneExpiredImpersonationSessionsCommand::class,
             ]);
         }
     }
