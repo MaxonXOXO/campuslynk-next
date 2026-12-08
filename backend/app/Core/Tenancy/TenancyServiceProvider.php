@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Core\Tenancy;
 
+use App\Core\Audit\AuditContext;
 use App\Core\Audit\Commands\MaintainAuditPartitionsCommand;
+use App\Core\Audit\Listeners\ApplyAuditContextOnTransactionBeginning;
 use App\Core\Tenancy\Bootstrappers\CacheBootstrapper;
 use App\Core\Tenancy\Bootstrappers\DatabaseBootstrapper;
 use App\Core\Tenancy\Bootstrappers\FilesystemBootstrapper;
@@ -19,6 +21,7 @@ use App\Core\Tenancy\Listeners\QueueTenantScopeListener;
 use App\Core\Tenancy\Services\TenantProvisioner;
 use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Database\DatabaseManager;
+use Illuminate\Database\Events\TransactionBeginning;
 use Illuminate\Queue\Queue;
 use Illuminate\Support\ServiceProvider;
 use Laravel\Octane\Events\RequestTerminated;
@@ -38,6 +41,8 @@ class TenancyServiceProvider extends ServiceProvider
                 new LoggingBootstrapper,
             ]);
         });
+
+        $this->app->scoped(AuditContext::class);
 
         $this->app->singleton(TenantProvisioner::class, function ($app): TenantProvisioner {
             return new TenantProvisioner($app->make(TenantContext::class));
@@ -68,29 +73,41 @@ class TenancyServiceProvider extends ServiceProvider
             ]);
         }
 
+        // Apply transaction-local audit GUCs at the start of every level-1 tenant transaction
+        $events->listen(TransactionBeginning::class, ApplyAuditContextOnTransactionBeginning::class);
+
         // Subscribe to Queue events for fail-closed tenant scoping
         /** @var TenantContext $context */
         $context = $this->app->make(TenantContext::class);
         $listener = new QueueTenantScopeListener($context);
         $listener->subscribe($events);
 
-        // Inject active tenant_id into all queued payloads automatically
+        // Inject active tenant_id and audit_context into all queued payloads automatically
         Queue::createPayloadUsing(function () use ($context): array {
+            $payload = [];
             if ($context->hasTenant()) {
-                return ['tenant_id' => $context->tenant()->id];
+                $payload['tenant_id'] = $context->tenant()->id;
             }
 
-            return [];
+            /** @var AuditContext $auditContext */
+            $auditContext = $this->app->make(AuditContext::class);
+            if ($auditContext->isPopulated()) {
+                $payload['audit_context'] = $auditContext->toPayload();
+            }
+
+            return $payload;
         });
 
         // Octane RequestTerminated event hook for persistent worker cleanup
         $events->listen(RequestTerminated::class, function () use ($context): void {
             $context->forget();
+            $this->app->make(AuditContext::class)->forget();
         });
 
         // Application termination hook for worker cleanup
         $this->app->terminating(function () use ($context): void {
             $context->forget();
+            $this->app->make(AuditContext::class)->forget();
         });
     }
 }
