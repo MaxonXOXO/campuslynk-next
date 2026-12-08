@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace App\Core\Modules;
 
+use App\Core\Audit\AuditContext;
 use App\Core\Modules\Contracts\ModuleManifestContract;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Str;
 
 class ModuleRegistry
 {
@@ -68,13 +71,30 @@ class ModuleRegistry
      */
     public function seed(string $profile): void
     {
+        /** @var AuditContext $auditContext */
+        $auditContext = $this->app->make(AuditContext::class);
+
         foreach ($this->modules as $module) {
             $seeders = $module->seeders();
             if (isset($seeders[$profile])) {
                 $seederClass = $seeders[$profile];
                 /** @var Seeder $seeder */
                 $seeder = $this->app->make($seederClass);
-                $seeder->__invoke();
+
+                $auditContext->populate(
+                    actorUserId: null,
+                    impersonatorUserId: null,
+                    requestId: (string) Str::ulid(),
+                    source: 'seeder:'.class_basename($seederClass),
+                );
+
+                try {
+                    DB::connection('tenant')->transaction(static function () use ($seeder): void {
+                        $seeder->__invoke();
+                    });
+                } finally {
+                    $auditContext->forget();
+                }
             }
         }
     }
