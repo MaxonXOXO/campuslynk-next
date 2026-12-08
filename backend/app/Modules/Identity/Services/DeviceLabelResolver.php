@@ -8,12 +8,9 @@ use App\Modules\Identity\Models\PersonalAccessToken;
 
 final class DeviceLabelResolver
 {
-    public static function isSupportSession(PersonalAccessToken $token): bool
+    public static function isSupportSession(mixed $token): bool
     {
-        $abilities = $token->abilities ?? [];
-
-        return in_array('impersonation:read_only', $abilities, true)
-            || str_starts_with($token->name, 'impersonation:');
+        return PersonalAccessToken::resolveImpersonation($token)['is_impersonation'];
     }
 
     public static function resolve(PersonalAccessToken $token): string

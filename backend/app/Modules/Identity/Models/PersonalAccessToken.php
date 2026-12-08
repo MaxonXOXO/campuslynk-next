@@ -13,6 +13,8 @@ use Laravel\Sanctum\PersonalAccessToken as SanctumPersonalAccessToken;
  * @property string $id
  * @property string $tokenable_type
  * @property string $tokenable_id
+ * @property string|null $impersonator_user_id
+ * @property string|null $impersonation_session_id
  * @property string $name
  * @property string $token
  * @property array<int, string>|null $abilities
@@ -48,4 +50,53 @@ class PersonalAccessToken extends SanctumPersonalAccessToken
      * @var string
      */
     protected $keyType = 'string';
+
+    public function isImpersonation(): bool
+    {
+        $abilities = $this->abilities ?? [];
+
+        return in_array('impersonation:read_only', $abilities, true)
+            || $this->impersonator_user_id !== null
+            || $this->impersonation_session_id !== null;
+    }
+
+    public function impersonatorUserId(): ?string
+    {
+        $value = $this->impersonator_user_id;
+
+        return is_string($value) && $value !== '' ? $value : null;
+    }
+
+    public function impersonationSessionId(): ?string
+    {
+        $value = $this->impersonation_session_id;
+
+        return is_string($value) && $value !== '' ? $value : null;
+    }
+
+    /**
+     * Null- and TransientToken-safe impersonation resolver.
+     *
+     * @return array{
+     *     is_impersonation: bool,
+     *     impersonator_user_id: string|null,
+     *     impersonation_session_id: string|null
+     * }
+     */
+    public static function resolveImpersonation(mixed $token): array
+    {
+        if (! $token instanceof self) {
+            return [
+                'is_impersonation' => false,
+                'impersonator_user_id' => null,
+                'impersonation_session_id' => null,
+            ];
+        }
+
+        return [
+            'is_impersonation' => $token->isImpersonation(),
+            'impersonator_user_id' => $token->impersonatorUserId(),
+            'impersonation_session_id' => $token->impersonationSessionId(),
+        ];
+    }
 }

@@ -1,3 +1,8 @@
 <?php
 
-// Scheduled console tasks for Academic Suite will be registered here.
+declare(strict_types=1);
+
+use Illuminate\Support\Facades\Schedule;
+
+// Scheduled console tasks for Academic Suite.
+Schedule::command('impersonation:prune-expired')->everyFiveMinutes();

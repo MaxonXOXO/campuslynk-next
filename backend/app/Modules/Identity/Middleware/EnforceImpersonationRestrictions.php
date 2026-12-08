@@ -5,9 +5,12 @@ declare(strict_types=1);
 namespace App\Modules\Identity\Middleware;
 
 use App\Core\Http\ProblemDetails;
+use App\Modules\Identity\Models\ImpersonationSession;
+use App\Modules\Identity\Models\PersonalAccessToken;
 use App\Modules\Identity\Models\User;
 use Closure;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpFoundation\Response;
 
 class EnforceImpersonationRestrictions
@@ -21,8 +24,27 @@ class EnforceImpersonationRestrictions
 
         if ($user instanceof User) {
             $token = $user->currentAccessToken();
+            $impersonation = PersonalAccessToken::resolveImpersonation($token);
 
-            if (is_array($token->abilities) && in_array('impersonation:read_only', $token->abilities, true)) {
+            if ($impersonation['is_impersonation']) {
+                $sessionId = $impersonation['impersonation_session_id'];
+                if ($sessionId !== null) {
+                    $isActive = ImpersonationSession::query()
+                        ->whereKey($sessionId)
+                        ->whereNull('ended_at')
+                        ->where('expires_at', '>', DB::connection('tenant')->raw('now()'))
+                        ->exists();
+
+                    if (! $isActive) {
+                        return response()->json([
+                            'type' => ProblemDetails::type('impersonation_expired'),
+                            'title' => 'Impersonation Session Expired',
+                            'status' => 401,
+                            'detail' => 'This impersonation session has expired or been terminated.',
+                        ], 401, ['Content-Type' => 'application/problem+json']);
+                    }
+                }
+
                 // 1. Prohibit endpoints explicitly flagged with side effects or without_impersonation
                 $route = $request->route();
                 if ($route !== null) {
