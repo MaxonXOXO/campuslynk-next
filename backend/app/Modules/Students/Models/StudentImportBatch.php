@@ -29,6 +29,9 @@ use Illuminate\Support\Carbon;
  * @property list<array<string, mixed>>|null $error_summary
  * @property Carbon|null $started_at
  * @property Carbon|null $completed_at
+ * @property Carbon|null $credentials_issuing_at
+ * @property Carbon|null $credentials_issued_at
+ * @property string|null $credentials_issued_by_user_id
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
@@ -60,6 +63,9 @@ class StudentImportBatch extends Model
         'error_summary',
         'started_at',
         'completed_at',
+        'credentials_issuing_at',
+        'credentials_issued_at',
+        'credentials_issued_by_user_id',
     ];
 
     /**
@@ -79,6 +85,8 @@ class StudentImportBatch extends Model
             'error_summary' => 'array',
             'started_at' => 'datetime',
             'completed_at' => 'datetime',
+            'credentials_issuing_at' => 'datetime',
+            'credentials_issued_at' => 'datetime',
         ];
     }
 

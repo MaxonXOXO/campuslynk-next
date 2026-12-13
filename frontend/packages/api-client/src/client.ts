@@ -777,11 +777,16 @@ export function createApiClient(config: ApiClientConfig) {
           method: 'GET',
           ...options,
         }),
-      issueCredentials: (id: string, options?: RequestOptions) =>
+      issueCredentials: (
+        id: string,
+        body?: { reissue?: boolean },
+        options?: RequestOptions,
+      ) =>
         request<OperationResponse<operations['issueStudentBatchCredentials']>>(
           `/student-imports/${id}/issue-credentials`,
           {
             method: 'POST',
+            ...(body !== undefined ? { body } : {}),
             ...options,
           },
         ),

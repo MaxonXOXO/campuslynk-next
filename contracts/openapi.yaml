@@ -283,6 +283,15 @@ paths:
           required: true
           schema:
             type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reissue:
+                  type: boolean
       responses:
         '200':
           description: Session revoked
@@ -364,6 +373,15 @@ paths:
           required: true
           schema:
             type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reissue:
+                  type: boolean
       responses:
         '200':
           description: Avatar image stream
@@ -708,6 +726,15 @@ paths:
           required: true
           schema:
             type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reissue:
+                  type: boolean
       responses:
         '200':
           description: User details
@@ -879,6 +906,15 @@ paths:
           required: true
           schema:
             type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reissue:
+                  type: boolean
       responses:
         '200':
           description: Stream deleted
@@ -964,6 +1000,15 @@ paths:
           required: true
           schema:
             type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reissue:
+                  type: boolean
       responses:
         '200':
           description: Department details
@@ -1019,6 +1064,15 @@ paths:
           required: true
           schema:
             type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reissue:
+                  type: boolean
       responses:
         '200':
           description: Department deleted
@@ -1091,6 +1145,15 @@ paths:
           required: true
           schema:
             type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reissue:
+                  type: boolean
       responses:
         '200':
           description: Batch details
@@ -1149,6 +1212,15 @@ paths:
           required: true
           schema:
             type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reissue:
+                  type: boolean
       responses:
         '200':
           description: Batch promotion preview
@@ -1205,6 +1277,15 @@ paths:
           required: true
           schema:
             type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reissue:
+                  type: boolean
       responses:
         '200':
           description: User unlocked successfully
@@ -1229,6 +1310,15 @@ paths:
           required: true
           schema:
             type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reissue:
+                  type: boolean
       responses:
         '200':
           description: Temporary password issued once (Cache-Control no-store)
@@ -1292,6 +1382,15 @@ paths:
           required: true
           schema:
             type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reissue:
+                  type: boolean
       responses:
         '200':
           description: User reactivated successfully
@@ -1318,6 +1417,15 @@ paths:
           required: true
           schema:
             type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reissue:
+                  type: boolean
       responses:
         '200':
           description: User approved successfully
@@ -1520,6 +1628,15 @@ paths:
           required: true
           schema:
             type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reissue:
+                  type: boolean
       responses:
         '200':
           description: Staff import batch status
@@ -1544,6 +1661,15 @@ paths:
           required: true
           schema:
             type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reissue:
+                  type: boolean
       responses:
         '200':
           description: Failed rows CSV
@@ -1568,6 +1694,15 @@ paths:
           required: true
           schema:
             type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reissue:
+                  type: boolean
       responses:
         '200':
           description: Per-row batch approval summary
@@ -1816,6 +1951,15 @@ paths:
           required: true
           schema:
             type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reissue:
+                  type: boolean
       responses:
         '200':
           description: Program details
@@ -1868,6 +2012,15 @@ paths:
           required: true
           schema:
             type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reissue:
+                  type: boolean
       responses:
         '200':
           description: Program deleted
@@ -1948,6 +2101,15 @@ paths:
           required: true
           schema:
             type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reissue:
+                  type: boolean
       responses:
         '200':
           description: Academic year details
@@ -2244,6 +2406,15 @@ paths:
           required: true
           schema:
             type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reissue:
+                  type: boolean
       responses:
         '200':
           description: Governance rule deleted
@@ -2322,6 +2493,15 @@ paths:
           required: true
           schema:
             type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reissue:
+                  type: boolean
       responses:
         '200':
           description: Sub-batch details
@@ -2374,6 +2554,15 @@ paths:
           required: true
           schema:
             type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reissue:
+                  type: boolean
       responses:
         '200':
           description: Sub-batch deleted
@@ -2957,6 +3146,15 @@ paths:
           required: true
           schema:
             type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reissue:
+                  type: boolean
       responses:
         '200':
           description: Import batch details
@@ -2982,6 +3180,15 @@ paths:
           required: true
           schema:
             type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reissue:
+                  type: boolean
       responses:
         '200':
           description: One-time printable credentials sheet payload
@@ -5459,7 +5666,7 @@ components:
       properties:
         data:
           type: object
-          required: [import_batch_id, issued_count, skipped_already_logged_in, credentials]
+          required: [import_batch_id, issued_count, skipped_already_logged_in, failed_count, is_partial, credentials, failed_students]
           properties:
             import_batch_id:
               type: string
@@ -5467,6 +5674,10 @@ components:
               type: integer
             skipped_already_logged_in:
               type: integer
+            failed_count:
+              type: integer
+            is_partial:
+              type: boolean
             credentials:
               type: array
               items:
@@ -5484,6 +5695,20 @@ components:
                   temporary_password:
                     type: string
                   expires_at:
+                    type: string
+            failed_students:
+              type: array
+              items:
+                type: object
+                required: [student_id, admission_number, registration_number, reason]
+                properties:
+                  student_id:
+                    type: string
+                  admission_number:
+                    type: string
+                  registration_number:
+                    type: string
+                  reason:
                     type: string
         meta:
           type: object
