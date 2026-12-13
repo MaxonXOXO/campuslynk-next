@@ -24,20 +24,21 @@ final class ShowStudentImportAction
         $batch = StudentImportBatch::query()->findOrFail($importBatchId);
         $this->authorizer->authorizeBatch($actor, $batch->batch_id, 'students.student.import');
 
-        $rows = StudentImportRow::query()
-            ->where('batch_id', $batch->id)
-            ->orderBy('row_number')
-            ->limit(200)
-            ->get()
-            ->map(static fn (StudentImportRow $r): array => [
-                'row_number' => $r->row_number,
-                'status' => $r->status,
-                'payload' => $r->payload,
-                'warnings' => $r->warnings ?? [],
-                'errors' => $r->errors ?? [],
-            ])
-            ->values()
-            ->all();
+        $rows = array_values(
+            StudentImportRow::query()
+                ->where('batch_id', $batch->id)
+                ->orderBy('row_number')
+                ->limit(200)
+                ->get()
+                ->map(static fn (StudentImportRow $r): array => [
+                    'row_number' => $r->row_number,
+                    'status' => $r->status,
+                    'payload' => $r->payload,
+                    'warnings' => $r->warnings ?? [],
+                    'errors' => $r->errors ?? [],
+                ])
+                ->all()
+        );
 
         return [
             'batch' => $batch,
