@@ -13,6 +13,7 @@ use App\Modules\Identity\Commands\PruneExpiredImpersonationSessionsCommand;
 use App\Modules\Identity\Commands\UsersUnlockCommand;
 use App\Modules\Identity\Contracts\AuthenticatesUserContract;
 use App\Modules\Identity\Contracts\ChangesPasswordContract;
+use App\Modules\Identity\Contracts\CreatesStudentUserContract;
 use App\Modules\Identity\Contracts\IssuesTemporaryPasswordContract;
 use App\Modules\Identity\Contracts\ScopeAssignmentLookupContract;
 use App\Modules\Identity\Events\UserApproved;
@@ -21,6 +22,7 @@ use App\Modules\Identity\Listeners\ArchiveFirstYearBatchAssignmentsListener;
 use App\Modules\Identity\Listeners\LogUserApprovalNotificationListener;
 use App\Modules\Identity\Models\User;
 use App\Modules\Identity\Policies\UserPolicy;
+use App\Modules\Identity\Services\CreatesStudentUserService;
 use App\Modules\Identity\Services\ScopeAssignmentLookup;
 use App\Modules\Identity\Services\ScopeAuthorizer;
 use App\Modules\Identity\Services\TemporaryPasswordIssuer;
@@ -166,6 +168,7 @@ class IdentityModule extends ServiceProvider implements ModuleManifestContract
         $this->app->bind(AuthenticatesUserContract::class, LoginAction::class);
         $this->app->bind(ChangesPasswordContract::class, ChangePasswordAction::class);
         $this->app->bind(IssuesTemporaryPasswordContract::class, TemporaryPasswordIssuer::class);
+        $this->app->bind(CreatesStudentUserContract::class, CreatesStudentUserService::class);
         $this->app->bind(ScopeAssignmentLookupContract::class, ScopeAssignmentLookup::class);
         $this->app->singleton(ScopeAuthorizerContract::class, ScopeAuthorizer::class);
     }

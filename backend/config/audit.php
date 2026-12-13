@@ -75,6 +75,10 @@ return [
         'api.v1.batches.sub-batches.store',
         'api.v1.sub-batches.update',
         'api.v1.sub-batches.destroy',
+        'api.v1.students.store',
+        'api.v1.students.update',
+        'api.v1.students.reset-credentials',
+        'api.v1.student-imports.commit',
     ],
 
     /*
@@ -92,5 +96,7 @@ return [
         'api.v1.users.bulk-approve',
         'api.v1.staff-imports.preview',
         'api.v1.staff-imports.approve',
+        'api.v1.student-imports.preview',
+        'api.v1.student-imports.issue-credentials',
     ],
 ];

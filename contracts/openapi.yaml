@@ -2718,6 +2718,284 @@ paths:
         '422':
           $ref: '#/components/responses/ProblemDetails'
 
+  /students:
+    get:
+      tags: [Students]
+      operationId: listStudents
+      summary: List active students in a batch
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: batch_id
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: search
+          in: query
+          schema:
+            type: string
+        - name: per_page
+          in: query
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Paginated student list
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StudentListEnvelope'
+        '401':
+          $ref: '#/components/responses/ProblemDetails'
+        '403':
+          $ref: '#/components/responses/ProblemDetails'
+    post:
+      tags: [Students]
+      operationId: createStudent
+      summary: Create a single student directly
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateStudentRequest'
+      responses:
+        '201':
+          description: Student created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StudentEnvelope'
+        '401':
+          $ref: '#/components/responses/ProblemDetails'
+        '403':
+          $ref: '#/components/responses/ProblemDetails'
+        '409':
+          $ref: '#/components/responses/ProblemDetails'
+        '422':
+          $ref: '#/components/responses/ProblemDetails'
+
+  /students/{student}:
+    get:
+      tags: [Students]
+      operationId: getStudent
+      summary: Get student profile
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: student
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Student details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StudentEnvelope'
+        '401':
+          $ref: '#/components/responses/ProblemDetails'
+        '403':
+          $ref: '#/components/responses/ProblemDetails'
+        '404':
+          $ref: '#/components/responses/ProblemDetails'
+    patch:
+      tags: [Students]
+      operationId: updateStudent
+      summary: Update student profile and identifiers
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: student
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateStudentRequest'
+      responses:
+        '200':
+          description: Student updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StudentEnvelope'
+        '401':
+          $ref: '#/components/responses/ProblemDetails'
+        '403':
+          $ref: '#/components/responses/ProblemDetails'
+        '409':
+          $ref: '#/components/responses/ProblemDetails'
+        '422':
+          $ref: '#/components/responses/ProblemDetails'
+
+  /students/{student}/reset-credentials:
+    post:
+      tags: [Students]
+      operationId: resetStudentCredentials
+      summary: Reset temporary credentials for a student
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: student
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: One-time temporary credentials
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SingleCredentialEnvelope'
+        '401':
+          $ref: '#/components/responses/ProblemDetails'
+        '403':
+          $ref: '#/components/responses/ProblemDetails'
+
+  /student-imports/template:
+    get:
+      tags: [Students]
+      operationId: downloadStudentImportTemplate
+      summary: Download CSV template for bulk student import
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: CSV template
+          content:
+            text/csv:
+              schema:
+                type: string
+
+  /student-imports/preview:
+    post:
+      tags: [Students]
+      operationId: previewStudentImport
+      summary: Upload and preview bulk student import with per-row validation
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [batch_id, file]
+              properties:
+                batch_id:
+                  type: string
+                file:
+                  type: string
+                  format: binary
+      responses:
+        '201':
+          description: Preview staged
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StudentImportPreviewEnvelope'
+        '401':
+          $ref: '#/components/responses/ProblemDetails'
+        '403':
+          $ref: '#/components/responses/ProblemDetails'
+        '422':
+          $ref: '#/components/responses/ProblemDetails'
+
+  /student-imports/{id}/commit:
+    post:
+      tags: [Students]
+      operationId: commitStudentImport
+      summary: Queue a previewed student import batch for background commit
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: Idempotency-Key
+          in: header
+          required: false
+          schema:
+            type: string
+      responses:
+        '202':
+          description: Import batch queued
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StudentImportBatchEnvelope'
+        '401':
+          $ref: '#/components/responses/ProblemDetails'
+        '403':
+          $ref: '#/components/responses/ProblemDetails'
+        '409':
+          $ref: '#/components/responses/ProblemDetails'
+
+  /student-imports/{id}:
+    get:
+      tags: [Students]
+      operationId: getStudentImport
+      summary: Get student import batch status and row preview
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Import batch details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StudentImportPreviewEnvelope'
+        '401':
+          $ref: '#/components/responses/ProblemDetails'
+        '403':
+          $ref: '#/components/responses/ProblemDetails'
+
+  /student-imports/{id}/issue-credentials:
+    post:
+      tags: [Students]
+      operationId: issueStudentBatchCredentials
+      summary: Generate and return one-time temporary credentials for never-logged-in students in a batch
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: One-time printable credentials sheet payload
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BatchCredentialsEnvelope'
+        '401':
+          $ref: '#/components/responses/ProblemDetails'
+        '403':
+          $ref: '#/components/responses/ProblemDetails'
+        '409':
+          $ref: '#/components/responses/ProblemDetails'
+
 components:
   securitySchemes:
     bearerAuth:
@@ -4869,6 +5147,344 @@ components:
           properties:
             message:
               type: string
+        meta:
+          type: object
+          properties:
+            timestamp:
+              type: string
+              format: date-time
+
+    Student:
+      type: object
+      required: [id, user_id, home_department_id, admission_number, registration_number, admission_year, admission_type]
+      properties:
+        id:
+          type: string
+        user_id:
+          type: string
+        home_department_id:
+          type: string
+        batch_id:
+          type: string
+          nullable: true
+        roll_number:
+          type: integer
+          nullable: true
+        admission_number:
+          type: string
+        registration_number:
+          type: string
+        sbte_number:
+          type: string
+          nullable: true
+        admission_year:
+          type: integer
+        admission_type:
+          type: string
+          enum: [regular, let]
+        quota:
+          type: string
+          nullable: true
+        phone:
+          type: string
+          nullable: true
+        date_of_joining:
+          type: string
+          nullable: true
+        date_of_birth:
+          type: string
+          nullable: true
+        gender:
+          type: string
+          nullable: true
+        guardian_name:
+          type: string
+          nullable: true
+        guardian_relationship:
+          type: string
+          nullable: true
+        guardian_mobile:
+          type: string
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          nullable: true
+        updated_at:
+          type: string
+          format: date-time
+          nullable: true
+
+    CreateStudentRequest:
+      type: object
+      required: [batch_id, name, admission_number]
+      properties:
+        batch_id:
+          type: string
+        name:
+          type: string
+        admission_number:
+          type: string
+        admission_type:
+          type: string
+        admission_year:
+          type: integer
+          nullable: true
+        registration_number:
+          type: string
+          nullable: true
+        roll_number:
+          type: integer
+          nullable: true
+        sbte_number:
+          type: string
+          nullable: true
+        email:
+          type: string
+          nullable: true
+        phone:
+          type: string
+          nullable: true
+        date_of_joining:
+          type: string
+          nullable: true
+        date_of_birth:
+          type: string
+          nullable: true
+        gender:
+          type: string
+          nullable: true
+        quota:
+          type: string
+          nullable: true
+        guardian_name:
+          type: string
+          nullable: true
+        guardian_relationship:
+          type: string
+          nullable: true
+        guardian_mobile:
+          type: string
+          nullable: true
+
+    UpdateStudentRequest:
+      type: object
+      properties:
+        admission_number:
+          type: string
+        registration_number:
+          type: string
+        roll_number:
+          type: integer
+          nullable: true
+        sbte_number:
+          type: string
+          nullable: true
+        email:
+          type: string
+          nullable: true
+        phone:
+          type: string
+          nullable: true
+        date_of_joining:
+          type: string
+          nullable: true
+        date_of_birth:
+          type: string
+          nullable: true
+        gender:
+          type: string
+          nullable: true
+        quota:
+          type: string
+          nullable: true
+        guardian_name:
+          type: string
+          nullable: true
+        guardian_relationship:
+          type: string
+          nullable: true
+        guardian_mobile:
+          type: string
+          nullable: true
+
+    StudentEnvelope:
+      type: object
+      required: [data, meta]
+      properties:
+        data:
+          $ref: '#/components/schemas/Student'
+        meta:
+          type: object
+          properties:
+            warnings:
+              type: array
+              items:
+                type: string
+            timestamp:
+              type: string
+              format: date-time
+        links:
+          type: object
+          properties:
+            self:
+              type: string
+
+    StudentListEnvelope:
+      type: object
+      required: [data, meta, links]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Student'
+        meta:
+          type: object
+          properties:
+            current_page:
+              type: integer
+            last_page:
+              type: integer
+            per_page:
+              type: integer
+            total:
+              type: integer
+        links:
+          type: object
+          properties:
+            self:
+              type: string
+
+    StudentImportBatch:
+      type: object
+      required: [id, batch_id, filename, status, total_rows, valid_rows, warning_rows, invalid_rows, duplicate_rows]
+      properties:
+        id:
+          type: string
+        batch_id:
+          type: string
+        filename:
+          type: string
+        status:
+          type: string
+        total_rows:
+          type: integer
+        valid_rows:
+          type: integer
+        warning_rows:
+          type: integer
+        invalid_rows:
+          type: integer
+        duplicate_rows:
+          type: integer
+        created_count:
+          type: integer
+        skipped_duplicate_count:
+          type: integer
+        failed_count:
+          type: integer
+        error_summary:
+          type: array
+          items:
+            type: object
+        started_at:
+          type: string
+          nullable: true
+        completed_at:
+          type: string
+          nullable: true
+
+    StudentImportBatchEnvelope:
+      type: object
+      required: [data, meta]
+      properties:
+        data:
+          $ref: '#/components/schemas/StudentImportBatch'
+        meta:
+          type: object
+          properties:
+            timestamp:
+              type: string
+              format: date-time
+
+    StudentImportPreviewEnvelope:
+      type: object
+      required: [data, meta]
+      properties:
+        data:
+          type: object
+          required: [batch, rows_preview]
+          properties:
+            batch:
+              $ref: '#/components/schemas/StudentImportBatch'
+            rows_preview:
+              type: array
+              items:
+                type: object
+        meta:
+          type: object
+          properties:
+            timestamp:
+              type: string
+              format: date-time
+
+    SingleCredentialEnvelope:
+      type: object
+      required: [data, meta]
+      properties:
+        data:
+          type: object
+          required: [student_id, admission_number, registration_number, temporary_password, expires_at]
+          properties:
+            student_id:
+              type: string
+            admission_number:
+              type: string
+            registration_number:
+              type: string
+            temporary_password:
+              type: string
+            expires_at:
+              type: string
+        meta:
+          type: object
+          properties:
+            timestamp:
+              type: string
+              format: date-time
+
+    BatchCredentialsEnvelope:
+      type: object
+      required: [data, meta]
+      properties:
+        data:
+          type: object
+          required: [import_batch_id, issued_count, skipped_already_logged_in, credentials]
+          properties:
+            import_batch_id:
+              type: string
+            issued_count:
+              type: integer
+            skipped_already_logged_in:
+              type: integer
+            credentials:
+              type: array
+              items:
+                type: object
+                required: [student_id, name, admission_number, registration_number, temporary_password, expires_at]
+                properties:
+                  student_id:
+                    type: string
+                  name:
+                    type: string
+                  admission_number:
+                    type: string
+                  registration_number:
+                    type: string
+                  temporary_password:
+                    type: string
+                  expires_at:
+                    type: string
         meta:
           type: object
           properties:

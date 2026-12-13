@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace App\Modules\Organisation;
 
 use App\Core\Modules\Contracts\ModuleManifestContract;
+use App\Modules\Organisation\Contracts\BatchLookupContract;
 use App\Modules\Organisation\Contracts\GovernanceResolverContract;
 use App\Modules\Organisation\Contracts\ScopeDirectoryContract;
 use App\Modules\Organisation\Contracts\ScopeTreeContract;
 use App\Modules\Organisation\Models\Department;
 use App\Modules\Organisation\Policies\DepartmentPolicy;
+use App\Modules\Organisation\Services\BatchLookupService;
 use App\Modules\Organisation\Services\GovernanceResolver;
 use App\Modules\Organisation\Services\ScopeDirectory;
 use App\Modules\Organisation\Services\ScopePathBuilder;
@@ -205,6 +207,7 @@ class OrganisationModule extends ServiceProvider implements ModuleManifestContra
         );
 
         $this->app->bind(ScopeDirectoryContract::class, ScopeDirectory::class);
+        $this->app->bind(BatchLookupContract::class, BatchLookupService::class);
     }
 
     public function boot(): void

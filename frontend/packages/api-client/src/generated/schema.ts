@@ -1121,6 +1121,144 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/students": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List active students in a batch */
+        get: operations["listStudents"];
+        put?: never;
+        /** Create a single student directly */
+        post: operations["createStudent"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/students/{student}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get student profile */
+        get: operations["getStudent"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update student profile and identifiers */
+        patch: operations["updateStudent"];
+        trace?: never;
+    };
+    "/students/{student}/reset-credentials": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reset temporary credentials for a student */
+        post: operations["resetStudentCredentials"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/student-imports/template": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download CSV template for bulk student import */
+        get: operations["downloadStudentImportTemplate"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/student-imports/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Upload and preview bulk student import with per-row validation */
+        post: operations["previewStudentImport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/student-imports/{id}/commit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Queue a previewed student import batch for background commit */
+        post: operations["commitStudentImport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/student-imports/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get student import batch status and row preview */
+        get: operations["getStudentImport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/student-imports/{id}/issue-credentials": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Generate and return one-time temporary credentials for never-logged-in students in a batch */
+        post: operations["issueStudentBatchCredentials"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2132,6 +2270,154 @@ export interface components {
         SubBatchDeleteEnvelope: {
             data: {
                 message: string;
+            };
+            meta: {
+                /** Format: date-time */
+                timestamp?: string;
+            };
+        };
+        Student: {
+            id: string;
+            user_id: string;
+            home_department_id: string;
+            batch_id?: string | null;
+            roll_number?: number | null;
+            admission_number: string;
+            registration_number: string;
+            sbte_number?: string | null;
+            admission_year: number;
+            /** @enum {string} */
+            admission_type: "regular" | "let";
+            quota?: string | null;
+            phone?: string | null;
+            date_of_joining?: string | null;
+            date_of_birth?: string | null;
+            gender?: string | null;
+            guardian_name?: string | null;
+            guardian_relationship?: string | null;
+            guardian_mobile?: string | null;
+            /** Format: date-time */
+            created_at?: string | null;
+            /** Format: date-time */
+            updated_at?: string | null;
+        };
+        CreateStudentRequest: {
+            batch_id: string;
+            name: string;
+            admission_number: string;
+            admission_type?: string;
+            admission_year?: number | null;
+            registration_number?: string | null;
+            roll_number?: number | null;
+            sbte_number?: string | null;
+            email?: string | null;
+            phone?: string | null;
+            date_of_joining?: string | null;
+            date_of_birth?: string | null;
+            gender?: string | null;
+            quota?: string | null;
+            guardian_name?: string | null;
+            guardian_relationship?: string | null;
+            guardian_mobile?: string | null;
+        };
+        UpdateStudentRequest: {
+            admission_number?: string;
+            registration_number?: string;
+            roll_number?: number | null;
+            sbte_number?: string | null;
+            email?: string | null;
+            phone?: string | null;
+            date_of_joining?: string | null;
+            date_of_birth?: string | null;
+            gender?: string | null;
+            quota?: string | null;
+            guardian_name?: string | null;
+            guardian_relationship?: string | null;
+            guardian_mobile?: string | null;
+        };
+        StudentEnvelope: {
+            data: components["schemas"]["Student"];
+            meta: {
+                warnings?: string[];
+                /** Format: date-time */
+                timestamp?: string;
+            };
+            links?: {
+                self?: string;
+            };
+        };
+        StudentListEnvelope: {
+            data: components["schemas"]["Student"][];
+            meta: {
+                current_page?: number;
+                last_page?: number;
+                per_page?: number;
+                total?: number;
+            };
+            links: {
+                self?: string;
+            };
+        };
+        StudentImportBatch: {
+            id: string;
+            batch_id: string;
+            filename: string;
+            status: string;
+            total_rows: number;
+            valid_rows: number;
+            warning_rows: number;
+            invalid_rows: number;
+            duplicate_rows: number;
+            created_count?: number;
+            skipped_duplicate_count?: number;
+            failed_count?: number;
+            error_summary?: Record<string, never>[];
+            started_at?: string | null;
+            completed_at?: string | null;
+        };
+        StudentImportBatchEnvelope: {
+            data: components["schemas"]["StudentImportBatch"];
+            meta: {
+                /** Format: date-time */
+                timestamp?: string;
+            };
+        };
+        StudentImportPreviewEnvelope: {
+            data: {
+                batch: components["schemas"]["StudentImportBatch"];
+                rows_preview: Record<string, never>[];
+            };
+            meta: {
+                /** Format: date-time */
+                timestamp?: string;
+            };
+        };
+        SingleCredentialEnvelope: {
+            data: {
+                student_id: string;
+                admission_number: string;
+                registration_number: string;
+                temporary_password: string;
+                expires_at: string;
+            };
+            meta: {
+                /** Format: date-time */
+                timestamp?: string;
+            };
+        };
+        BatchCredentialsEnvelope: {
+            data: {
+                import_batch_id: string;
+                issued_count: number;
+                skipped_already_logged_in: number;
+                credentials: {
+                    student_id: string;
+                    name: string;
+                    admission_number: string;
+                    registration_number: string;
+                    temporary_password: string;
+                    expires_at: string;
+                }[];
             };
             meta: {
                 /** Format: date-time */
@@ -4597,6 +4883,266 @@ export interface operations {
             403: components["responses"]["ProblemDetails"];
             409: components["responses"]["ProblemDetails"];
             422: components["responses"]["ProblemDetails"];
+        };
+    };
+    listStudents: {
+        parameters: {
+            query: {
+                batch_id: string;
+                search?: string;
+                per_page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Paginated student list */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudentListEnvelope"];
+                };
+            };
+            401: components["responses"]["ProblemDetails"];
+            403: components["responses"]["ProblemDetails"];
+        };
+    };
+    createStudent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateStudentRequest"];
+            };
+        };
+        responses: {
+            /** @description Student created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudentEnvelope"];
+                };
+            };
+            401: components["responses"]["ProblemDetails"];
+            403: components["responses"]["ProblemDetails"];
+            409: components["responses"]["ProblemDetails"];
+            422: components["responses"]["ProblemDetails"];
+        };
+    };
+    getStudent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                student: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Student details */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudentEnvelope"];
+                };
+            };
+            401: components["responses"]["ProblemDetails"];
+            403: components["responses"]["ProblemDetails"];
+            404: components["responses"]["ProblemDetails"];
+        };
+    };
+    updateStudent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                student: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateStudentRequest"];
+            };
+        };
+        responses: {
+            /** @description Student updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudentEnvelope"];
+                };
+            };
+            401: components["responses"]["ProblemDetails"];
+            403: components["responses"]["ProblemDetails"];
+            409: components["responses"]["ProblemDetails"];
+            422: components["responses"]["ProblemDetails"];
+        };
+    };
+    resetStudentCredentials: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                student: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One-time temporary credentials */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SingleCredentialEnvelope"];
+                };
+            };
+            401: components["responses"]["ProblemDetails"];
+            403: components["responses"]["ProblemDetails"];
+        };
+    };
+    downloadStudentImportTemplate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description CSV template */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
+                };
+            };
+        };
+    };
+    previewStudentImport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    batch_id: string;
+                    /** Format: binary */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Preview staged */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudentImportPreviewEnvelope"];
+                };
+            };
+            401: components["responses"]["ProblemDetails"];
+            403: components["responses"]["ProblemDetails"];
+            422: components["responses"]["ProblemDetails"];
+        };
+    };
+    commitStudentImport: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Import batch queued */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudentImportBatchEnvelope"];
+                };
+            };
+            401: components["responses"]["ProblemDetails"];
+            403: components["responses"]["ProblemDetails"];
+            409: components["responses"]["ProblemDetails"];
+        };
+    };
+    getStudentImport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Import batch details */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudentImportPreviewEnvelope"];
+                };
+            };
+            401: components["responses"]["ProblemDetails"];
+            403: components["responses"]["ProblemDetails"];
+        };
+    };
+    issueStudentBatchCredentials: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One-time printable credentials sheet payload */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BatchCredentialsEnvelope"];
+                };
+            };
+            401: components["responses"]["ProblemDetails"];
+            403: components["responses"]["ProblemDetails"];
+            409: components["responses"]["ProblemDetails"];
         };
     };
 }
