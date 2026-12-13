@@ -56,7 +56,11 @@ function seedStudentsTestContext(): array
     );
     app(TenantContext::class)->setTenant($tenant);
 
-    $institution = Institution::query()->firstOrFail();
+    $institution = Institution::query()->first() ?? Institution::query()->create([
+        'name' => 'Students PR1 Poly',
+        'code' => 'SPR1',
+        'scope_label' => 'inst',
+    ]);
 
     $stream = Stream::query()->create([
         'code' => 'AIDED',
