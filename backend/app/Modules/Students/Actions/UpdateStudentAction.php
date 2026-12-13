@@ -77,7 +77,7 @@ final class UpdateStudentAction
             $rollNumber = (int) $data['roll_number'];
             $rollConflict = BatchEnrollment::query()
                 ->where('batch_id', $enrollment->batch_id)
-                ->where('is_active', true)
+                ->whereRaw('is_active is true')
                 ->where('roll_number', $rollNumber)
                 ->where('student_id', '!=', $student->id)
                 ->exists();

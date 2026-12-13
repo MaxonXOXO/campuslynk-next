@@ -62,7 +62,7 @@ final class PreviewStudentImportAction
 
         $existingRolls = BatchEnrollment::query()
             ->where('batch_id', $batchId)
-            ->where('is_active', true)
+            ->whereRaw('is_active is true')
             ->whereNotNull('roll_number')
             ->pluck('roll_number')
             ->map(static fn ($r): int => (int) $r)

@@ -78,7 +78,7 @@ class Student extends Model
     public function activeEnrollment(): HasOne
     {
         return $this->hasOne(BatchEnrollment::class, 'student_id')
-            ->where('is_active', true);
+            ->whereRaw('is_active is true');
     }
 
     /**

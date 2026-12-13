@@ -106,7 +106,7 @@ final class CommitStudentImportJob extends TenantJob
                             $conflicts = $studentUserCreator->findExistingIdentifierValues($handles);
                             $rollConflict = $rollNumber !== null && BatchEnrollment::query()
                                 ->where('batch_id', $batch->batch_id)
-                                ->where('is_active', true)
+                                ->whereRaw('is_active is true')
                                 ->where('roll_number', $rollNumber)
                                 ->exists();
 

@@ -43,7 +43,7 @@ class StudentsModule extends ServiceProvider implements ModuleManifestContract
     /**
      * @return array<string, list<string>>
      */
-    public function defaultRolePermissions(): array
+    public function rolePermissions(): array
     {
         return [
             'super_admin' => [

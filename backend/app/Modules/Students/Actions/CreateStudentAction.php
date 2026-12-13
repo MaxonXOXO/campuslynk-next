@@ -95,7 +95,7 @@ final class CreateStudentAction
 
         if ($rollNumber !== null && BatchEnrollment::query()
             ->where('batch_id', $batchId)
-            ->where('is_active', true)
+            ->whereRaw('is_active is true')
             ->where('roll_number', $rollNumber)
             ->exists()) {
             throw new StudentConflictException(

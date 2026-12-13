@@ -160,6 +160,7 @@ it('validates real-data edge cases on import preview, commits idempotently with 
     $commit2->assertStatus(202);
     Queue::assertPushed(CommitStudentImportJob::class, 1);
 
+    app(TenantContext::class)->setTenant($ctx['tenant']);
     $job = new CommitStudentImportJob($importBatchId, $principal->id);
     app()->call([$job, 'handle']);
 
@@ -188,6 +189,7 @@ it('validates real-data edge cases on import preview, commits idempotently with 
     $arjunCred = collect($creds)->firstWhere('admission_number', '3966/23');
     expect($arjunCred['temporary_password'])->not->toBeEmpty();
 
+    app(TenantContext::class)->setTenant($ctx['tenant']);
     $auditDump = json_encode(DB::connection('tenant')->table('activity_log')->get());
     expect($auditDump)->not->toContain($arjunCred['temporary_password']);
 
@@ -228,6 +230,7 @@ it('enforces permission scoping for HOD and Tutor and keeps student identifiers 
         ])
         ->assertOk();
 
+    app(TenantContext::class)->setTenant($ctx['tenant']);
     $student = Student::query()->findOrFail($studentId);
     expect($student->sbte_number)->toBe('SBTE5002-REV');
     expect(
