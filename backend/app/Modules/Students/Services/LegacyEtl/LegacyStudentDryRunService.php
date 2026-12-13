@@ -293,7 +293,11 @@ final class LegacyStudentDryRunService
                 'phone',
             );
             if ($phoneRes['warning'] !== null) {
-                $addCleared($admLabel, 'phone', 'phone_malformed_cleared');
+                if ($phoneRes['value'] === null) {
+                    $addCleared($admLabel, 'phone', 'phone_malformed_cleared');
+                } else {
+                    $addWarning('phone_normalised');
+                }
             }
 
             $guardianPhoneRes = $this->formatter->normalisePhone(
@@ -301,7 +305,11 @@ final class LegacyStudentDryRunService
                 'guardian_mobile',
             );
             if ($guardianPhoneRes['warning'] !== null) {
-                $addCleared($admLabel, 'guardian_mobile', 'guardian_mobile_malformed_cleared');
+                if ($guardianPhoneRes['value'] === null) {
+                    $addCleared($admLabel, 'guardian_mobile', 'guardian_mobile_malformed_cleared');
+                } else {
+                    $addWarning('guardian_mobile_normalised');
+                }
             }
 
             if ($this->hasInvalidDate($row['date_of_birth'] ?? null)) {
