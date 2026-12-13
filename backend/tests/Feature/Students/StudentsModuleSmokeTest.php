@@ -11,6 +11,6 @@ it('implements ModuleManifestContract and returns expected manifest attributes',
     expect($module)->toBeInstanceOf(ModuleManifestContract::class)
         ->and($module->slug())->toBe('students')
         ->and($module->name())->toBe('Students')
-        ->and($module->isCore())->toBe(false)
+        ->and($module->isCore())->toBe(true)
         ->and($module->permissions())->toBeArray();
 });

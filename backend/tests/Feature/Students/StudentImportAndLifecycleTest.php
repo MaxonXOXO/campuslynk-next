@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 use App\Core\Audit\Savepoint;
+use App\Core\Tenancy\Services\TenantProvisioner;
+use App\Core\Tenancy\TenantContext;
 use App\Modules\Identity\Models\PersonalAccessToken;
 use App\Modules\Identity\Models\Role;
 use App\Modules\Identity\Models\RoleAssignment;
@@ -23,7 +25,17 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Queue;
-use Tests\Support\TenancyTestHelper;
+use Tests\Feature\Tenancy\TenancyTestHelper;
+
+uses(TenancyTestHelper::class);
+
+beforeEach(function (): void {
+    $this->purgeAllTenantDatabases();
+});
+
+afterEach(function (): void {
+    $this->purgeAllTenantDatabases();
+});
 
 function actAsStudentActor(User $user): void
 {
@@ -34,7 +46,15 @@ function actAsStudentActor(User $user): void
 
 function seedStudentsTestContext(): array
 {
-    $tenant = TenancyTestHelper::createAndSwitchTenant('students-pr1');
+    config(['app_profile.deploy_profile' => 'cloud']);
+
+    $tenant = app(TenantProvisioner::class)->provision(
+        'tenant_students_pr1',
+        'Students PR1 Poly',
+        'students-pr1.test',
+        'cloud',
+    );
+    app(TenantContext::class)->setTenant($tenant);
 
     $institution = Institution::query()->firstOrFail();
 
@@ -159,10 +179,6 @@ function seedStudentsTestContext(): array
         'tutorAu' => $createActor('Tutor AU', 'tutor', 'batch', $batchAu),
     ];
 }
-
-afterEach(function (): void {
-    TenancyTestHelper::cleanupTenants();
-});
 
 it('validates real-data edge cases on import preview, commits idempotently with audit attribution, and issues one-time credentials', function (): void {
     $ctx = seedStudentsTestContext();
