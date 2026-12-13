@@ -292,6 +292,136 @@ jobs:
           ADMIN_DB_PASSWORD: secret
         run: php artisan test --group=clean-tenant-e2e
 
+  legacy-student-etl:
+    name: 2c. Legacy Student ETL (MariaDB Fixture)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: secret
+          POSTGRES_DB: landlord
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+      pgbouncer:
+        image: edoburu/pgbouncer:v1.23.1-p3
+        env:
+          DB_HOST: postgres
+          DB_PORT: 5432
+          DB_USER: postgres
+          DB_PASSWORD: secret
+          POOL_MODE: transaction
+          MAX_CLIENT_CONN: 100
+          DEFAULT_POOL_SIZE: 20
+          AUTH_TYPE: scram-sha-256
+        ports:
+          - 6432:5432
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -p 5432 -U postgres"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+      mariadb:
+        image: mariadb:11
+        env:
+          MARIADB_ROOT_PASSWORD: secret
+          MARIADB_DATABASE: carmel_linx_fixture
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd "healthcheck.sh --connect --innodb_initialized"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    defaults:
+      run:
+        working-directory: backend
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup PHP 8.4
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: pdo_pgsql, pgsql, pdo_mysql, redis, bcmath, intl, zip
+          coverage: none
+
+      - name: Restore Composer Cache
+        uses: actions/cache@v4
+        with:
+          path: backend/vendor
+          key: ${{ runner.os }}-composer-${{ hashFiles('backend/composer.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-composer-
+
+      - name: Install Composer Dependencies
+        run: composer install --no-interaction --prefer-dist --optimize-autoloader
+
+      - name: Provision PostgreSQL Roles and Databases
+        run: |
+          PGPASSWORD=secret psql -h 127.0.0.1 -p 5432 -U postgres -d landlord -v ON_ERROR_STOP=1 -c "
+            CREATE ROLE provisioner WITH LOGIN SUPERUSER CREATEDB CREATEROLE PASSWORD 'secret';
+            CREATE ROLE landlord_app WITH LOGIN PASSWORD 'secret';
+            CREATE DATABASE landlord_test OWNER provisioner;
+          "
+
+      - name: Load Legacy MariaDB Fixture
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq mariadb-client
+          mariadb -h 127.0.0.1 -P 3306 -u root -psecret carmel_linx_fixture < ../tools/etl/fixtures/legacy_students_fixture.sql
+
+      - name: Prepare Environment & Migrate Landlord Test DB
+        env:
+          APP_ENV: testing
+          DEPLOY_PROFILE: onprem
+          DB_CONNECTION: unconfigured
+          TENANT_DB_PREFIX: tenant_test_
+          LANDLORD_DB_HOST: 127.0.0.1
+          LANDLORD_DB_PORT: 5432
+          LANDLORD_DB_DATABASE: landlord_test
+          LANDLORD_DB_USERNAME: provisioner
+          LANDLORD_DB_PASSWORD: secret
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+          php artisan landlord:migrate --database=landlord
+
+      - name: Run Legacy Student ETL Pest Suite
+        env:
+          APP_ENV: testing
+          DEPLOY_PROFILE: onprem
+          DB_CONNECTION: unconfigured
+          TENANT_DB_PREFIX: tenant_test_
+          LANDLORD_DB_HOST: 127.0.0.1
+          LANDLORD_DB_PORT: 6432
+          LANDLORD_DB_DATABASE: landlord_test
+          LANDLORD_DB_USERNAME: landlord_app
+          LANDLORD_DB_PASSWORD: secret
+          TENANT_DB_HOST: 127.0.0.1
+          TENANT_DB_PORT: 6432
+          ADMIN_DB_HOST: 127.0.0.1
+          ADMIN_DB_PORT: 5432
+          ADMIN_DB_DATABASE: landlord_test
+          ADMIN_DB_USERNAME: provisioner
+          ADMIN_DB_PASSWORD: secret
+          ETL_TEST_MARIADB_HOST: 127.0.0.1
+          ETL_TEST_MARIADB_PORT: 3306
+          ETL_TEST_MARIADB_DATABASE: carmel_linx_fixture
+          ETL_TEST_MARIADB_USER: root
+          ETL_TEST_MARIADB_PASSWORD: secret
+        run: ./vendor/bin/pest tests/Etl/
+
   frontend-checks:
     name: 3. Frontend Quality Checks & Build
     runs-on: ubuntu-latest
