@@ -386,6 +386,16 @@ describe('Academic Suite API Client', () => {
       listMySessions: () => client.auth.sessions.list,
       revokeMySession: () => client.auth.sessions.revoke,
       revokeOtherSessions: () => client.auth.sessions.revokeOthers,
+      listStudents: () => client.students.list,
+      createStudent: () => client.students.create,
+      getStudent: () => client.students.get,
+      updateStudent: () => client.students.update,
+      resetStudentCredentials: () => client.students.resetCredentials,
+      downloadStudentImportTemplate: () => client.students.imports.template,
+      previewStudentImport: () => client.students.imports.preview,
+      commitStudentImport: () => client.students.imports.commit,
+      getStudentImport: () => client.students.imports.get,
+      issueStudentBatchCredentials: () => client.students.imports.issueCredentials,
     };
 
     const missingOperations: string[] = [];

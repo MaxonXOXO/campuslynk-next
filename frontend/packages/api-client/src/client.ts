@@ -716,6 +716,78 @@ export function createApiClient(config: ApiClientConfig) {
     setup,
   };
 
+  const students = {
+    list: (
+      params: { batch_id: string; search?: string; per_page?: number },
+      options?: RequestOptions,
+    ) => {
+      const qs = new URLSearchParams({ batch_id: params.batch_id });
+      if (params.search !== undefined) qs.set('search', params.search);
+      if (params.per_page !== undefined) qs.set('per_page', String(params.per_page));
+      return request<OperationResponse<operations['listStudents']>>(`/students?${qs.toString()}`, {
+        method: 'GET',
+        ...options,
+      });
+    },
+    create: (body: OperationRequestBody<operations['createStudent']>, options?: RequestOptions) =>
+      request<OperationResponse<operations['createStudent']>>('/students', {
+        method: 'POST',
+        body,
+        ...options,
+      }),
+    get: (student: string, options?: RequestOptions) =>
+      request<OperationResponse<operations['getStudent']>>(`/students/${student}`, {
+        method: 'GET',
+        ...options,
+      }),
+    update: (student: string, body: OperationRequestBody<operations['updateStudent']>, options?: RequestOptions) =>
+      request<OperationResponse<operations['updateStudent']>>(`/students/${student}`, {
+        method: 'PATCH',
+        body,
+        ...options,
+      }),
+    resetCredentials: (student: string, options?: RequestOptions) =>
+      request<OperationResponse<operations['resetStudentCredentials']>>(`/students/${student}/reset-credentials`, {
+        method: 'POST',
+        ...options,
+      }),
+    imports: {
+      template: (options?: RequestOptions) =>
+        request<string>('/student-imports/template', {
+          method: 'GET',
+          ...options,
+        }),
+      preview: (batchId: string, file: Blob | File, options?: RequestOptions) => {
+        const formData = new FormData();
+        formData.append('batch_id', batchId);
+        formData.append('file', file);
+        return request<OperationResponse<operations['previewStudentImport']>>('/student-imports/preview', {
+          method: 'POST',
+          body: formData,
+          ...options,
+        });
+      },
+      commit: (id: string, options?: RequestOptions) =>
+        request<OperationResponse<operations['commitStudentImport']>>(`/student-imports/${id}/commit`, {
+          method: 'POST',
+          ...options,
+        }),
+      get: (id: string, options?: RequestOptions) =>
+        request<OperationResponse<operations['getStudentImport']>>(`/student-imports/${id}`, {
+          method: 'GET',
+          ...options,
+        }),
+      issueCredentials: (id: string, options?: RequestOptions) =>
+        request<OperationResponse<operations['issueStudentBatchCredentials']>>(
+          `/student-imports/${id}/issue-credentials`,
+          {
+            method: 'POST',
+            ...options,
+          },
+        ),
+    },
+  };
+
   return {
     config,
     request,
@@ -724,6 +796,7 @@ export function createApiClient(config: ApiClientConfig) {
     auth,
     identity,
     organisation,
+    students,
 
     // Top-level aliases for direct access
     users,
