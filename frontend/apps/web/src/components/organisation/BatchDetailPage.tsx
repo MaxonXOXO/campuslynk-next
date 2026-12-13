@@ -45,6 +45,7 @@ import { toast } from "sonner";
 import { ErrorState } from "@/components/common/ErrorState";
 import { StatCard } from "@/components/common/StatCard";
 import { SubBatchesSection } from "@/components/organisation/SubBatchesSection";
+import { BatchStudentsSection } from "@/components/students/BatchStudentsSection";
 import { useSession } from "@/lib/auth/session-provider";
 import { problemStatus } from "@/lib/auth/problem";
 import {
@@ -440,6 +441,8 @@ export function BatchDetailPage({
           </Card>
 
           <SubBatchesSection batchId={batch.id} canManage={canEdit} />
+
+          <BatchStudentsSection batchId={batch.id} batchLabel={batch.name} />
 
           {/* Edit Batch Dialog */}
           <Dialog
