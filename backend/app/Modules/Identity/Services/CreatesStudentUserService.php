@@ -16,6 +16,7 @@ final class CreatesStudentUserService implements CreatesStudentUserContract
     public function __construct(
         private readonly IssuesTemporaryPasswordContract $temporaryPasswordIssuer,
     ) {}
+
     public function create(
         string $name,
         ?string $email,
