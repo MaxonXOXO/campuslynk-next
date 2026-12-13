@@ -10,13 +10,13 @@ use App\Modules\Identity\Models\Role;
 use App\Modules\Identity\Models\RoleAssignment;
 use App\Modules\Identity\Models\User;
 use App\Modules\Identity\Models\UserIdentifier;
+use App\Modules\Organisation\Actions\CreateBatchAction;
+use App\Modules\Organisation\Database\Seeders\KeralaPolytechnicProfileSeeder;
 use App\Modules\Organisation\Models\AcademicYear;
-use App\Modules\Organisation\Models\Batch;
 use App\Modules\Organisation\Models\Department;
 use App\Modules\Organisation\Models\Institution;
 use App\Modules\Organisation\Models\Program;
 use App\Modules\Organisation\Models\Regulation;
-use App\Modules\Organisation\Models\Stream;
 use App\Modules\Students\Jobs\CommitStudentImportJob;
 use App\Modules\Students\Models\Student;
 use App\Modules\Students\Models\StudentImportBatch;
@@ -44,6 +44,9 @@ function actAsStudentActor(User $user): void
     test()->actingAs($user, 'sanctum');
 }
 
+/**
+ * @return array<string, mixed>
+ */
 function seedStudentsTestContext(): array
 {
     config(['app_profile.deploy_profile' => 'cloud']);
@@ -56,102 +59,26 @@ function seedStudentsTestContext(): array
     );
     app(TenantContext::class)->setTenant($tenant);
 
-    $institution = Institution::query()->first() ?? Institution::query()->create([
-        'name' => 'Students PR1 Poly',
-        'code' => 'SPR1',
-        'scope_label' => 'inst',
-    ]);
+    app(KeralaPolytechnicProfileSeeder::class)->run();
 
-    $stream = Stream::query()->create([
-        'code' => 'AIDED',
-        'name' => 'Aided',
-        'is_active' => true,
-    ]);
+    $institution = Institution::query()->where('code', 'CARMEL')->firstOrFail();
+    $deptAu = Department::query()->where('code', 'AU')->firstOrFail();
+    $deptMe = Department::query()->where('code', 'ME')->firstOrFail();
+    $progAu = Program::query()->where('code', 'DAU')->firstOrFail();
+    $progMe = Program::query()->where('code', 'DME')->firstOrFail();
+    $acadYear = AcademicYear::query()->where('label', '2026-27')->firstOrFail();
+    $reg2021 = Regulation::query()->where('code', 'REV2021')->firstOrFail();
 
-    $deptAu = Department::query()->create([
-        'stream_id' => $stream->id,
-        'code' => 'AU',
-        'name' => 'Automobile Engineering',
-        'scope_label' => 'dept_au',
-        'is_general' => false,
-        'is_active' => true,
-    ]);
-
-    $deptMe = Department::query()->create([
-        'stream_id' => $stream->id,
-        'code' => 'ME',
-        'name' => 'Mechanical Engineering',
-        'scope_label' => 'dept_me',
-        'is_general' => false,
-        'is_active' => true,
-    ]);
-
-    $reg = Regulation::query()->create([
-        'code' => 'REV2021',
-        'name' => 'Revision 2021',
-        'is_active' => true,
-    ]);
-
-    $year = AcademicYear::query()->create([
-        'code' => '2024-25',
-        'start_date' => '2024-06-01',
-        'end_date' => '2025-05-31',
-        'is_current' => true,
-    ]);
-
-    $progAu = Program::query()->create([
-        'department_id' => $deptAu->id,
-        'regulation_id' => $reg->id,
-        'code' => 'DIP_AU',
-        'name' => 'Diploma in Automobile Engineering',
-        'duration_semesters' => 6,
-        'is_active' => true,
-    ]);
-
-    $progMe = Program::query()->create([
-        'department_id' => $deptMe->id,
-        'regulation_id' => $reg->id,
-        'code' => 'DIP_ME',
-        'name' => 'Diploma in Mechanical Engineering',
-        'duration_semesters' => 6,
-        'is_active' => true,
-    ]);
-
-    $batchAu = Batch::query()->create([
-        'home_department_id' => $deptAu->id,
-        'managing_department_id' => $deptAu->id,
-        'program_id' => $progAu->id,
-        'academic_year_id' => $year->id,
-        'regulation_id' => $reg->id,
-        'name' => 'AU 2024-2027',
-        'entry_type' => 'regular',
-        'scope_label' => 'b_au_2024',
-        'home_path' => 'inst.dept_au.b_au_2024',
-        'managing_path' => 'inst.dept_au.b_au_2024',
-        'current_semester' => 4,
-        'status' => 'active',
-    ]);
-
-    $batchMe = Batch::query()->create([
-        'home_department_id' => $deptMe->id,
-        'managing_department_id' => $deptMe->id,
-        'program_id' => $progMe->id,
-        'academic_year_id' => $year->id,
-        'regulation_id' => $reg->id,
-        'name' => 'ME 2024-2027',
-        'entry_type' => 'regular',
-        'scope_label' => 'b_me_2024',
-        'home_path' => 'inst.dept_me.b_me_2024',
-        'managing_path' => 'inst.dept_me.b_me_2024',
-        'current_semester' => 4,
-        'status' => 'active',
-    ]);
+    /** @var CreateBatchAction $createBatch */
+    $createBatch = app(CreateBatchAction::class);
+    $batchAu = $createBatch->execute($progAu->id, $deptAu->id, $acadYear->id, $reg2021->id, 'AU 2026-2029', 'regular', 4);
+    $batchMe = $createBatch->execute($progMe->id, $deptMe->id, $acadYear->id, $reg2021->id, 'ME 2026-2029', 'regular', 4);
 
     $createActor = function (string $name, string $roleKey, string $scopeType, $scopeModel): User {
         $u = User::query()->create([
             'type' => 'staff',
             'name' => $name,
-            'email' => strtolower(str_replace(' ', '.', $name)).'@test.local',
+            'email' => strtolower(str_replace(' ', '.', $name)).'@students-pr1.test',
             'password' => Hash::make('Password123!'),
             'status' => 'active',
             'must_change_password' => false,
@@ -202,7 +129,7 @@ it('validates real-data edge cases on import preview, commits idempotently with 
     $file = UploadedFile::fake()->createWithContent('students.csv', $csv);
 
     $previewRes = $this->withHeaders(['X-Tenant' => $ctx['tenant']->slug])
-        ->post('/api/v1/student-imports/preview', [
+        ->post('http://students-pr1.test/api/v1/student-imports/preview', [
             'batch_id' => $batchAu->id,
             'file' => $file,
         ]);
@@ -220,7 +147,7 @@ it('validates real-data edge cases on import preview, commits idempotently with 
     $commit1 = $this->withHeaders([
         'X-Tenant' => $ctx['tenant']->slug,
         'Idempotency-Key' => 'idem-student-commit-1',
-    ])->postJson("/api/v1/student-imports/{$importBatchId}/commit");
+    ])->postJson("http://students-pr1.test/api/v1/student-imports/{$importBatchId}/commit");
 
     $commit1->assertStatus(202);
     Queue::assertPushed(CommitStudentImportJob::class, 1);
@@ -228,7 +155,7 @@ it('validates real-data edge cases on import preview, commits idempotently with 
     $commit2 = $this->withHeaders([
         'X-Tenant' => $ctx['tenant']->slug,
         'Idempotency-Key' => 'idem-student-commit-1',
-    ])->postJson("/api/v1/student-imports/{$importBatchId}/commit");
+    ])->postJson("http://students-pr1.test/api/v1/student-imports/{$importBatchId}/commit");
 
     $commit2->assertStatus(202);
     Queue::assertPushed(CommitStudentImportJob::class, 1);
@@ -241,18 +168,18 @@ it('validates real-data edge cases on import preview, commits idempotently with 
     expect($importBatch->created_count)->toBe(2);
 
     $arjun = Student::query()->where('admission_number', '3966/23')->firstOrFail();
-    expect($arjun->registration_number)->toBe('24AU3966');
+    expect($arjun->registration_number)->toBe('26AU3966');
     expect($arjun->phone)->toBe('7560856757');
     expect(UserIdentifier::query()->where('user_id', $arjun->user_id)->where('kind', 'mobile')->exists())->toBeFalse();
 
     $meera = Student::query()->where('admission_number', '4288/25')->firstOrFail();
-    expect($meera->registration_number)->toBe('24AU4288L');
-    expect($meera->admission_year)->toBe(2025);
+    expect($meera->registration_number)->toBe('26AU4288L');
+    expect($meera->admission_year)->toBe(2027);
     expect($meera->phone)->toBeNull();
     expect($meera->activeEnrollment?->batch_id)->toBe($batchAu->id);
 
     $issueRes = $this->withHeaders(['X-Tenant' => $ctx['tenant']->slug])
-        ->postJson("/api/v1/student-imports/{$importBatchId}/issue-credentials");
+        ->postJson("http://students-pr1.test/api/v1/student-imports/{$importBatchId}/issue-credentials");
 
     $issueRes->assertOk();
     expect($issueRes->json('data.issued_count'))->toBe(2);
@@ -266,7 +193,7 @@ it('validates real-data edge cases on import preview, commits idempotently with 
 
     User::query()->whereKey($arjun->user_id)->update(['last_login_at' => now()]);
     $reissueRes = $this->withHeaders(['X-Tenant' => $ctx['tenant']->slug])
-        ->postJson("/api/v1/student-imports/{$importBatchId}/issue-credentials");
+        ->postJson("http://students-pr1.test/api/v1/student-imports/{$importBatchId}/issue-credentials");
     $reissueRes->assertOk();
     expect($reissueRes->json('data.issued_count'))->toBe(1);
     expect($reissueRes->json('data.skipped_already_logged_in'))->toBe(1);
@@ -277,7 +204,7 @@ it('enforces permission scoping for HOD and Tutor and keeps student identifiers 
 
     actAsStudentActor($ctx['hodAu']);
     $this->withHeaders(['X-Tenant' => $ctx['tenant']->slug])
-        ->postJson('/api/v1/students', [
+        ->postJson('http://students-pr1.test/api/v1/students', [
             'batch_id' => $ctx['batchMe']->id,
             'name' => 'Wrong Dept Student',
             'admission_number' => '5001/24',
@@ -286,7 +213,7 @@ it('enforces permission scoping for HOD and Tutor and keeps student identifiers 
 
     actAsStudentActor($ctx['tutorAu']);
     $createRes = $this->withHeaders(['X-Tenant' => $ctx['tenant']->slug])
-        ->postJson('/api/v1/students', [
+        ->postJson('http://students-pr1.test/api/v1/students', [
             'batch_id' => $ctx['batchAu']->id,
             'name' => 'Direct Student',
             'admission_number' => '5002/24',
@@ -296,7 +223,7 @@ it('enforces permission scoping for HOD and Tutor and keeps student identifiers 
     $studentId = $createRes->json('data.id');
 
     $this->withHeaders(['X-Tenant' => $ctx['tenant']->slug])
-        ->patchJson("/api/v1/students/{$studentId}", [
+        ->patchJson("http://students-pr1.test/api/v1/students/{$studentId}", [
             'sbte_number' => 'SBTE5002-REV',
         ])
         ->assertOk();
@@ -318,7 +245,7 @@ it('enforces permission scoping for HOD and Tutor and keeps student identifiers 
                 'home_department_id' => $student->home_department_id,
                 'admission_number' => 'DUP',
                 'registration_number' => 'DUP',
-                'admission_year' => 2024,
+                'admission_year' => 2026,
                 'admission_type' => 'regular',
             ]);
         });
