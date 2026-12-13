@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Core\Audit\Savepoint;
 use App\Core\Tenancy\Services\TenantProvisioner;
 use App\Core\Tenancy\TenantContext;
+use App\Modules\Identity\Contracts\CreatesStudentUserContract;
 use App\Modules\Identity\Models\PersonalAccessToken;
 use App\Modules\Identity\Models\Role;
 use App\Modules\Identity\Models\RoleAssignment;
@@ -20,6 +21,7 @@ use App\Modules\Organisation\Models\Regulation;
 use App\Modules\Students\Jobs\CommitStudentImportJob;
 use App\Modules\Students\Models\Student;
 use App\Modules\Students\Models\StudentImportBatch;
+use App\Modules\Students\Models\StudentImportRow;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -184,21 +186,167 @@ it('validates real-data edge cases on import preview, commits idempotently with 
 
     $issueRes->assertOk();
     expect($issueRes->json('data.issued_count'))->toBe(2);
+    expect($issueRes->json('data.is_partial'))->toBeFalse();
     $creds = $issueRes->json('data.credentials');
     expect($creds)->toHaveCount(2);
     $arjunCred = collect($creds)->firstWhere('admission_number', '3966/23');
     expect($arjunCred['temporary_password'])->not->toBeEmpty();
 
     app(TenantContext::class)->setTenant($ctx['tenant']);
+    $issuedBatch = StudentImportBatch::query()->findOrFail($importBatchId);
+    expect($issuedBatch->credentials_issued_at)->not->toBeNull();
+    expect($issuedBatch->credentials_issued_by_user_id)->toBe($principal->id);
+    expect($issuedBatch->credentials_issuing_at)->toBeNull();
+
+    $arjunHashBefore = User::query()->findOrFail($arjun->user_id)->password;
+    $meeraHashBefore = User::query()->findOrFail($meera->user_id)->password;
+
+    // Second sequential call without reissue returns 409 and rotates no passwords
+    $secondCall = $this->withHeaders(['X-Tenant' => $ctx['tenant']->slug])
+        ->postJson("http://students-pr1.test/api/v1/student-imports/{$importBatchId}/issue-credentials");
+    $secondCall->assertStatus(409);
+    expect(json_encode($secondCall->json()))->not->toContain($arjunCred['temporary_password']);
+
+    app(TenantContext::class)->setTenant($ctx['tenant']);
+    expect(User::query()->findOrFail($arjun->user_id)->password)->toBe($arjunHashBefore);
+    expect(User::query()->findOrFail($meera->user_id)->password)->toBe($meeraHashBefore);
+
     $auditDump = json_encode(DB::connection('tenant')->table('activity_log')->get());
     expect($auditDump)->not->toContain($arjunCred['temporary_password']);
 
+    // Mark Arjun as logged in -> explicit reissue skips Arjun and rotates only Meera
     User::query()->whereKey($arjun->user_id)->update(['last_login_at' => now()]);
     $reissueRes = $this->withHeaders(['X-Tenant' => $ctx['tenant']->slug])
-        ->postJson("http://students-pr1.test/api/v1/student-imports/{$importBatchId}/issue-credentials");
+        ->postJson("http://students-pr1.test/api/v1/student-imports/{$importBatchId}/issue-credentials", [
+            'reissue' => true,
+        ]);
     $reissueRes->assertOk();
     expect($reissueRes->json('data.issued_count'))->toBe(1);
     expect($reissueRes->json('data.skipped_already_logged_in'))->toBe(1);
+
+    app(TenantContext::class)->setTenant($ctx['tenant']);
+    expect(User::query()->findOrFail($arjun->user_id)->password)->toBe($arjunHashBefore);
+    expect(User::query()->findOrFail($meera->user_id)->password)->not->toBe($meeraHashBefore);
+});
+
+it('handles concurrent/stale claims, partial-failure retry without re-rotating succeeded rows, and single-student reset 409', function (): void {
+    $ctx = seedStudentsTestContext();
+    $batchAu = $ctx['batchAu'];
+    $principal = $ctx['principal'];
+
+    actAsStudentActor($principal);
+
+    $csv = implode("\n", [
+        'admission_number,name,admission_type',
+        '6001/24,First Student,Regular',
+        '6002/24,Second Student,Regular',
+    ]);
+
+    $previewRes = $this->withHeaders(['X-Tenant' => $ctx['tenant']->slug])
+        ->post('http://students-pr1.test/api/v1/student-imports/preview', [
+            'batch_id' => $batchAu->id,
+            'file' => UploadedFile::fake()->createWithContent('two.csv', $csv),
+        ])
+        ->assertCreated();
+
+    $importBatchId = $previewRes->json('data.batch.id');
+
+    $this->withHeaders(['X-Tenant' => $ctx['tenant']->slug])
+        ->postJson("http://students-pr1.test/api/v1/student-imports/{$importBatchId}/commit")
+        ->assertStatus(202);
+
+    app(TenantContext::class)->setTenant($ctx['tenant']);
+    $first = Student::query()->where('admission_number', '6001/24')->firstOrFail();
+    $second = Student::query()->where('admission_number', '6002/24')->firstOrFail();
+
+    // Active claim blocks concurrent call with 409
+    StudentImportBatch::query()->whereKey($importBatchId)->update([
+        'credentials_issuing_at' => now(),
+    ]);
+    $this->withHeaders(['X-Tenant' => $ctx['tenant']->slug])
+        ->postJson("http://students-pr1.test/api/v1/student-imports/{$importBatchId}/issue-credentials")
+        ->assertStatus(409);
+
+    // Stale claim (> 5 min) is taken over under FOR UPDATE; simulate partial failure on second student
+    app(TenantContext::class)->setTenant($ctx['tenant']);
+    StudentImportBatch::query()->whereKey($importBatchId)->update([
+        'credentials_issuing_at' => now()->subMinutes(6),
+    ]);
+
+    $realCreator = app(CreatesStudentUserContract::class);
+    $secondUserId = $second->user_id;
+    app()->instance(CreatesStudentUserContract::class, new class($realCreator, $secondUserId) implements CreatesStudentUserContract
+    {
+        public function __construct(
+            private readonly CreatesStudentUserContract $inner,
+            private readonly string $failUserId,
+        ) {}
+
+        public function create(string $name, ?string $email, string $admissionNumber, string $registrationNumber, ?string $sbteNumber = null): User
+        {
+            return $this->inner->create($name, $email, $admissionNumber, $registrationNumber, $sbteNumber);
+        }
+
+        public function syncIdentifiers(string $userId, ?string $email, string $admissionNumber, string $registrationNumber, ?string $sbteNumber = null): void
+        {
+            $this->inner->syncIdentifiers($userId, $email, $admissionNumber, $registrationNumber, $sbteNumber);
+        }
+
+        public function findExistingIdentifierValues(array $normalisedValues): array
+        {
+            return $this->inner->findExistingIdentifierValues($normalisedValues);
+        }
+
+        public function isEligibleForCredentialIssue(string $userId): bool
+        {
+            return $this->inner->isEligibleForCredentialIssue($userId);
+        }
+
+        public function issueTemporaryPassword(string $userId): array
+        {
+            if ($userId === $this->failUserId) {
+                throw new RuntimeException('Simulated failure on second student.');
+            }
+
+            return $this->inner->issueTemporaryPassword($userId);
+        }
+    });
+
+    $partialRes = $this->withHeaders(['X-Tenant' => $ctx['tenant']->slug])
+        ->postJson("http://students-pr1.test/api/v1/student-imports/{$importBatchId}/issue-credentials");
+    $partialRes->assertOk();
+    expect($partialRes->json('data.is_partial'))->toBeTrue();
+    expect($partialRes->json('data.issued_count'))->toBe(1);
+    expect($partialRes->json('data.failed_count'))->toBe(1);
+    expect($partialRes->json('data.failed_students.0.student_id'))->toBe($second->id);
+
+    app(TenantContext::class)->setTenant($ctx['tenant']);
+    $batchAfterPartial = StudentImportBatch::query()->findOrFail($importBatchId);
+    expect($batchAfterPartial->credentials_issued_at)->toBeNull();
+    expect($batchAfterPartial->credentials_issuing_at)->toBeNull();
+    expect(StudentImportRow::query()->where('created_student_id', $first->id)->value('credentials_issued_at'))->not->toBeNull();
+    expect(StudentImportRow::query()->where('created_student_id', $second->id)->value('credentials_issued_at'))->toBeNull();
+
+    $firstHashAfterPartial = User::query()->findOrFail($first->user_id)->password;
+
+    // Restore real service and retry WITHOUT reissue=true -> rotates ONLY second student
+    app()->instance(CreatesStudentUserContract::class, $realCreator);
+    $retryRes = $this->withHeaders(['X-Tenant' => $ctx['tenant']->slug])
+        ->postJson("http://students-pr1.test/api/v1/student-imports/{$importBatchId}/issue-credentials");
+    $retryRes->assertOk();
+    expect($retryRes->json('data.is_partial'))->toBeFalse();
+    expect($retryRes->json('data.issued_count'))->toBe(1);
+    expect($retryRes->json('data.credentials.0.student_id'))->toBe($second->id);
+
+    app(TenantContext::class)->setTenant($ctx['tenant']);
+    expect(User::query()->findOrFail($first->user_id)->password)->toBe($firstHashAfterPartial);
+    expect(StudentImportBatch::query()->findOrFail($importBatchId)->credentials_issued_at)->not->toBeNull();
+
+    // Single-student reset-credentials refuses a student who has logged in with 409
+    User::query()->whereKey($first->user_id)->update(['last_login_at' => now()]);
+    $this->withHeaders(['X-Tenant' => $ctx['tenant']->slug])
+        ->postJson("http://students-pr1.test/api/v1/students/{$first->id}/reset-credentials")
+        ->assertStatus(409);
 });
 
 it('enforces permission scoping for HOD and Tutor and keeps student identifiers consistent on update', function (): void {

@@ -330,4 +330,124 @@ describe("BatchStudentsSection & StudentImportWizardDialog", () => {
     expect(onClear).toHaveBeenCalledTimes(2);
     printSpy.mockRestore();
   });
+
+  it("handles 409 credentials_already_issued with a reissue confirmation dialog and retries with reissue=true", async () => {
+    const user = userEvent.setup();
+
+    mocks.client.students.imports.preview.mockResolvedValueOnce({
+      data: {
+        batch: {
+          id: "01IMP409",
+          batch_id: "01BATCH1",
+          filename: "students.csv",
+          status: "completed",
+          total_rows: 1,
+          valid_rows: 1,
+          warning_rows: 0,
+          invalid_rows: 0,
+          duplicate_rows: 0,
+          created_count: 1,
+          skipped_duplicate_count: 0,
+          failed_count: 0,
+        },
+        rows_preview: [
+          {
+            row_number: 2,
+            status: "valid",
+            payload: { admission_number: "3966/24", name: "Valid Student" },
+            warnings: [],
+            errors: [],
+          },
+        ],
+      },
+    });
+
+    mocks.client.students.imports.commit.mockResolvedValueOnce({
+      data: {
+        id: "01IMP409",
+        batch_id: "01BATCH1",
+        filename: "students.csv",
+        status: "completed",
+        total_rows: 1,
+        valid_rows: 1,
+        warning_rows: 0,
+        invalid_rows: 0,
+        duplicate_rows: 0,
+        created_count: 1,
+        skipped_duplicate_count: 0,
+        failed_count: 0,
+      },
+    });
+
+    mocks.client.students.imports.issueCredentials
+      .mockRejectedValueOnce(
+        new ApiError({
+          type: "https://errors.campuslynk.net/credentials-already-issued",
+          title: "Credential Issuance Conflict",
+          status: 409,
+          detail: "Temporary credentials have already been issued for this batch.",
+        })
+      )
+      .mockResolvedValueOnce({
+        data: {
+          import_batch_id: "01IMP409",
+          issued_count: 1,
+          skipped_already_logged_in: 0,
+          failed_count: 0,
+          is_partial: false,
+          credentials: [
+            {
+              student_id: "01STU1",
+              name: "Valid Student",
+              admission_number: "3966/24",
+              registration_number: "24AU3966",
+              temporary_password: "ReissuedPassword!99",
+              expires_at: "2026-12-15T12:00:00Z",
+            },
+          ],
+          failed_students: [],
+        },
+      });
+
+    renderWithQueryClient(
+      <StudentImportWizardDialog
+        open={true}
+        onOpenChange={vi.fn()}
+        batchId="01BATCH1"
+        batchLabel="AU 2024"
+        canIssueCredentials={true}
+        onImported={vi.fn()}
+      />
+    );
+
+    const fileInput = screen.getByLabelText(/select spreadsheet/i) as HTMLInputElement;
+    await user.upload(
+      fileInput,
+      new File(["admission_number,name\n3966/24,Valid Student"], "students.csv", { type: "text/csv" })
+    );
+    await user.click(screen.getByRole("button", { name: /upload & preview/i }));
+    await user.click(screen.getByRole("button", { name: /commit 1 student/i }));
+
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: /issue credentials/i })).toBeTruthy();
+    });
+
+    await user.click(screen.getByRole("button", { name: /issue credentials/i }));
+    await user.click(screen.getByRole("button", { name: /confirm & issue/i }));
+
+    await waitFor(() => {
+      expect(screen.getByText(/credentials already issued — reissue\?/i)).toBeTruthy();
+    });
+
+    await user.click(screen.getByRole("button", { name: /confirm reissue/i }));
+
+    await waitFor(() => {
+      expect(screen.getByText("ReissuedPassword!99")).toBeTruthy();
+    });
+
+    expect(mocks.client.students.imports.issueCredentials).toHaveBeenNthCalledWith(1, "01IMP409", undefined);
+    expect(mocks.client.students.imports.issueCredentials).toHaveBeenNthCalledWith(2, "01IMP409", {
+      reissue: true,
+    });
+  });
 });

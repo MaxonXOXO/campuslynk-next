@@ -12,6 +12,7 @@ use App\Modules\Students\Actions\PreviewStudentImportAction;
 use App\Modules\Students\Actions\ShowStudentImportAction;
 use App\Modules\Students\Exceptions\StudentConflictException;
 use App\Modules\Students\Http\Requests\CommitStudentImportRequest;
+use App\Modules\Students\Http\Requests\IssueBatchCredentialsRequest;
 use App\Modules\Students\Http\Requests\PreviewStudentImportRequest;
 use App\Modules\Students\Http\Resources\StudentImportBatchResource;
 use Illuminate\Contracts\Auth\Authenticatable;
@@ -122,15 +123,17 @@ class StudentImportController
     }
 
     public function issueCredentials(
-        Request $request,
+        IssueBatchCredentialsRequest $request,
         string $id,
         IssueBatchCredentialsAction $action,
     ): JsonResponse {
         /** @var Authenticatable $actor */
         $actor = $request->user();
+        $actorId = (string) $actor->getAuthIdentifier();
+        $reissue = (bool) $request->boolean('reissue', false);
 
         try {
-            $result = $action->execute($actor, $id);
+            $result = $action->execute($actor, $actorId, $id, $reissue);
         } catch (StudentConflictException $e) {
             return ProblemDetails::response(
                 title: 'Credential Issuance Conflict',

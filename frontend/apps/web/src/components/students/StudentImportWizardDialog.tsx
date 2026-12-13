@@ -1,5 +1,6 @@
 "use client";
 
+import { ApiError } from "@academic-suite/api-client";
 import * as React from "react";
 import {
   Alert,
@@ -96,6 +97,7 @@ export function StudentImportWizardDialog({
   const [polling, setPolling] = React.useState(false);
 
   const [confirmIssueOpen, setConfirmIssueOpen] = React.useState(false);
+  const [reissueConfirmOpen, setReissueConfirmOpen] = React.useState(false);
   const [issuingCredentials, setIssuingCredentials] = React.useState(false);
   const issuingLockRef = React.useRef(false);
   const [issueError, setIssueError] = React.useState<string | null>(null);
@@ -138,6 +140,7 @@ export function StudentImportWizardDialog({
     setCommitting(false);
     setCommitError(null);
     setConfirmIssueOpen(false);
+    setReissueConfirmOpen(false);
     setIssuingCredentials(false);
     issuingLockRef.current = false;
     setIssueError(null);
@@ -250,22 +253,35 @@ export function StudentImportWizardDialog({
     }
   };
 
-  const handleIssueCredentials = async () => {
+  const handleIssueCredentials = async (reissue = false) => {
     if (!importBatch || issuingLockRef.current) return;
     issuingLockRef.current = true;
     setIssuingCredentials(true);
     setIssueError(null);
 
     try {
-      const res = await apiClient.students.imports.issueCredentials(importBatch.id);
+      const res = await apiClient.students.imports.issueCredentials(
+        importBatch.id,
+        reissue ? { reissue: true } : undefined
+      );
       const data = res.data;
       setIssuedCredentials(data.credentials ?? []);
       setSkippedAlreadyLoggedIn(data.skipped_already_logged_in ?? 0);
       setConfirmIssueOpen(false);
+      setReissueConfirmOpen(false);
       setStep(4);
     } catch (err) {
-      setIssueError(getStudentErrorMessage(err, "Failed to issue temporary credentials."));
       setConfirmIssueOpen(false);
+      if (err instanceof ApiError && err.status === 409 && !reissue) {
+        setIssueError(
+          err.detail ||
+            "Temporary credentials have already been issued for this batch."
+        );
+        setReissueConfirmOpen(true);
+      } else {
+        setReissueConfirmOpen(false);
+        setIssueError(getStudentErrorMessage(err, "Failed to issue temporary credentials."));
+      }
     } finally {
       issuingLockRef.current = false;
       setIssuingCredentials(false);
@@ -675,12 +691,50 @@ export function StudentImportWizardDialog({
             <Button
               type="button"
               disabled={issuingCredentials}
-              onClick={handleIssueCredentials}
+              onClick={() => void handleIssueCredentials(false)}
             >
               {issuingCredentials && (
                 <RiLoader4Line className="size-4 animate-spin" aria-hidden="true" />
               )}
               Confirm &amp; Issue
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog
+        open={reissueConfirmOpen}
+        onOpenChange={(next) => {
+          if (!issuingCredentials) setReissueConfirmOpen(next);
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Credentials Already Issued — Reissue?</DialogTitle>
+            <DialogDescription>
+              Temporary credentials were already issued for this batch. Reissuing rotates
+              passwords only for students who have never logged in, and invalidates the
+              previously printed sheet for those students.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={issuingCredentials}
+              onClick={() => setReissueConfirmOpen(false)}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              disabled={issuingCredentials}
+              onClick={() => void handleIssueCredentials(true)}
+            >
+              {issuingCredentials && (
+                <RiLoader4Line className="size-4 animate-spin" aria-hidden="true" />
+              )}
+              Confirm Reissue
             </Button>
           </DialogFooter>
         </DialogContent>

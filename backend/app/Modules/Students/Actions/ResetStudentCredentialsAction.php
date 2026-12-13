@@ -36,6 +36,14 @@ final class ResetStudentCredentialsAction
 
         $this->authorizer->authorizeBatch($actor, $enrollment->batch_id, 'students.credentials.issue');
 
+        if (! $this->studentUserCreator->isEligibleForCredentialIssue($student->user_id)) {
+            throw new StudentConflictException(
+                'Student has already logged in; temporary credential reset is only permitted before first login.',
+                'student-already-logged-in',
+                409,
+            );
+        }
+
         return DB::connection('tenant')->transaction(function () use ($student): array {
             $issued = $this->studentUserCreator->issueTemporaryPassword($student->user_id);
 

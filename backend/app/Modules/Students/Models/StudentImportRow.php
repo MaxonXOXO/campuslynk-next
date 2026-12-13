@@ -8,6 +8,7 @@ use App\Core\Tenancy\Concerns\UsesTenantConnection;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
 
 /**
  * @property string $id
@@ -19,6 +20,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property list<string>|null $errors
  * @property string|null $created_user_id
  * @property string|null $created_student_id
+ * @property Carbon|null $credentials_issued_at
  * @property-read StudentImportBatch $batch
  */
 class StudentImportRow extends Model
@@ -40,6 +42,7 @@ class StudentImportRow extends Model
         'errors',
         'created_user_id',
         'created_student_id',
+        'credentials_issued_at',
     ];
 
     /**
@@ -52,6 +55,7 @@ class StudentImportRow extends Model
             'payload' => 'array',
             'warnings' => 'array',
             'errors' => 'array',
+            'credentials_issued_at' => 'datetime',
         ];
     }
 

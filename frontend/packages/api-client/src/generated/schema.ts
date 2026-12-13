@@ -2410,6 +2410,8 @@ export interface components {
                 import_batch_id: string;
                 issued_count: number;
                 skipped_already_logged_in: number;
+                failed_count: number;
+                is_partial: boolean;
                 credentials: {
                     student_id: string;
                     name: string;
@@ -2417,6 +2419,12 @@ export interface components {
                     registration_number: string;
                     temporary_password: string;
                     expires_at: string;
+                }[];
+                failed_students: {
+                    student_id: string;
+                    admission_number: string;
+                    registration_number: string;
+                    reason: string;
                 }[];
             };
             meta: {
@@ -2758,7 +2766,13 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": {
+                    reissue?: boolean;
+                };
+            };
+        };
         responses: {
             /** @description Session revoked */
             200: {
@@ -2839,7 +2853,13 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": {
+                    reissue?: boolean;
+                };
+            };
+        };
         responses: {
             /** @description Avatar image stream */
             200: {
@@ -3110,7 +3130,13 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": {
+                    reissue?: boolean;
+                };
+            };
+        };
         responses: {
             /** @description User details */
             200: {
@@ -3242,7 +3268,13 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": {
+                    reissue?: boolean;
+                };
+            };
+        };
         responses: {
             /** @description Stream deleted */
             200: {
@@ -3357,7 +3389,13 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": {
+                    reissue?: boolean;
+                };
+            };
+        };
         responses: {
             /** @description Department details */
             200: {
@@ -3411,7 +3449,13 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": {
+                    reissue?: boolean;
+                };
+            };
+        };
         responses: {
             /** @description Department deleted */
             200: {
@@ -3487,7 +3531,13 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": {
+                    reissue?: boolean;
+                };
+            };
+        };
         responses: {
             /** @description Batch details */
             200: {
@@ -3543,7 +3593,13 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": {
+                    reissue?: boolean;
+                };
+            };
+        };
         responses: {
             /** @description Batch promotion preview */
             200: {
@@ -3596,7 +3652,13 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": {
+                    reissue?: boolean;
+                };
+            };
+        };
         responses: {
             /** @description User unlocked successfully */
             200: {
@@ -3620,7 +3682,13 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": {
+                    reissue?: boolean;
+                };
+            };
+        };
         responses: {
             /** @description Temporary password issued once (Cache-Control no-store) */
             200: {
@@ -3675,7 +3743,13 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": {
+                    reissue?: boolean;
+                };
+            };
+        };
         responses: {
             /** @description User reactivated successfully */
             200: {
@@ -3700,7 +3774,13 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": {
+                    reissue?: boolean;
+                };
+            };
+        };
         responses: {
             /** @description User approved successfully */
             200: {
@@ -3892,7 +3972,13 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": {
+                    reissue?: boolean;
+                };
+            };
+        };
         responses: {
             /** @description Staff import batch status */
             200: {
@@ -3916,7 +4002,13 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": {
+                    reissue?: boolean;
+                };
+            };
+        };
         responses: {
             /** @description Failed rows CSV */
             200: {
@@ -3940,7 +4032,13 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": {
+                    reissue?: boolean;
+                };
+            };
+        };
         responses: {
             /** @description Per-row batch approval summary */
             200: {
@@ -4156,7 +4254,13 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": {
+                    reissue?: boolean;
+                };
+            };
+        };
         responses: {
             /** @description Program details */
             200: {
@@ -4209,7 +4313,13 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": {
+                    reissue?: boolean;
+                };
+            };
+        };
         responses: {
             /** @description Program deleted */
             200: {
@@ -4289,7 +4399,13 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": {
+                    reissue?: boolean;
+                };
+            };
+        };
         responses: {
             /** @description Academic year details */
             200: {
@@ -4546,7 +4662,13 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": {
+                    reissue?: boolean;
+                };
+            };
+        };
         responses: {
             /** @description Governance rule deleted */
             200: {
@@ -4623,7 +4745,13 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": {
+                    reissue?: boolean;
+                };
+            };
+        };
         responses: {
             /** @description Sub-batch details */
             200: {
@@ -4676,7 +4804,13 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": {
+                    reissue?: boolean;
+                };
+            };
+        };
         responses: {
             /** @description Sub-batch deleted */
             200: {
@@ -5105,7 +5239,13 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": {
+                    reissue?: boolean;
+                };
+            };
+        };
         responses: {
             /** @description Import batch details */
             200: {
@@ -5129,7 +5269,13 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": {
+                    reissue?: boolean;
+                };
+            };
+        };
         responses: {
             /** @description One-time printable credentials sheet payload */
             200: {
