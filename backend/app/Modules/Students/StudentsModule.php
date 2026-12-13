@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Students;
 
 use App\Core\Modules\Contracts\ModuleManifestContract;
+use App\Modules\Students\Console\Commands\EtlStudentsCommand;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
@@ -103,5 +104,11 @@ class StudentsModule extends ServiceProvider implements ModuleManifestContract
     public function boot(): void
     {
         $this->registerRoutes();
+
+        if ($this->app->runningInConsole()) {
+            $this->commands([
+                EtlStudentsCommand::class,
+            ]);
+        }
     }
 }

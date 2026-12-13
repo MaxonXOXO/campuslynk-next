@@ -1,0 +1,20 @@
+services:
+  legacy_mariadb:
+    image: mariadb:11
+    environment:
+      MARIADB_ROOT_PASSWORD: ${ETL_MARIADB_ROOT_PASSWORD:-etl_root_secret}
+      MARIADB_DATABASE: ${ETL_MARIADB_DATABASE:-carmel_linx_db}
+      MARIADB_USER: etl_reader
+      MARIADB_PASSWORD: ${ETL_MARIADB_PASSWORD:-etl_reader_secret}
+    ports:
+      - "127.0.0.1:${ETL_MARIADB_PORT:-3307}:3306"
+    tmpfs:
+      - /var/lib/mysql:rw,noexec,nosuid
+    volumes:
+      - ${ETL_DUMP_PATH:?ETL_DUMP_PATH is required}:/docker-entrypoint-initdb.d/01-dump.sql:ro
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 10s

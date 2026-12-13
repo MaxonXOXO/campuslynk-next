@@ -1,0 +1,20 @@
+{
+  "AU_2024_2027": { "department_code": "AU", "start_year": 2024, "expected_semester": 6 },
+  "AU_2025_2028": { "department_code": "AU", "start_year": 2025, "expected_semester": 4 },
+  "AU_2026_2029": { "department_code": "AU", "start_year": 2026, "expected_semester": 2 },
+  "CE_2024_2027": { "department_code": "CE", "start_year": 2024, "expected_semester": 6 },
+  "CE_2025_2028": { "department_code": "CE", "start_year": 2025, "expected_semester": 4 },
+  "CE_2026_2029": { "department_code": "CE", "start_year": 2026, "expected_semester": 2 },
+  "CT_2024_2027": { "department_code": "CT", "start_year": 2024, "expected_semester": 6 },
+  "CT_2025_2028": { "department_code": "CT", "start_year": 2025, "expected_semester": 4 },
+  "CT_2026_2029": { "department_code": "CT", "start_year": 2026, "expected_semester": 2 },
+  "EEE_2024_2027": { "department_code": "EEE", "start_year": 2024, "expected_semester": 6 },
+  "EEE_2025_2028": { "department_code": "EEE", "start_year": 2025, "expected_semester": 4 },
+  "EEE_2026_2029": { "department_code": "EEE", "start_year": 2026, "expected_semester": 2 },
+  "EL_2024_2027": { "department_code": "EL", "start_year": 2024, "expected_semester": 6 },
+  "EL_2025_2028": { "department_code": "EL", "start_year": 2025, "expected_semester": 4 },
+  "EL_2026_2029": { "department_code": "EL", "start_year": 2026, "expected_semester": 2 },
+  "ME_2024_2027": { "department_code": "ME", "start_year": 2024, "expected_semester": 6 },
+  "ME_2025_2028": { "department_code": "ME", "start_year": 2025, "expected_semester": 4 },
+  "ME_2026_2029": { "department_code": "ME", "start_year": 2026, "expected_semester": 2 }
+}
