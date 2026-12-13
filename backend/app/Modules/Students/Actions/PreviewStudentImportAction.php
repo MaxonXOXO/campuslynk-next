@@ -357,14 +357,14 @@ final class PreviewStudentImportAction
                     $cells = $row->toArray();
                     if ($headers === null) {
                         $headers = array_map(
-                            static fn ($h): string => strtolower(str_replace([' ', '-'], '_', trim((string) $h))),
+                            static fn (mixed $h): string => strtolower(str_replace([' ', '-'], '_', trim(is_scalar($h) ? (string) $h : ''))),
                             $cells
                         );
 
                         continue;
                     }
 
-                    $nonEmpty = array_filter($cells, static fn ($v): bool => trim((string) $v) !== '');
+                    $nonEmpty = array_filter($cells, static fn (mixed $v): bool => $v instanceof \DateTimeInterface || (is_scalar($v) && trim((string) $v) !== ''));
                     if ($nonEmpty === []) {
                         continue;
                     }

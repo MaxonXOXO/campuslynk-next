@@ -36,6 +36,7 @@ final class ShowStudentImportAction
                 'warnings' => $r->warnings ?? [],
                 'errors' => $r->errors ?? [],
             ])
+            ->values()
             ->all();
 
         return [

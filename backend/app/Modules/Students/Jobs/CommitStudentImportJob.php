@@ -88,7 +88,7 @@ final class CommitStudentImportJob extends TenantJob
                             $email = isset($payload['email']) && $payload['email'] !== ''
                                 ? (string) $payload['email']
                                 : null;
-                            $rollNumber = isset($payload['roll_number']) && $payload['roll_number'] !== null
+                            $rollNumber = isset($payload['roll_number'])
                                 ? (int) $payload['roll_number']
                                 : null;
 

@@ -118,33 +118,33 @@ function seedStudentsTestContext(): array
     ]);
 
     $batchAu = Batch::query()->create([
-        'department_id' => $deptAu->id,
+        'home_department_id' => $deptAu->id,
+        'managing_department_id' => $deptAu->id,
         'program_id' => $progAu->id,
         'academic_year_id' => $year->id,
         'regulation_id' => $reg->id,
         'name' => 'AU 2024-2027',
-        'code' => 'AU_2024_2027',
+        'entry_type' => 'regular',
         'scope_label' => 'b_au_2024',
         'home_path' => 'inst.dept_au.b_au_2024',
         'managing_path' => 'inst.dept_au.b_au_2024',
-        'start_year' => 2024,
         'current_semester' => 4,
-        'is_active' => true,
+        'status' => 'active',
     ]);
 
     $batchMe = Batch::query()->create([
-        'department_id' => $deptMe->id,
+        'home_department_id' => $deptMe->id,
+        'managing_department_id' => $deptMe->id,
         'program_id' => $progMe->id,
         'academic_year_id' => $year->id,
         'regulation_id' => $reg->id,
         'name' => 'ME 2024-2027',
-        'code' => 'ME_2024_2027',
+        'entry_type' => 'regular',
         'scope_label' => 'b_me_2024',
         'home_path' => 'inst.dept_me.b_me_2024',
         'managing_path' => 'inst.dept_me.b_me_2024',
-        'start_year' => 2024,
         'current_semester' => 4,
-        'is_active' => true,
+        'status' => 'active',
     ]);
 
     $createActor = function (string $name, string $roleKey, string $scopeType, $scopeModel): User {

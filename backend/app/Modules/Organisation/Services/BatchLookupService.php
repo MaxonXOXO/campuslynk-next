@@ -13,24 +13,26 @@ final class BatchLookupService implements BatchLookupContract
     {
         /** @var Batch|null $batch */
         $batch = Batch::query()
-            ->with('department')
+            ->with(['homeDepartment', 'academicYear'])
             ->find($batchId);
 
-        if ($batch === null || $batch->department === null) {
+        if ($batch === null) {
             return null;
         }
 
+        $startYear = (int) $batch->academicYear->start_date->format('Y');
+
         return [
             'id' => $batch->id,
-            'department_id' => $batch->department_id,
-            'department_code' => strtoupper($batch->department->code),
-            'department_scope_label' => $batch->department->scope_label,
+            'department_id' => $batch->home_department_id,
+            'department_code' => strtoupper($batch->homeDepartment->code),
+            'department_scope_label' => $batch->homeDepartment->scope_label,
             'scope_label' => $batch->scope_label,
-            'start_year' => (int) $batch->start_year,
+            'start_year' => $startYear,
             'current_semester' => (int) $batch->current_semester,
             'home_path' => $batch->home_path,
             'managing_path' => $batch->managing_path,
-            'is_active' => (bool) $batch->is_active,
+            'is_active' => $batch->status === 'active',
         ];
     }
 }

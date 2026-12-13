@@ -125,7 +125,7 @@ final class CreatesStudentUserService implements CreatesStudentUserContract
         $issued = $this->temporaryPasswordIssuer->issue($user);
 
         return [
-            'temporary_password' => $issued->plainPassword,
+            'temporary_password' => $issued->temporaryPassword,
             'expires_at' => $issued->expiresAt->toIso8601String(),
         ];
     }
