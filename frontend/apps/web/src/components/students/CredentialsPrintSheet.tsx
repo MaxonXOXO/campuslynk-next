@@ -1,0 +1,134 @@
+"use client";
+
+import * as React from "react";
+import { Alert, AlertDescription, AlertTitle, Button } from "@academic-suite/ui";
+import { RiAlertLine, RiCheckLine, RiPrinterLine } from "@remixicon/react";
+import type { IssuedCredentialItem } from "./StudentTypes";
+
+export interface CredentialsPrintSheetProps {
+  credentials: IssuedCredentialItem[];
+  skippedAlreadyLoggedIn?: number;
+  batchLabel?: string;
+  onClear: () => void;
+}
+
+export function CredentialsPrintSheet({
+  credentials,
+  skippedAlreadyLoggedIn = 0,
+  batchLabel,
+  onClear,
+}: CredentialsPrintSheetProps) {
+  const [printed, setPrinted] = React.useState(false);
+
+  React.useEffect(() => {
+    if (credentials.length === 0 || printed) {
+      return;
+    }
+
+    const handleBeforeUnload = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = "";
+    };
+
+    window.addEventListener("beforeunload", handleBeforeUnload);
+    return () => {
+      window.removeEventListener("beforeunload", handleBeforeUnload);
+    };
+  }, [credentials.length, printed]);
+
+  React.useEffect(() => {
+    return () => {
+      onClear();
+    };
+  }, [onClear]);
+
+  if (credentials.length === 0) {
+    return null;
+  }
+
+  const handlePrint = () => {
+    window.print();
+    setPrinted(true);
+    onClear();
+  };
+
+  return (
+    <div className="space-y-4">
+      <div className="space-y-3 print:hidden">
+        <Alert variant="destructive">
+          <RiAlertLine className="size-4" aria-hidden="true" />
+          <AlertTitle>One-Time Temporary Credentials</AlertTitle>
+          <AlertDescription>
+            These passwords are held only in memory for this view and cannot be recovered once
+            closed. Printing clears them from memory. If a sheet is lost, reissue or reset
+            credentials (reissue only works for students who have never logged in).
+          </AlertDescription>
+        </Alert>
+
+        {skippedAlreadyLoggedIn > 0 && (
+          <Alert>
+            <AlertDescription>
+              Skipped {skippedAlreadyLoggedIn} student(s) who have already logged in.
+            </AlertDescription>
+          </Alert>
+        )}
+
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-sm text-muted-foreground">
+            {credentials.length} credential slip(s) ready{batchLabel ? ` for ${batchLabel}` : ""}.
+          </p>
+          <div className="flex items-center gap-2">
+            <Button type="button" variant="outline" onClick={onClear}>
+              <RiCheckLine className="size-4" aria-hidden="true" />
+              Done &amp; Clear
+            </Button>
+            <Button type="button" onClick={handlePrint}>
+              <RiPrinterLine className="size-4" aria-hidden="true" />
+              Print Credentials Sheet
+            </Button>
+          </div>
+        </div>
+      </div>
+
+      <div
+        className="grid gap-3 sm:grid-cols-2 print:grid-cols-2 print:gap-4"
+        aria-label="Printable student credentials slips"
+      >
+        {credentials.map((item) => (
+          <div
+            key={item.student_id}
+            className="rounded-lg border border-border bg-card p-4 text-card-foreground print:break-inside-avoid print:border-foreground/40"
+          >
+            <div className="flex items-start justify-between gap-2 border-b border-border pb-2">
+              <div>
+                <div className="text-sm font-semibold text-foreground">
+                  {item.name || item.registration_number}
+                </div>
+                <div className="text-xs text-muted-foreground">
+                  Adm: {item.admission_number}
+                </div>
+              </div>
+              <span className="font-mono text-xs font-medium text-foreground">
+                {item.registration_number}
+              </span>
+            </div>
+            <div className="mt-3 space-y-1.5 text-xs">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-muted-foreground">Temporary Password</span>
+                <code className="rounded bg-muted px-2 py-0.5 font-mono text-sm font-semibold text-foreground">
+                  {item.temporary_password}
+                </code>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-muted-foreground">Expires At</span>
+                <span className="text-foreground">
+                  {new Date(item.expires_at).toLocaleString()}
+                </span>
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
