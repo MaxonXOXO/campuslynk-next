@@ -299,34 +299,41 @@ jobs:
       postgres:
         image: postgres:17-alpine
         env:
-          POSTGRES_USER: postgres
-          POSTGRES_PASSWORD: secret
           POSTGRES_DB: landlord
+          POSTGRES_USER: academic_suite
+          POSTGRES_PASSWORD: secret
         ports:
           - 5432:5432
         options: >-
-          --health-cmd pg_isready
-          --health-interval 10s
+          --health-cmd "pg_isready -U academic_suite -d landlord"
+          --health-interval 5s
           --health-timeout 5s
           --health-retries 5
 
       pgbouncer:
-        image: edoburu/pgbouncer:v1.23.1-p3
+        image: edoburu/pgbouncer:v1.26.0-p0@sha256:b17551c776ef7e5769ef80b956d20f85e2fd25dd8912d31d58f782aad495b711
         env:
           DB_HOST: postgres
           DB_PORT: 5432
-          DB_USER: postgres
+          DB_USER: pgbouncer_auth
           DB_PASSWORD: secret
+          LISTEN_PORT: 6432
           POOL_MODE: transaction
           MAX_CLIENT_CONN: 100
           DEFAULT_POOL_SIZE: 20
+          MAX_PREPARED_STATEMENTS: 100
           AUTH_TYPE: scram-sha-256
+          AUTH_USER: pgbouncer_auth
+          AUTH_QUERY: "SELECT usename, passwd FROM user_search($1)"
+          AUTH_DBNAME: landlord
+          SERVER_LOGIN_RETRY: 0
+          ADMIN_USERS: pgbouncer_auth
         ports:
-          - 6432:5432
+          - 6432:6432
         options: >-
-          --health-cmd "pg_isready -h 127.0.0.1 -p 5432 -U postgres"
-          --health-interval 10s
-          --health-timeout 5s
+          --health-cmd "pg_isready -h 127.0.0.1 -p 6432 -U pgbouncer_auth"
+          --health-interval 5s
+          --health-timeout 3s
           --health-retries 5
 
       mariadb:
@@ -350,6 +357,11 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Initialize PostgreSQL Schema
+        env:
+          PGPASSWORD: secret
+        run: psql -h 127.0.0.1 -U academic_suite -d landlord -f ../deploy/docker/postgres-init.sql
+
       - name: Setup PHP 8.4
         uses: shivammathur/setup-php@v2
         with:
@@ -367,14 +379,6 @@ jobs:
 
       - name: Install Composer Dependencies
         run: composer install --no-interaction --prefer-dist --optimize-autoloader
-
-      - name: Provision PostgreSQL Roles and Databases
-        run: |
-          PGPASSWORD=secret psql -h 127.0.0.1 -p 5432 -U postgres -d landlord -v ON_ERROR_STOP=1 -c "
-            CREATE ROLE provisioner WITH LOGIN SUPERUSER CREATEDB CREATEROLE PASSWORD 'secret';
-            CREATE ROLE landlord_app WITH LOGIN PASSWORD 'secret';
-            CREATE DATABASE landlord_test OWNER provisioner;
-          "
 
       - name: Load Legacy MariaDB Fixture
         run: |
@@ -395,7 +399,7 @@ jobs:
         run: |
           cp .env.example .env
           php artisan key:generate
-          php artisan landlord:migrate --database=landlord
+          php artisan landlord:migrate
 
       - name: Run Legacy Student ETL Pest Suite
         env:
