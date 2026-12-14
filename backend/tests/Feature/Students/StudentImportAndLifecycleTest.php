@@ -499,3 +499,51 @@ it('lists existing import batches for a batch including legacy_etl batches and e
         ->getJson("http://students-pr1.test/api/v1/student-imports?batch_id={$ctx['batchMe']->id}")
         ->assertForbidden();
 });
+
+it('pins the exact response keys of POST /student-imports/{id}/issue-credentials', function (): void {
+    $ctx = seedStudentsTestContext();
+    actAsStudentActor($ctx['principal']);
+
+    $csv = implode("\n", [
+        'admission_number,name,admission_type,admission_year,registration_number,roll_number,sbte_number,email,phone,date_of_birth,date_of_joining,gender,quota,guardian_name,guardian_relationship,guardian_mobile',
+        '8001/26,Pin Shape Student,Regular,, ,1,,,,2008-01-01,2026-07-01,Female,GN,,,',
+    ]);
+    $file = UploadedFile::fake()->createWithContent('pin.csv', $csv);
+
+    $preview = $this->withHeaders(['X-Tenant' => $ctx['tenant']->slug])
+        ->post('http://students-pr1.test/api/v1/student-imports/preview', [
+            'batch_id' => $ctx['batchAu']->id,
+            'file' => $file,
+        ]);
+    $preview->assertCreated();
+    $importId = (string) $preview->json('data.batch.id');
+
+    $this->withHeaders([
+        'X-Tenant' => $ctx['tenant']->slug,
+        'Idempotency-Key' => 'idem-pin-shape',
+    ])->postJson("http://students-pr1.test/api/v1/student-imports/{$importId}/commit")
+        ->assertAccepted();
+
+    $res = $this->withHeaders(['X-Tenant' => $ctx['tenant']->slug])
+        ->postJson("http://students-pr1.test/api/v1/student-imports/{$importId}/issue-credentials");
+
+    $res->assertOk();
+    $data = $res->json('data');
+    expect(array_keys($data))->toBe([
+        'import_batch_id',
+        'issued_count',
+        'skipped_already_logged_in',
+        'failed_count',
+        'is_partial',
+        'credentials',
+        'failed_students',
+    ]);
+    expect(array_keys($data['credentials'][0]))->toBe([
+        'student_id',
+        'name',
+        'admission_number',
+        'registration_number',
+        'temporary_password',
+        'expires_at',
+    ]);
+});

@@ -325,10 +325,12 @@ describe("BatchStudentsSection & StudentImportWizardDialog", () => {
     expect(screen.getByText("OneTimePassword!1")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: /print credentials sheet/i }));
     expect(printSpy).toHaveBeenCalledTimes(1);
+    window.dispatchEvent(new Event("afterprint"));
     expect(onClear).toHaveBeenCalledTimes(1);
 
-    unmount();
+    fireEvent.click(screen.getByRole("button", { name: /done & clear/i }));
     expect(onClear).toHaveBeenCalledTimes(2);
+    unmount();
     printSpy.mockRestore();
   });
 

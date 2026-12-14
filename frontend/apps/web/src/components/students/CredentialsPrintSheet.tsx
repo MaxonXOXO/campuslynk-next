@@ -3,11 +3,13 @@
 import * as React from "react";
 import { Alert, AlertDescription, AlertTitle, Button } from "@academic-suite/ui";
 import { RiAlertLine, RiCheckLine, RiPrinterLine } from "@remixicon/react";
-import type { IssuedCredentialItem } from "./StudentTypes";
+import type { FailedCredentialItem, IssuedCredentialItem } from "./StudentTypes";
 
 export interface CredentialsPrintSheetProps {
   credentials: IssuedCredentialItem[];
   skippedAlreadyLoggedIn?: number;
+  isPartial?: boolean;
+  failedStudents?: FailedCredentialItem[];
   batchLabel?: string;
   onClear: () => void;
 }
@@ -15,6 +17,8 @@ export interface CredentialsPrintSheetProps {
 export function CredentialsPrintSheet({
   credentials,
   skippedAlreadyLoggedIn = 0,
+  isPartial = false,
+  failedStudents = [],
   batchLabel,
   onClear,
 }: CredentialsPrintSheetProps) {
@@ -37,19 +41,23 @@ export function CredentialsPrintSheet({
   }, [credentials.length, printed]);
 
   React.useEffect(() => {
-    return () => {
+    if (!printed) return;
+    const handleAfterPrint = () => {
       onClear();
     };
-  }, [onClear]);
+    window.addEventListener("afterprint", handleAfterPrint);
+    return () => {
+      window.removeEventListener("afterprint", handleAfterPrint);
+    };
+  }, [printed, onClear]);
 
   if (credentials.length === 0) {
     return null;
   }
 
   const handlePrint = () => {
-    window.print();
     setPrinted(true);
-    onClear();
+    window.print();
   };
 
   return (
@@ -69,6 +77,29 @@ export function CredentialsPrintSheet({
           <Alert>
             <AlertDescription>
               Skipped {skippedAlreadyLoggedIn} student(s) (already logged in or suspended).
+            </AlertDescription>
+          </Alert>
+        )}
+
+        {(isPartial || failedStudents.length > 0) && (
+          <Alert variant="destructive">
+            <RiAlertLine className="size-4" aria-hidden="true" />
+            <AlertTitle>
+              Partial Issuance ({failedStudents.length} failed)
+            </AlertTitle>
+            <AlertDescription>
+              <p>
+                Some students could not be issued temporary credentials. Retry issuing for failed
+                rows without rotating already-issued slips:
+              </p>
+              <ul className="mt-1 list-disc pl-4 text-xs">
+                {failedStudents.map((f) => (
+                  <li key={f.student_id}>
+                    <span className="font-mono">{f.admission_number}</span> ({f.registration_number}
+                    ): {f.reason}
+                  </li>
+                ))}
+              </ul>
             </AlertDescription>
           </Alert>
         )}
