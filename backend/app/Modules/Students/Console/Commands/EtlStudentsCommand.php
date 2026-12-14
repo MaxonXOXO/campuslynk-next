@@ -6,6 +6,7 @@ namespace App\Modules\Students\Console\Commands;
 
 use App\Core\Tenancy\Models\Tenant;
 use App\Core\Tenancy\TenantContext;
+use App\Modules\Students\Services\LegacyEtl\LegacyStudentCommitService;
 use App\Modules\Students\Services\LegacyEtl\LegacyStudentDryRunService;
 use Illuminate\Console\Command;
 use JsonException;
@@ -24,20 +25,27 @@ final class EtlStudentsCommand extends Command
         {--mapping= : Path to classroom_id JSON mapping file}
         {--report= : Optional file path to write the sanitized JSON reconciliation report}
         {--dry-run : Run pre-flight checks and dry-run analysis without writing to the tenant database}
-        {--commit : Commit imported rows (disabled in PR E1; reserved for PR E2)}';
+        {--commit : Commit imported rows to the tenant database}
+        {--confirm-tenant= : Must match --tenant when --commit is set}';
 
-    protected $description = 'Pre-flight and dry-run legacy Carmel student ETL from an ephemeral MariaDB source.';
+    protected $description = 'Pre-flight, dry-run, and commit legacy Carmel student ETL from an ephemeral MariaDB source.';
 
-    public function handle(LegacyStudentDryRunService $dryRunService, TenantContext $tenantContext): int
-    {
-        if ((bool) $this->option('commit')) {
-            $this->error('--commit is not enabled in PR E1 (dry-run and pre-flight only).');
+    public function handle(
+        LegacyStudentDryRunService $dryRunService,
+        LegacyStudentCommitService $commitService,
+        TenantContext $tenantContext,
+    ): int {
+        $isCommit = (bool) $this->option('commit');
+        $isDryRun = (bool) $this->option('dry-run');
+
+        if ($isCommit && $isDryRun) {
+            $this->error('Specify either --dry-run or --commit, not both.');
 
             return self::FAILURE;
         }
 
-        if (! (bool) $this->option('dry-run')) {
-            $this->error('Specify --dry-run to execute pre-flight and dry-run analysis.');
+        if (! $isCommit && ! $isDryRun) {
+            $this->error('Specify --dry-run or --commit.');
 
             return self::FAILURE;
         }
@@ -47,6 +55,15 @@ final class EtlStudentsCommand extends Command
             $this->error('The --tenant option is required.');
 
             return self::FAILURE;
+        }
+
+        if ($isCommit) {
+            $confirmTenant = trim((string) ($this->option('confirm-tenant') ?? ''));
+            if ($confirmTenant === '' || $confirmTenant !== $tenantSlug) {
+                $this->error('Refusing --commit: --confirm-tenant must exactly match --tenant.');
+
+                return self::FAILURE;
+            }
         }
 
         $mappingPath = trim((string) ($this->option('mapping') ?? ''));
@@ -78,7 +95,9 @@ final class EtlStudentsCommand extends Command
         $tenantContext->setTenant($tenant);
 
         try {
-            $result = $dryRunService->execute($sourcePdo, $mapping);
+            $result = $isCommit
+                ? $commitService->execute($sourcePdo, $mapping)
+                : $dryRunService->execute($sourcePdo, $mapping);
         } finally {
             if ($previousTenant !== null) {
                 $tenantContext->setTenant($previousTenant);
@@ -111,15 +130,28 @@ final class EtlStudentsCommand extends Command
 
         /** @var array<string, int> $summary */
         $summary = $report['summary'];
-        $this->info('ETL dry-run completed (zero tenant writes).');
-        $this->line(sprintf(
-            'source=%d would_create=%d would_skip_existing=%d quarantined=%d cleared_fields=%d',
-            $summary['total_source_rows'],
-            $summary['would_create'],
-            $summary['would_skip_existing'],
-            $summary['quarantined'],
-            $summary['cleared_fields_count'],
-        ));
+        if ($isCommit) {
+            $this->info(sprintf('ETL commit completed (etl_run_id=%s).', (string) ($report['etl_run_id'] ?? '')));
+            $this->line(sprintf(
+                'source=%d created=%d skipped_existing=%d quarantined=%d failed=%d cleared_fields=%d',
+                $summary['total_source_rows'],
+                $summary['created'],
+                $summary['skipped_existing'],
+                $summary['quarantined'],
+                $summary['failed'],
+                $summary['cleared_fields_count'],
+            ));
+        } else {
+            $this->info('ETL dry-run completed (zero tenant writes).');
+            $this->line(sprintf(
+                'source=%d would_create=%d would_skip_existing=%d quarantined=%d cleared_fields=%d',
+                $summary['total_source_rows'],
+                $summary['would_create'],
+                $summary['would_skip_existing'],
+                $summary['quarantined'],
+                $summary['cleared_fields_count'],
+            ));
+        }
 
         return self::SUCCESS;
     }

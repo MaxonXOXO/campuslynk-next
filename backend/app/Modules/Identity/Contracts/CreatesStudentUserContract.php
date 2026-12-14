@@ -17,6 +17,8 @@ interface CreatesStudentUserContract
         string $admissionNumber,
         string $registrationNumber,
         ?string $sbteNumber = null,
+        string $status = 'active',
+        ?string $statusReason = null,
     ): User;
 
     /**
@@ -48,5 +50,11 @@ interface CreatesStudentUserContract
      *
      * @return array{temporary_password: string, expires_at: string}
      */
-    public function issueTemporaryPassword(string $userId): array;
+    public function issueTemporaryPassword(string $userId, ?int $ttlHours = null): array;
+
+    /**
+     * Delete an unactivated student user and all of their identifiers.
+     * Refuses if the student has ever logged in, had credentials issued, or changed their password.
+     */
+    public function deleteUnactivatedStudentUser(string $userId): void;
 }

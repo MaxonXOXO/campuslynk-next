@@ -12,8 +12,10 @@ use Illuminate\Support\Carbon;
 
 /**
  * @property string $id
- * @property string $uploaded_by_user_id
+ * @property string|null $uploaded_by_user_id
  * @property string $batch_id
+ * @property string $source
+ * @property string|null $source_key
  * @property string $filename
  * @property string $file_hash
  * @property string|null $idempotency_key
@@ -48,6 +50,8 @@ class StudentImportBatch extends Model
     protected $fillable = [
         'uploaded_by_user_id',
         'batch_id',
+        'source',
+        'source_key',
         'filename',
         'file_hash',
         'idempotency_key',

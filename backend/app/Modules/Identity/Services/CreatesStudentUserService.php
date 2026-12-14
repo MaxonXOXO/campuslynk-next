@@ -23,7 +23,13 @@ final class CreatesStudentUserService implements CreatesStudentUserContract
         string $admissionNumber,
         string $registrationNumber,
         ?string $sbteNumber = null,
+        string $status = 'active',
+        ?string $statusReason = null,
     ): User {
+        if (! in_array($status, ['active', 'suspended'], true)) {
+            throw new \InvalidArgumentException("Unsupported student user status [{$status}].");
+        }
+
         /** @var User $user */
         $user = User::create([
             'type' => 'student',
@@ -34,7 +40,8 @@ final class CreatesStudentUserService implements CreatesStudentUserContract
             'password' => Hash::make(Str::random(64)),
             'must_change_password' => true,
             'temporary_password_expires_at' => null,
-            'status' => 'active',
+            'status' => $status,
+            'status_reason' => $statusReason,
         ]);
 
         $this->syncIdentifiers(
@@ -118,15 +125,43 @@ final class CreatesStudentUserService implements CreatesStudentUserContract
             && $user->last_login_at === null;
     }
 
-    public function issueTemporaryPassword(string $userId): array
+    public function issueTemporaryPassword(string $userId, ?int $ttlHours = null): array
     {
         /** @var User $user */
         $user = User::query()->findOrFail($userId);
-        $issued = $this->temporaryPasswordIssuer->issue($user);
+        $issued = $this->temporaryPasswordIssuer->issue($user, null, $ttlHours);
 
         return [
             'temporary_password' => $issued->temporaryPassword,
             'expires_at' => $issued->expiresAt->toIso8601String(),
         ];
+    }
+
+    public function deleteUnactivatedStudentUser(string $userId): void
+    {
+        /** @var User|null $user */
+        $user = User::query()->lockForUpdate()->find($userId);
+        if ($user === null) {
+            return;
+        }
+
+        if ($user->type !== 'student') {
+            throw new \DomainException("Refusing to delete non-student user [{$userId}].");
+        }
+        if ($user->last_login_at !== null) {
+            throw new \DomainException("Refusing to delete student user [{$userId}]: user has already logged in.");
+        }
+        if ($user->temporary_password_expires_at !== null) {
+            throw new \DomainException("Refusing to delete student user [{$userId}]: temporary credentials have already been issued.");
+        }
+        if (! $user->must_change_password) {
+            throw new \DomainException("Refusing to delete student user [{$userId}]: password has already been changed.");
+        }
+        if ($user->tokens()->exists()) {
+            throw new \DomainException("Refusing to delete student user [{$userId}]: active access tokens exist.");
+        }
+
+        UserIdentifier::query()->where('user_id', $userId)->delete();
+        $user->delete();
     }
 }

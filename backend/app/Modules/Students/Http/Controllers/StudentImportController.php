@@ -131,9 +131,11 @@ class StudentImportController
         $actor = $request->user();
         $actorId = (string) $actor->getAuthIdentifier();
         $reissue = (bool) $request->boolean('reissue', false);
+        $ttlRaw = $request->validated('ttl_hours');
+        $ttlHours = $ttlRaw !== null ? (int) $ttlRaw : null;
 
         try {
-            $result = $action->execute($actor, $actorId, $id, $reissue);
+            $result = $action->execute($actor, $actorId, $id, $reissue, $ttlHours);
         } catch (StudentConflictException $e) {
             return ProblemDetails::response(
                 title: 'Credential Issuance Conflict',

@@ -406,3 +406,57 @@ it('enforces permission scoping for HOD and Tutor and keeps student identifiers 
     });
     expect($afterFailure)->toBe('5002/24');
 });
+
+it('enforces ttl_hours bounds (24 to 336) and audits custom ttl on issue-credentials', function (): void {
+    $ctx = seedStudentsTestContext();
+    actAsStudentActor($ctx['principal']);
+
+    $csv = implode("\n", [
+        'admission_number,name,admission_type,admission_year,registration_number,roll_number,sbte_number,email,phone,date_of_birth,date_of_joining,gender,quota,guardian_name,guardian_relationship,guardian_mobile',
+        '7001/26,TTL Student,Regular,, ,1,,,,2008-01-01,2026-07-01,Female,GN,,,',
+    ]);
+    $file = UploadedFile::fake()->createWithContent('ttl.csv', $csv);
+
+    $preview = $this->withHeaders(['X-Tenant' => $ctx['tenant']->slug])
+        ->post('http://students-pr1.test/api/v1/student-imports/preview', [
+            'batch_id' => $ctx['batchAu']->id,
+            'file' => $file,
+        ]);
+    $preview->assertCreated();
+    $importId = (string) $preview->json('data.batch.id');
+
+    $this->withHeaders([
+        'X-Tenant' => $ctx['tenant']->slug,
+        'Idempotency-Key' => 'idem-ttl-test',
+    ])->postJson("http://students-pr1.test/api/v1/student-imports/{$importId}/commit")
+        ->assertAccepted();
+
+    app(TenantContext::class)->setTenant($ctx['tenant']);
+
+    // Out-of-bounds TTL rejected with 422
+    $this->withHeaders(['X-Tenant' => $ctx['tenant']->slug])
+        ->postJson("http://students-pr1.test/api/v1/student-imports/{$importId}/issue-credentials", ['ttl_hours' => 23])
+        ->assertUnprocessable();
+    $this->withHeaders(['X-Tenant' => $ctx['tenant']->slug])
+        ->postJson("http://students-pr1.test/api/v1/student-imports/{$importId}/issue-credentials", ['ttl_hours' => 337])
+        ->assertUnprocessable();
+
+    // Valid custom TTL (168h = 7 days)
+    $issued = $this->withHeaders(['X-Tenant' => $ctx['tenant']->slug])
+        ->postJson("http://students-pr1.test/api/v1/student-imports/{$importId}/issue-credentials", ['ttl_hours' => 168]);
+    $issued->assertOk()
+        ->assertJsonPath('data.issued_count', 1);
+
+    $expiresAt = Carbon::parse((string) $issued->json('data.credentials.0.expires_at'));
+    expect(now()->diffInHours($expiresAt))->toBeGreaterThanOrEqual(167)
+        ->and(now()->diffInHours($expiresAt))->toBeLessThanOrEqual(169);
+
+    app(TenantContext::class)->setTenant($ctx['tenant']);
+
+    $activityProps = DB::connection('tenant')
+        ->table('activity_log')
+        ->where('event', 'student_credentials.batch_issued')
+        ->orderByDesc('id')
+        ->value('properties');
+    expect(json_decode((string) $activityProps, true, 512, JSON_THROW_ON_ERROR)['ttl_hours'] ?? null)->toBe(168);
+});
