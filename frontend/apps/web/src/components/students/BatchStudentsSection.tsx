@@ -39,6 +39,7 @@ import { useApiClient, useSession } from "@/lib/auth/session-provider";
 import { STALE_TIME_LIST_MS, useApiQuery } from "@/lib/query/api-query";
 import { CredentialsPrintSheet } from "./CredentialsPrintSheet";
 import { StudentFormDialog } from "./StudentFormDialog";
+import { StudentImportHistoryCard } from "./StudentImportHistoryCard";
 import { StudentImportWizardDialog } from "./StudentImportWizardDialog";
 import {
   getStudentErrorMessage,
@@ -66,6 +67,7 @@ export function BatchStudentsSection({ batchId, batchLabel }: BatchStudentsSecti
   const [formOpen, setFormOpen] = React.useState(false);
   const [editingStudent, setEditingStudent] = React.useState<StudentItem | null>(null);
   const [importOpen, setImportOpen] = React.useState(false);
+  const [importHistoryRefreshKey, setImportHistoryRefreshKey] = React.useState(0);
 
   const [resetTarget, setResetTarget] = React.useState<StudentItem | null>(null);
   const [resetting, setResetting] = React.useState(false);
@@ -267,6 +269,13 @@ export function BatchStudentsSection({ batchId, batchLabel }: BatchStudentsSecti
         </CardContent>
       </Card>
 
+      <StudentImportHistoryCard
+        batchId={batchId}
+        batchLabel={batchLabel}
+        canIssueCredentials={canIssueCredentials}
+        refreshKey={importHistoryRefreshKey}
+      />
+
       <StudentFormDialog
         open={formOpen}
         onOpenChange={setFormOpen}
@@ -285,6 +294,7 @@ export function BatchStudentsSection({ batchId, batchLabel }: BatchStudentsSecti
         canIssueCredentials={canIssueCredentials}
         onImported={() => {
           void studentsQuery.refetch();
+          setImportHistoryRefreshKey((k) => k + 1);
         }}
       />
 

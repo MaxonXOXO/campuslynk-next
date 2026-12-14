@@ -3052,6 +3052,52 @@ paths:
         '403':
           $ref: '#/components/responses/ProblemDetails'
 
+  /student-imports:
+    get:
+      tags: [Students]
+      operationId: listStudentImports
+      summary: List student import batches for an academic batch
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: batch_id
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: List of student import batches for the target academic batch
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta, links]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/StudentImportBatch'
+                  meta:
+                    type: object
+                    properties:
+                      timestamp:
+                        type: string
+                        format: date-time
+                      total:
+                        type: integer
+                  links:
+                    type: object
+                    properties:
+                      self:
+                        type: string
+        '401':
+          $ref: '#/components/responses/ProblemDetails'
+        '403':
+          $ref: '#/components/responses/ProblemDetails'
+        '404':
+          $ref: '#/components/responses/ProblemDetails'
+
   /student-imports/template:
     get:
       tags: [Students]
@@ -5576,6 +5622,14 @@ components:
           type: string
         batch_id:
           type: string
+        source:
+          type: string
+        source_key:
+          type: string
+          nullable: true
+        uploaded_by_user_id:
+          type: string
+          nullable: true
         filename:
           type: string
         status:
@@ -5592,6 +5646,20 @@ components:
           type: integer
         created_count:
           type: integer
+        credentials_status:
+          type: string
+          enum: [not_issued, in_progress, partial, issued]
+        credentials_issuing_at:
+          type: string
+          format: date-time
+          nullable: true
+        credentials_issued_at:
+          type: string
+          format: date-time
+          nullable: true
+        credentials_issued_by_user_id:
+          type: string
+          nullable: true
         skipped_duplicate_count:
           type: integer
         failed_count:

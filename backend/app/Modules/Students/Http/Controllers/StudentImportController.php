@@ -8,11 +8,13 @@ use App\Core\Http\ProblemDetails;
 use App\Modules\Students\Actions\CommitStudentImportAction;
 use App\Modules\Students\Actions\DownloadStudentImportTemplateAction;
 use App\Modules\Students\Actions\IssueBatchCredentialsAction;
+use App\Modules\Students\Actions\ListStudentImportsAction;
 use App\Modules\Students\Actions\PreviewStudentImportAction;
 use App\Modules\Students\Actions\ShowStudentImportAction;
 use App\Modules\Students\Exceptions\StudentConflictException;
 use App\Modules\Students\Http\Requests\CommitStudentImportRequest;
 use App\Modules\Students\Http\Requests\IssueBatchCredentialsRequest;
+use App\Modules\Students\Http\Requests\ListStudentImportsRequest;
 use App\Modules\Students\Http\Requests\PreviewStudentImportRequest;
 use App\Modules\Students\Http\Resources\StudentImportBatchResource;
 use Illuminate\Contracts\Auth\Authenticatable;
@@ -23,6 +25,25 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class StudentImportController
 {
+    public function index(ListStudentImportsRequest $request, ListStudentImportsAction $action): JsonResponse
+    {
+        /** @var Authenticatable $actor */
+        $actor = $request->user();
+        $batchId = (string) $request->validated('batch_id');
+        $batches = $action->execute($actor, $batchId);
+
+        return response()->json([
+            'data' => StudentImportBatchResource::collection($batches)->resolve($request),
+            'meta' => [
+                'timestamp' => now()->toIso8601String(),
+                'total' => $batches->count(),
+            ],
+            'links' => [
+                'self' => url("/api/v1/student-imports?batch_id={$batchId}"),
+            ],
+        ]);
+    }
+
     public function template(DownloadStudentImportTemplateAction $action): StreamedResponse
     {
         $csv = $action->execute();

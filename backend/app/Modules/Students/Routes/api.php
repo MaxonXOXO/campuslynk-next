@@ -27,6 +27,9 @@ Route::middleware([
         ->middleware(RequirePermission::class.':students.credentials.issue')
         ->name('api.v1.students.reset-credentials');
 
+    Route::get('/student-imports', [StudentImportController::class, 'index'])
+        ->middleware(RequirePermission::class.':students.credentials.issue')
+        ->name('api.v1.student-imports.index');
     Route::get('/student-imports/template', [StudentImportController::class, 'template'])
         ->middleware(RequirePermission::class.':students.student.import')
         ->name('api.v1.student-imports.template');

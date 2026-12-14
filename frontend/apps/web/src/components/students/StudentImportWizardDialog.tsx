@@ -33,6 +33,7 @@ import {
 } from "@remixicon/react";
 import { useApiClient } from "@/lib/auth/session-provider";
 import { CredentialsPrintSheet } from "./CredentialsPrintSheet";
+import { CREDENTIAL_TTL_OPTIONS } from "./IssueCredentialsDialog";
 import {
   getStudentErrorMessage,
   type IssuedCredentialItem,
@@ -98,6 +99,7 @@ export function StudentImportWizardDialog({
 
   const [confirmIssueOpen, setConfirmIssueOpen] = React.useState(false);
   const [reissueConfirmOpen, setReissueConfirmOpen] = React.useState(false);
+  const [ttlHours, setTtlHours] = React.useState<number>(48);
   const [issuingCredentials, setIssuingCredentials] = React.useState(false);
   const issuingLockRef = React.useRef(false);
   const [issueError, setIssueError] = React.useState<string | null>(null);
@@ -262,7 +264,10 @@ export function StudentImportWizardDialog({
     try {
       const res = await apiClient.students.imports.issueCredentials(
         importBatch.id,
-        reissue ? { reissue: true } : undefined
+        {
+          ...(reissue ? { reissue: true } : {}),
+          ttl_hours: ttlHours,
+        }
       );
       const data = res.data;
       setIssuedCredentials(data.credentials ?? []);
@@ -679,6 +684,28 @@ export function StudentImportWizardDialog({
               who have already logged in will be skipped.
             </DialogDescription>
           </DialogHeader>
+            <div className="space-y-2">
+              <label htmlFor="wizard-credential-ttl-select" className="text-sm font-medium">
+                Password validity (TTL)
+              </label>
+              <select
+                id="wizard-credential-ttl-select"
+                aria-label="Password validity (TTL)"
+                value={ttlHours}
+                onChange={(e) => setTtlHours(Number(e.target.value))}
+                className="h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm text-foreground shadow-xs outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+              >
+                {CREDENTIAL_TTL_OPTIONS.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
+                ))}
+              </select>
+              <p className="text-xs text-muted-foreground">
+                Sets how long students have to sign in and change their temporary password before it
+                expires.
+              </p>
+            </div>
           <DialogFooter>
             <Button
               type="button"

@@ -391,6 +391,7 @@ describe('Academic Suite API Client', () => {
       getStudent: () => client.students.get,
       updateStudent: () => client.students.update,
       resetStudentCredentials: () => client.students.resetCredentials,
+      listStudentImports: () => client.students.imports.list,
       downloadStudentImportTemplate: () => client.students.imports.template,
       previewStudentImport: () => client.students.imports.preview,
       commitStudentImport: () => client.students.imports.commit,
