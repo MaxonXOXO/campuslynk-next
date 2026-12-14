@@ -35,11 +35,12 @@ final class ChangePasswordAction implements ChangesPasswordContract
         bool $revokeOtherSessions = true
     ): void {
         // 1. Verify current password (normalise only while account still uses temporary password)
-        $candidate = $user->must_change_password
-            ? $this->temporaryPasswordIssuer->normalise($currentPassword)
-            : $currentPassword;
+        $currentValid = $user->must_change_password
+            ? (Hash::check($this->temporaryPasswordIssuer->normalise($currentPassword), $user->password)
+                || Hash::check($currentPassword, $user->password))
+            : Hash::check($currentPassword, $user->password);
 
-        if (! Hash::check($candidate, $user->password)) {
+        if (! $currentValid) {
             throw new AuthenticationException('Current password is incorrect.');
         }
 

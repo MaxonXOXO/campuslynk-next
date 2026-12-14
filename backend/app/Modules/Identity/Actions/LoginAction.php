@@ -74,10 +74,12 @@ final class LoginAction implements AuthenticatesUserContract
         // 3. Constant-time Argon2id password verification
         $passwordValid = false;
         if ($user !== null) {
-            $candidate = $user->must_change_password
-                ? $this->temporaryPasswordIssuer->normalise($password)
-                : $password;
-            $passwordValid = Hash::check($candidate, $user->password);
+            if ($user->must_change_password) {
+                $passwordValid = Hash::check($this->temporaryPasswordIssuer->normalise($password), $user->password)
+                    || Hash::check($password, $user->password);
+            } else {
+                $passwordValid = Hash::check($password, $user->password);
+            }
         } else {
             Hash::check($password, self::DUMMY_HASH);
         }
