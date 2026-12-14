@@ -141,6 +141,7 @@ describe("StudentImportHistoryCard & CredentialsPrintSheet", () => {
     await waitFor(() => {
       expect(screen.getByText("FabTemp#0Abc")).toBeTruthy();
       expect(screen.getByText("FabTemp#54Abc")).toBeTruthy();
+      expect(screen.getAllByText(/hyphens are optional; valid until the expiry shown\./i).length).toBe(55);
       expect(screen.getByText(/skipped 2 student\(s\)/i)).toBeTruthy();
       expect(document.querySelectorAll("[data-print-page]").length).toBe(7);
     });

@@ -11,9 +11,14 @@ use Illuminate\Support\Carbon;
 interface IssuesTemporaryPasswordContract
 {
     /**
-     * Generate a cryptographically random temporary password meeting policy complexity.
+     * Generate a cryptographically random temporary password formatted for display.
      */
     public function generatePassword(): string;
+
+    /**
+     * Normalise a submitted temporary password (strip spaces and hyphens, uppercase).
+     */
+    public function normalise(string $password): string;
 
     /**
      * Compute the expiry timestamp for a newly issued temporary password.
