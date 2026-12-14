@@ -282,9 +282,9 @@ it('handles concurrent/stale claims, partial-failure retry without re-rotating s
             private readonly string $failUserId,
         ) {}
 
-        public function create(string $name, ?string $email, string $admissionNumber, string $registrationNumber, ?string $sbteNumber = null): User
+        public function create(string $name, ?string $email, string $admissionNumber, string $registrationNumber, ?string $sbteNumber = null, string $status = 'active', ?string $statusReason = null): User
         {
-            return $this->inner->create($name, $email, $admissionNumber, $registrationNumber, $sbteNumber);
+            return $this->inner->create($name, $email, $admissionNumber, $registrationNumber, $sbteNumber, $status, $statusReason);
         }
 
         public function syncIdentifiers(string $userId, ?string $email, string $admissionNumber, string $registrationNumber, ?string $sbteNumber = null): void
@@ -302,13 +302,18 @@ it('handles concurrent/stale claims, partial-failure retry without re-rotating s
             return $this->inner->isEligibleForCredentialIssue($userId);
         }
 
-        public function issueTemporaryPassword(string $userId): array
+        public function issueTemporaryPassword(string $userId, ?int $ttlHours = null): array
         {
             if ($userId === $this->failUserId) {
                 throw new RuntimeException('Simulated failure on second student.');
             }
 
-            return $this->inner->issueTemporaryPassword($userId);
+            return $this->inner->issueTemporaryPassword($userId, $ttlHours);
+        }
+
+        public function deleteUnactivatedStudentUser(string $userId): void
+        {
+            $this->inner->deleteUnactivatedStudentUser($userId);
         }
     });
 
