@@ -90,29 +90,37 @@ final class LegacyStudentDryRunService
 
         $sourceRows = $this->fetchSourceStudents($sourcePdo);
 
-        // Pass 1: compute within-dump duplicate sets.
+        // Pass 1: compute within-dump duplicate sets and global identifier ownership (precedence: adm > reg > sbte > email).
         $admCounts = [];
         $regCounts = [];
         $sbteCounts = [];
         $emailCounts = [];
         $rollCountsByBatch = [];
+        $admOwners = [];
+        $regOwners = [];
+        $sbteOwners = [];
 
         foreach ($sourceRows as $row) {
-            $adm = $this->normaliseIdentifier((string) ($row['adm_no'] ?? ''));
+            $admRawPass1 = trim((string) ($row['adm_no'] ?? ''));
+            $admLabelPass1 = $admRawPass1 !== '' ? $admRawPass1 : '[EMPTY_ADM_NO]';
+            $adm = $this->normaliseIdentifier($admRawPass1);
             if ($adm !== '') {
                 $admCounts[$adm] = ($admCounts[$adm] ?? 0) + 1;
+                $admOwners[$adm] ??= $admLabelPass1;
             }
 
             $reg = strtoupper(trim((string) ($row['reg_no'] ?? '')));
             if ($reg !== '') {
                 $regKey = $this->normaliseIdentifier($reg);
                 $regCounts[$regKey] = ($regCounts[$regKey] ?? 0) + 1;
+                $regOwners[$regKey] ??= $admLabelPass1;
             }
 
             $sbte = trim((string) ($row['sbte_reg_no'] ?? ''));
             if ($sbte !== '') {
                 $sbteKey = $this->normaliseIdentifier($sbte);
                 $sbteCounts[$sbteKey] = ($sbteCounts[$sbteKey] ?? 0) + 1;
+                $sbteOwners[$sbteKey] ??= $admLabelPass1;
             }
 
             $rawEmail = trim((string) ($row['email'] ?? ''));
@@ -192,12 +200,21 @@ final class LegacyStudentDryRunService
             $warningsSummary[$reason] = ($warningsSummary[$reason] ?? 0) + 1;
         };
 
-        $addCleared = static function (string $admNo, string $field, string $reason) use (&$clearedFieldRows, $addWarning): void {
-            $clearedFieldRows[] = [
+        $addCleared = static function (
+            string $admNo,
+            string $field,
+            string $reason,
+            ?string $collidingAdmNo = null,
+        ) use (&$clearedFieldRows, $addWarning): void {
+            $entry = [
                 'admission_number' => $admNo,
                 'field' => $field,
                 'reason_code' => $reason,
             ];
+            if ($collidingAdmNo !== null) {
+                $entry['colliding_admission_number'] = $collidingAdmNo;
+            }
+            $clearedFieldRows[] = $entry;
             $addWarning($reason);
         };
 
@@ -239,6 +256,15 @@ final class LegacyStudentDryRunService
             }
             if (($regCounts[$regNorm] ?? 0) > 1) {
                 $quarantinedRows[] = ['admission_number' => $admLabel, 'reason_code' => 'duplicate_registration_number_in_source'];
+
+                continue;
+            }
+            if (isset($admOwners[$regNorm])) {
+                $quarantinedRows[] = [
+                    'admission_number' => $admLabel,
+                    'reason_code' => 'registration_number_cross_kind_conflict',
+                    'colliding_admission_number' => $admOwners[$regNorm],
+                ];
 
                 continue;
             }
@@ -285,7 +311,10 @@ final class LegacyStudentDryRunService
             $hasSbte = false;
             if ($sbteRaw !== '') {
                 $sbteNorm = $this->normaliseIdentifier($sbteRaw);
-                if (($sbteCounts[$sbteNorm] ?? 0) > 1) {
+                if (isset($admOwners[$sbteNorm]) || isset($regOwners[$sbteNorm])) {
+                    $collidingAdm = $admOwners[$sbteNorm] ?? $regOwners[$sbteNorm];
+                    $addCleared($admLabel, 'sbte_number', 'SBTE_CROSS_KIND_COLLISION_CLEARED', $collidingAdm);
+                } elseif (($sbteCounts[$sbteNorm] ?? 0) > 1) {
                     $addCleared($admLabel, 'sbte_number', 'sbte_duplicate_in_source_cleared');
                 } elseif (isset($existingIdentifiers[$sbteNorm])) {
                     $addCleared($admLabel, 'sbte_number', 'sbte_duplicate_in_tenant_cleared');
@@ -303,7 +332,16 @@ final class LegacyStudentDryRunService
                     $addWarning('synthetic_email_dropped');
                 } else {
                     $emailNorm = $this->normaliseIdentifier($emailRaw);
-                    if (($emailCounts[$emailNorm] ?? 0) > 1) {
+                    $survivingSbteCollision = isset($sbteOwners[$emailNorm])
+                        && ! isset($admOwners[$emailNorm])
+                        && ! isset($regOwners[$emailNorm])
+                        && ($sbteCounts[$emailNorm] ?? 0) === 1
+                        && ! isset($existingIdentifiers[$emailNorm]);
+
+                    if (isset($admOwners[$emailNorm]) || isset($regOwners[$emailNorm]) || $survivingSbteCollision) {
+                        $collidingAdm = $admOwners[$emailNorm] ?? $regOwners[$emailNorm] ?? $sbteOwners[$emailNorm];
+                        $addCleared($admLabel, 'email', 'EMAIL_CROSS_KIND_COLLISION_CLEARED', $collidingAdm);
+                    } elseif (($emailCounts[$emailNorm] ?? 0) > 1) {
                         $addCleared($admLabel, 'email', 'email_collision_in_source_cleared');
                     } elseif (isset($existingIdentifiers[$emailNorm])) {
                         $addCleared($admLabel, 'email', 'email_collision_in_tenant_cleared');

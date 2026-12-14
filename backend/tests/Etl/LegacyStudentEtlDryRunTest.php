@@ -238,17 +238,17 @@ it('produces a sanitized dry-run reconciliation report against the MariaDB fixtu
 
     expect($report['mode'])->toBe('dry_run');
     expect($report['summary'])->toMatchArray([
-        'total_source_rows' => 9,
-        'would_create' => 8,
+        'total_source_rows' => 10,
+        'would_create' => 9,
         'would_skip_existing' => 0,
         'quarantined' => 1,
     ]);
-    expect($report['by_branch'])->toBe(['AU' => 4, 'CE' => 1, 'ME' => 3]);
-    expect($report['by_status'])->toBe(['active' => 6, 'suspended' => 2]);
-    expect($report['by_admission_type'])->toBe(['regular' => 7, 'let' => 1]);
+    expect($report['by_branch'])->toBe(['AU' => 4, 'CE' => 2, 'ME' => 3]);
+    expect($report['by_status'])->toBe(['active' => 7, 'suspended' => 2]);
+    expect($report['by_admission_type'])->toBe(['regular' => 8, 'let' => 1]);
     expect($report['identifiers'])->toBe([
-        'admission_number' => 8,
-        'registration_number' => 8,
+        'admission_number' => 9,
+        'registration_number' => 9,
         'sbte_number' => 2,
         'email' => 1,
     ]);
@@ -256,10 +256,17 @@ it('produces a sanitized dry-run reconciliation report against the MariaDB fixtu
         ['admission_number' => '3002/26', 'reason_code' => 'missing_name'],
     ]);
 
-    // Duplicate SBTE cleared on BOTH rows.
+    // Duplicate SBTE cleared on BOTH rows; cross-kind SBTE cleared with colliding admission number.
     $cleared = collect($report['cleared_field_rows']);
     expect($cleared->where('reason_code', 'sbte_duplicate_in_source_cleared')->pluck('admission_number')->all())
         ->toBe(['1003/24', '1004/24']);
+    expect($cleared->where('reason_code', 'SBTE_CROSS_KIND_COLLISION_CLEARED')->values()->all())
+        ->toBe([[
+            'admission_number' => '3003/26',
+            'field' => 'sbte_number',
+            'reason_code' => 'SBTE_CROSS_KIND_COLLISION_CLEARED',
+            'colliding_admission_number' => '1001/24',
+        ]]);
     expect($cleared->where('reason_code', 'phone_malformed_cleared')->pluck('admission_number')->all())
         ->toBe(['1003/24']);
     expect($cleared->where('reason_code', 'email_collision_in_tenant_cleared')->pluck('admission_number')->all())
@@ -270,6 +277,7 @@ it('produces a sanitized dry-run reconciliation report against the MariaDB fixtu
     // Zero PII or secrets anywhere in the report.
     foreach ([
         'Fixture Student One',
+        'Fixture Cross Kind Ten',
         'Fixture Guardian',
         'fixture.let2@example.test',
         'existing.staff@students-etl.test',
@@ -323,12 +331,13 @@ it('commits fixture students idempotently, attributes audit rows, supports per-c
 
     expect($commitReport['mode'])->toBe('commit');
     expect($commitReport['summary']['created'])->toBe($dryReport['summary']['would_create']);
-    expect($commitReport['summary']['created'])->toBe(8);
-    expect($commitReport['created_by_branch'])->toBe(['AU' => 4, 'CE' => 1, 'ME' => 3]);
+    expect($commitReport['summary']['created'])->toBe(9);
+    expect($commitReport['created_by_branch'])->toBe(['AU' => 4, 'CE' => 2, 'ME' => 3]);
 
     // Zero PII or secrets in commit report.
     foreach ([
         'Fixture Student One',
+        'Fixture Cross Kind Ten',
         'Fixture Guardian',
         'fixture.let2@example.test',
         'existing.staff@students-etl.test',
@@ -344,8 +353,12 @@ it('commits fixture students idempotently, attributes audit rows, supports per-c
 
     $runId = (string) $commitReport['etl_run_id'];
     expect(EtlRun::query()->whereKey($runId)->where('status', 'completed')->exists())->toBeTrue();
-    expect(Student::query()->where('etl_run_id', $runId)->count())->toBe(8);
-    expect(BatchEnrollment::query()->whereRaw('is_active is true')->count())->toBe(8);
+    expect(Student::query()->where('etl_run_id', $runId)->count())->toBe(9);
+    expect(BatchEnrollment::query()->whereRaw('is_active is true')->count())->toBe(9);
+
+    // Cross-kind colliding student is created with SBTE cleared.
+    $crossKindStudent = Student::query()->where('admission_number', '3003/26')->firstOrFail();
+    expect($crossKindStudent->sbte_number)->toBeNull();
 
     // Slashed adm_no, LET L suffix, cleared SBTE, suspended + pending mapping
     $letStudent = Student::query()->where('admission_number', '1002/25')->firstOrFail();
@@ -390,7 +403,7 @@ it('commits fixture students idempotently, attributes audit rows, supports per-c
         '--commit' => true,
     ]);
     expect($rerunExit)->toBe(0);
-    expect(Student::query()->count())->toBe(8);
+    expect(Student::query()->count())->toBe(9);
     expect(StudentImportBatch::query()->where('source', 'legacy_etl')->count())->toBe(3);
     expect(User::query()->findOrFail($pendingStudent->user_id)->status_reason)->toBe('Manual review note');
 
@@ -445,7 +458,7 @@ it('commits fixture students idempotently, attributes audit rows, supports per-c
         '--tenant' => $ctx['tenant_slug'],
         '--run-id' => $secondRunId,
     ]))->toBe(1);
-    expect(Student::query()->where('etl_run_id', $secondRunId)->count())->toBe(8);
+    expect(Student::query()->where('etl_run_id', $secondRunId)->count())->toBe(9);
 
     // Direct Identity delete guard refuses on student with credentials issued
     $issuedStudent = Student::query()->where('admission_number', '1001/24')->firstOrFail();
@@ -457,4 +470,67 @@ it('commits fixture students idempotently, attributes audit rows, supports per-c
     User::query()->whereKey($ceStudent->user_id)->update(['last_login_at' => Carbon::now()]);
     expect(fn () => app(CreatesStudentUserContract::class)->deleteUnactivatedStudentUser($ceStudent->user_id))
         ->toThrow(DomainException::class);
+});
+
+it('exits non-zero on --commit when failed > 0 and lists failed rows without PII', function (): void {
+    $ctx = setupEtlDryRunContext();
+
+    // Force a row-level commit failure via CreatesStudentUserContract double
+    $realCreator = app(CreatesStudentUserContract::class);
+    app()->instance(CreatesStudentUserContract::class, new class($realCreator) implements CreatesStudentUserContract
+    {
+        public function __construct(private readonly CreatesStudentUserContract $inner) {}
+
+        public function create(string $name, ?string $email, string $admissionNumber, string $registrationNumber, ?string $sbteNumber = null, string $status = 'active', ?string $statusReason = null): User
+        {
+            if ($admissionNumber === '1001/24') {
+                throw new RuntimeException('Simulated commit failure');
+            }
+
+            return $this->inner->create($name, $email, $admissionNumber, $registrationNumber, $sbteNumber, $status, $statusReason);
+        }
+
+        public function syncIdentifiers(string $userId, ?string $email, string $admissionNumber, string $registrationNumber, ?string $sbteNumber = null): void
+        {
+            $this->inner->syncIdentifiers($userId, $email, $admissionNumber, $registrationNumber, $sbteNumber);
+        }
+
+        public function findExistingIdentifierValues(array $normalisedValues): array
+        {
+            return $this->inner->findExistingIdentifierValues($normalisedValues);
+        }
+
+        public function isEligibleForCredentialIssue(string $userId): bool
+        {
+            return $this->inner->isEligibleForCredentialIssue($userId);
+        }
+
+        public function issueTemporaryPassword(string $userId, ?int $ttlHours = null): array
+        {
+            return $this->inner->issueTemporaryPassword($userId, $ttlHours);
+        }
+
+        public function deleteUnactivatedStudentUser(string $userId): void
+        {
+            $this->inner->deleteUnactivatedStudentUser($userId);
+        }
+    });
+
+    $exitCode = Artisan::call('etl:students', [
+        '--tenant' => $ctx['tenant_slug'],
+        '--confirm-tenant' => $ctx['tenant_slug'],
+        '--source-host' => $ctx['host'],
+        '--source-port' => $ctx['port'],
+        '--source-db' => $ctx['db'],
+        '--source-user' => $ctx['user'],
+        '--source-pass' => $ctx['pass'],
+        '--mapping' => $ctx['mapping_path'],
+        '--commit' => true,
+    ]);
+
+    $output = Artisan::output();
+    expect($exitCode)->toBe(1)
+        ->and($output)->toContain('Failed rows:')
+        ->and($output)->toContain('1001/24 (commit_row_failed)')
+        ->and($output)->not->toContain('Fixture Student One');
 });
