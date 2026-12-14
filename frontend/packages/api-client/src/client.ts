@@ -752,6 +752,14 @@ export function createApiClient(config: ApiClientConfig) {
         ...options,
       }),
     imports: {
+      list: (batchId: string, options?: RequestOptions) =>
+        request<OperationResponse<operations['listStudentImports']>>(
+          `/student-imports${buildQuery({ batch_id: batchId })}`,
+          {
+            method: 'GET',
+            ...options,
+          },
+        ),
       template: (options?: RequestOptions) =>
         request<string>('/student-imports/template', {
           method: 'GET',

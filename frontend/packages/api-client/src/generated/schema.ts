@@ -1174,6 +1174,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/student-imports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List student import batches for an academic batch */
+        get: operations["listStudentImports"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/student-imports/template": {
         parameters: {
             query?: never;
@@ -2361,6 +2378,9 @@ export interface components {
         StudentImportBatch: {
             id: string;
             batch_id: string;
+            source?: string;
+            source_key?: string | null;
+            uploaded_by_user_id?: string | null;
             filename: string;
             status: string;
             total_rows: number;
@@ -2369,6 +2389,13 @@ export interface components {
             invalid_rows: number;
             duplicate_rows: number;
             created_count?: number;
+            /** @enum {string} */
+            credentials_status?: "not_issued" | "in_progress" | "partial" | "issued";
+            /** Format: date-time */
+            credentials_issuing_at?: string | null;
+            /** Format: date-time */
+            credentials_issued_at?: string | null;
+            credentials_issued_by_user_id?: string | null;
             skipped_duplicate_count?: number;
             failed_count?: number;
             error_summary?: Record<string, never>[];
@@ -5150,6 +5177,41 @@ export interface operations {
             };
             401: components["responses"]["ProblemDetails"];
             403: components["responses"]["ProblemDetails"];
+        };
+    };
+    listStudentImports: {
+        parameters: {
+            query: {
+                batch_id: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description List of student import batches for the target academic batch */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["StudentImportBatch"][];
+                        meta: {
+                            /** Format: date-time */
+                            timestamp?: string;
+                            total?: number;
+                        };
+                        links: {
+                            self?: string;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["ProblemDetails"];
+            403: components["responses"]["ProblemDetails"];
+            404: components["responses"]["ProblemDetails"];
         };
     };
     downloadStudentImportTemplate: {

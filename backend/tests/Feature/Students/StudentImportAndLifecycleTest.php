@@ -465,3 +465,37 @@ it('enforces ttl_hours bounds (24 to 336) and audits custom ttl on issue-credent
         ->value('properties');
     expect(json_decode((string) $activityProps, true, 512, JSON_THROW_ON_ERROR)['ttl_hours'] ?? null)->toBe(168);
 });
+
+it('lists existing import batches for a batch including legacy_etl batches and enforces scope', function (): void {
+    $ctx = seedStudentsTestContext();
+    actAsStudentActor($ctx['principal']);
+
+    app(TenantContext::class)->setTenant($ctx['tenant']);
+    $legacyBatch = StudentImportBatch::query()->create([
+        'uploaded_by_user_id' => null,
+        'batch_id' => $ctx['batchAu']->id,
+        'source' => 'legacy_etl',
+        'source_key' => 'AU_2026_2029',
+        'filename' => 'legacy_etl_AU_2026_2029.sql',
+        'file_hash' => hash('sha256', 'AU_2026_2029'),
+        'status' => 'completed',
+        'total_rows' => 55,
+        'valid_rows' => 55,
+        'created_count' => 55,
+    ]);
+
+    $res = $this->withHeaders(['X-Tenant' => $ctx['tenant']->slug])
+        ->getJson("http://students-pr1.test/api/v1/student-imports?batch_id={$ctx['batchAu']->id}");
+
+    $res->assertOk()
+        ->assertJsonPath('data.0.id', $legacyBatch->id)
+        ->assertJsonPath('data.0.source', 'legacy_etl')
+        ->assertJsonPath('data.0.uploaded_by_user_id', null)
+        ->assertJsonPath('data.0.credentials_status', 'not_issued');
+
+    // Out-of-scope HOD (AU HOD cannot list ME batch imports)
+    actAsStudentActor($ctx['hodAu']);
+    $this->withHeaders(['X-Tenant' => $ctx['tenant']->slug])
+        ->getJson("http://students-pr1.test/api/v1/student-imports?batch_id={$ctx['batchMe']->id}")
+        ->assertForbidden();
+});

@@ -40,6 +40,7 @@ const mocks = vi.hoisted(() => ({
         preview: vi.fn(),
         commit: vi.fn(),
         get: vi.fn(),
+        list: vi.fn().mockResolvedValue({ data: [] }),
         issueCredentials: vi.fn(),
       },
     },
@@ -445,9 +446,12 @@ describe("BatchStudentsSection & StudentImportWizardDialog", () => {
       expect(screen.getByText("ReissuedPassword!99")).toBeTruthy();
     });
 
-    expect(mocks.client.students.imports.issueCredentials).toHaveBeenNthCalledWith(1, "01IMP409", undefined);
+    expect(mocks.client.students.imports.issueCredentials).toHaveBeenNthCalledWith(1, "01IMP409", {
+      ttl_hours: 48,
+    });
     expect(mocks.client.students.imports.issueCredentials).toHaveBeenNthCalledWith(2, "01IMP409", {
       reissue: true,
+      ttl_hours: 48,
     });
   });
 });

@@ -68,7 +68,7 @@ export function CredentialsPrintSheet({
         {skippedAlreadyLoggedIn > 0 && (
           <Alert>
             <AlertDescription>
-              Skipped {skippedAlreadyLoggedIn} student(s) who have already logged in.
+              Skipped {skippedAlreadyLoggedIn} student(s) (already logged in or suspended).
             </AlertDescription>
           </Alert>
         )}
@@ -90,44 +90,56 @@ export function CredentialsPrintSheet({
         </div>
       </div>
 
-      <div
-        className="grid gap-3 sm:grid-cols-2 print:grid-cols-2 print:gap-4"
-        aria-label="Printable student credentials slips"
-      >
-        {credentials.map((item) => (
-          <div
-            key={item.student_id}
-            className="rounded-lg border border-border bg-card p-4 text-card-foreground print:break-inside-avoid print:border-foreground/40"
-          >
-            <div className="flex items-start justify-between gap-2 border-b border-border pb-2">
-              <div>
-                <div className="text-sm font-semibold text-foreground">
-                  {item.name || item.registration_number}
+      <div className="space-y-4 print:space-y-0" aria-label="Printable student credentials slips">
+        {Array.from({ length: Math.ceil(credentials.length / 8) }, (_, pageIdx) => {
+          const slice = credentials.slice(pageIdx * 8, (pageIdx + 1) * 8);
+          const isLastPage = (pageIdx + 1) * 8 >= credentials.length;
+
+          return (
+            <div
+              key={pageIdx}
+              className={`grid gap-3 sm:grid-cols-2 print:grid-cols-2 print:gap-4 ${
+                isLastPage ? "" : "print:break-after-page"
+              }`}
+              data-print-page={pageIdx + 1}
+            >
+              {slice.map((item) => (
+                <div
+                  key={item.student_id}
+                  className="rounded-lg border border-border bg-card p-4 text-card-foreground print:break-inside-avoid print:border-foreground/40"
+                >
+                  <div className="flex items-start justify-between gap-2 border-b border-border pb-2">
+                    <div>
+                      <div className="text-sm font-semibold text-foreground">
+                        {item.name || item.registration_number}
+                      </div>
+                      <div className="text-xs text-muted-foreground">
+                        Adm: {item.admission_number}
+                      </div>
+                    </div>
+                    <span className="font-mono text-xs font-medium text-foreground">
+                      {item.registration_number}
+                    </span>
+                  </div>
+                  <div className="mt-3 space-y-1.5 text-xs">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-muted-foreground">Temporary Password</span>
+                      <code className="rounded bg-muted px-2 py-0.5 font-mono text-sm font-semibold text-foreground">
+                        {item.temporary_password}
+                      </code>
+                    </div>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-muted-foreground">Expires At</span>
+                      <span className="text-foreground">
+                        {new Date(item.expires_at).toLocaleString()}
+                      </span>
+                    </div>
+                  </div>
                 </div>
-                <div className="text-xs text-muted-foreground">
-                  Adm: {item.admission_number}
-                </div>
-              </div>
-              <span className="font-mono text-xs font-medium text-foreground">
-                {item.registration_number}
-              </span>
+              ))}
             </div>
-            <div className="mt-3 space-y-1.5 text-xs">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-muted-foreground">Temporary Password</span>
-                <code className="rounded bg-muted px-2 py-0.5 font-mono text-sm font-semibold text-foreground">
-                  {item.temporary_password}
-                </code>
-              </div>
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-muted-foreground">Expires At</span>
-                <span className="text-foreground">
-                  {new Date(item.expires_at).toLocaleString()}
-                </span>
-              </div>
-            </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
     </div>
   );
