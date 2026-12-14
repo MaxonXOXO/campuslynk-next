@@ -51,6 +51,18 @@ export function CredentialsPrintSheet({
     };
   }, [printed, onClear]);
 
+  React.useEffect(() => {
+    if (credentials.length === 0) {
+      document.body.classList.remove("printing-credentials-sheet");
+      return;
+    }
+
+    document.body.classList.add("printing-credentials-sheet");
+    return () => {
+      document.body.classList.remove("printing-credentials-sheet");
+    };
+  }, [credentials.length]);
+
   if (credentials.length === 0) {
     return null;
   }
@@ -61,7 +73,7 @@ export function CredentialsPrintSheet({
   };
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4" data-credentials-print-sheet="">
       <div className="space-y-3 print:hidden">
         <Alert variant="destructive">
           <RiAlertLine className="size-4" aria-hidden="true" />
