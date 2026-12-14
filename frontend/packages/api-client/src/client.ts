@@ -779,7 +779,7 @@ export function createApiClient(config: ApiClientConfig) {
         }),
       issueCredentials: (
         id: string,
-        body?: { reissue?: boolean },
+        body?: { reissue?: boolean; ttl_hours?: number | null },
         options?: RequestOptions,
       ) =>
         request<OperationResponse<operations['issueStudentBatchCredentials']>>(

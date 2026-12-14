@@ -5273,6 +5273,8 @@ export interface operations {
             content: {
                 "application/json": {
                     reissue?: boolean;
+                    /** @description Optional custom temporary password lifetime in hours (24-336); defaults to tenant setting or 48h. */
+                    ttl_hours?: number | null;
                 };
             };
         };

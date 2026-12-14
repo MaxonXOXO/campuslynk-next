@@ -6,6 +6,7 @@ namespace App\Modules\Students;
 
 use App\Core\Modules\Contracts\ModuleManifestContract;
 use App\Modules\Students\Console\Commands\EtlStudentsCommand;
+use App\Modules\Students\Console\Commands\EtlStudentsRollbackCommand;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
@@ -108,6 +109,7 @@ class StudentsModule extends ServiceProvider implements ModuleManifestContract
         if ($this->app->runningInConsole()) {
             $this->commands([
                 EtlStudentsCommand::class,
+                EtlStudentsRollbackCommand::class,
             ]);
         }
     }

@@ -3189,6 +3189,12 @@ paths:
               properties:
                 reissue:
                   type: boolean
+                ttl_hours:
+                  type: integer
+                  minimum: 24
+                  maximum: 336
+                  nullable: true
+                  description: Optional custom temporary password lifetime in hours (24-336); defaults to tenant setting or 48h.
       responses:
         '200':
           description: One-time printable credentials sheet payload

@@ -18,10 +18,10 @@ interface IssuesTemporaryPasswordContract
     /**
      * Compute the expiry timestamp for a newly issued temporary password.
      */
-    public function resolveExpiresAt(): Carbon;
+    public function resolveExpiresAt(?int $ttlHours = null): Carbon;
 
     /**
      * Issue and persist a temporary password on an existing user account.
      */
-    public function issue(User $user, ?string $explicitPassword = null): TemporaryPasswordResult;
+    public function issue(User $user, ?string $explicitPassword = null, ?int $ttlHours = null): TemporaryPasswordResult;
 }

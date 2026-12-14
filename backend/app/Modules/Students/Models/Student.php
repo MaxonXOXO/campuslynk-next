@@ -28,6 +28,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $guardian_name
  * @property string|null $guardian_relationship
  * @property string|null $guardian_mobile
+ * @property string|null $etl_run_id
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property-read BatchEnrollment|null $activeEnrollment
@@ -58,6 +59,7 @@ class Student extends Model
         'guardian_name',
         'guardian_relationship',
         'guardian_mobile',
+        'etl_run_id',
     ];
 
     /**

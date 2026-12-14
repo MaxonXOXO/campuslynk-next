@@ -49,8 +49,24 @@ final class TemporaryPasswordIssuer implements IssuesTemporaryPasswordContract
         return implode('', $chars);
     }
 
-    public function resolveExpiresAt(): Carbon
+    public const int MIN_CUSTOM_TTL_HOURS = 24;
+
+    public const int MAX_CUSTOM_TTL_HOURS = 336;
+
+    public function resolveExpiresAt(?int $ttlHours = null): Carbon
     {
+        if ($ttlHours !== null) {
+            if ($ttlHours < self::MIN_CUSTOM_TTL_HOURS || $ttlHours > self::MAX_CUSTOM_TTL_HOURS) {
+                throw new \InvalidArgumentException(sprintf(
+                    'Custom temporary password TTL must be between %d and %d hours.',
+                    self::MIN_CUSTOM_TTL_HOURS,
+                    self::MAX_CUSTOM_TTL_HOURS,
+                ));
+            }
+
+            return Carbon::now()->addHours($ttlHours);
+        }
+
         $ttlHours = Savepoint::attempt(static function (): int {
             /** @var TenantSetting|null $setting */
             $setting = TenantSetting::where('key', 'auth.temp_password_ttl_hours')->first();
@@ -73,11 +89,11 @@ final class TemporaryPasswordIssuer implements IssuesTemporaryPasswordContract
         return Carbon::now()->addHours($ttlHours);
     }
 
-    public function issue(User $user, ?string $explicitPassword = null): TemporaryPasswordResult
+    public function issue(User $user, ?string $explicitPassword = null, ?int $ttlHours = null): TemporaryPasswordResult
     {
         $wasGenerated = $explicitPassword === null || $explicitPassword === '';
         $plain = $wasGenerated ? $this->generatePassword() : $explicitPassword;
-        $expiresAt = $this->resolveExpiresAt();
+        $expiresAt = $this->resolveExpiresAt($ttlHours);
 
         $user->forceFill([
             'password' => Hash::make($plain),

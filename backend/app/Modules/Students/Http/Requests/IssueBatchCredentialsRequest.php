@@ -20,6 +20,7 @@ class IssueBatchCredentialsRequest extends FormRequest
     {
         return [
             'reissue' => ['sometimes', 'boolean'],
+            'ttl_hours' => ['sometimes', 'nullable', 'integer', 'min:24', 'max:336'],
         ];
     }
 }

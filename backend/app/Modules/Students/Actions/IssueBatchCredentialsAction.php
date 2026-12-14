@@ -53,7 +53,15 @@ final class IssueBatchCredentialsAction
         string $actorUserId,
         string $importBatchId,
         bool $reissue = false,
+        ?int $ttlHours = null,
     ): array {
+        if ($ttlHours !== null && ($ttlHours < 24 || $ttlHours > 336)) {
+            throw new StudentConflictException(
+                'Custom ttl_hours must be between 24 and 336 hours.',
+                'invalid-ttl-hours',
+                422,
+            );
+        }
         // Phase 1: Short FOR UPDATE claim transaction
         /** @var StudentImportBatch $batch */
         $batch = DB::connection('tenant')->transaction(function () use (
@@ -121,7 +129,8 @@ final class IssueBatchCredentialsAction
             $query->chunkById(50, function ($rows) use (
                 &$credentials,
                 &$failedStudents,
-                &$skippedAlreadyLoggedIn
+                &$skippedAlreadyLoggedIn,
+                $ttlHours
             ): void {
                 foreach ($rows as $row) {
                     /** @var Student|null $student */
@@ -140,10 +149,11 @@ final class IssueBatchCredentialsAction
                     $issued = DB::connection('tenant')->transaction(function () use (
                         $row,
                         $student,
+                        $ttlHours,
                         &$errorReason
                     ): ?array {
                         $result = Savepoint::attempt(
-                            fn (): array => $this->studentUserCreator->issueTemporaryPassword($student->user_id),
+                            fn (): array => $this->studentUserCreator->issueTemporaryPassword($student->user_id, $ttlHours),
                             static function (Throwable $e) use (&$errorReason): null {
                                 $errorReason = $e->getMessage() ?: 'Failed to issue temporary password.';
 
@@ -200,7 +210,8 @@ final class IssueBatchCredentialsAction
                 $allSucceeded,
                 $issuedCount,
                 $skippedAlreadyLoggedIn,
-                $failedCount
+                $failedCount,
+                $ttlHours
             ): void {
                 /** @var StudentImportBatch|null $locked */
                 $locked = StudentImportBatch::query()
@@ -233,6 +244,7 @@ final class IssueBatchCredentialsAction
                             'issued_count' => $issuedCount,
                             'skipped_already_logged_in' => $skippedAlreadyLoggedIn,
                             'failed_count' => $failedCount,
+                            'ttl_hours' => $ttlHours,
                         ])
                         ->log($reissue
                             ? 'Reissued temporary credentials for student import batch.'

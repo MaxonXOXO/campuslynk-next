@@ -40,6 +40,34 @@ final class LegacyStudentDryRunService
      */
     public function execute(PDO $sourcePdo, array $classroomMap): array
     {
+        $plan = $this->buildPlan($sourcePdo, $classroomMap);
+
+        return [
+            'ok' => $plan['ok'],
+            'preflight' => $plan['preflight'],
+            'report' => $plan['report'],
+        ];
+    }
+
+    /**
+     * Build the full pre-flight, dry-run report, and normalized creatable row list.
+     *
+     * @param  array<string, array{department_code: string, start_year: int, expected_semester: int}>  $classroomMap
+     * @return array{
+     *     ok: bool,
+     *     preflight: array{
+     *         ok: bool,
+     *         errors: list<string>,
+     *         checked_branches: list<string>,
+     *         mapped_classrooms: int
+     *     },
+     *     report: array<string, mixed>|null,
+     *     resolved_classrooms: array<string, array{batch_id: string, department_id: string, department_code: string, start_year: int, current_semester: int}>,
+     *     creatable_rows: list<array<string, mixed>>
+     * }
+     */
+    public function buildPlan(PDO $sourcePdo, array $classroomMap): array
+    {
         $preflight = $this->runPreflight($sourcePdo, $classroomMap);
 
         if (! $preflight['ok']) {
@@ -52,10 +80,12 @@ final class LegacyStudentDryRunService
                     'mapped_classrooms' => count($classroomMap),
                 ],
                 'report' => null,
+                'resolved_classrooms' => [],
+                'creatable_rows' => [],
             ];
         }
 
-        /** @var array<string, array{batch_id: string, department_code: string, start_year: int, current_semester: int}> $resolvedClassrooms */
+        /** @var array<string, array{batch_id: string, department_id: string, department_code: string, start_year: int, current_semester: int}> $resolvedClassrooms */
         $resolvedClassrooms = $preflight['resolved_classrooms'];
 
         $sourceRows = $this->fetchSourceStudents($sourcePdo);
@@ -143,9 +173,12 @@ final class LegacyStudentDryRunService
         $wouldSkipExisting = 0;
         $quarantinedRows = [];
         $clearedFieldRows = [];
+        $semesterDriftRows = [];
+        $creatableRows = [];
         $warningsSummary = [];
         $byBranch = [];
         $byClassroom = [];
+        $byBatch = [];
         $byStatus = ['active' => 0, 'suspended' => 0];
         $byAdmissionType = ['regular' => 0, 'let' => 0];
         $identifierCounts = [
@@ -248,6 +281,7 @@ final class LegacyStudentDryRunService
 
             // Field-level sanitization & conflict resolution (row stays importable).
             $sbteRaw = trim((string) ($row['sbte_reg_no'] ?? ''));
+            $resolvedSbte = null;
             $hasSbte = false;
             if ($sbteRaw !== '') {
                 $sbteNorm = $this->normaliseIdentifier($sbteRaw);
@@ -257,10 +291,12 @@ final class LegacyStudentDryRunService
                     $addCleared($admLabel, 'sbte_number', 'sbte_duplicate_in_tenant_cleared');
                 } else {
                     $hasSbte = true;
+                    $resolvedSbte = $sbteRaw;
                 }
             }
 
             $emailRaw = trim((string) ($row['email'] ?? ''));
+            $resolvedEmail = null;
             $hasEmail = false;
             if ($emailRaw !== '') {
                 if ($this->formatter->isSyntheticEmail($emailRaw)) {
@@ -273,18 +309,22 @@ final class LegacyStudentDryRunService
                         $addCleared($admLabel, 'email', 'email_collision_in_tenant_cleared');
                     } else {
                         $hasEmail = true;
+                        $resolvedEmail = $emailRaw;
                     }
                 }
             }
 
             $batchMeta = $resolvedClassrooms[$classroomId];
             $roll = $this->parsePositiveInt($row['roll_no'] ?? null);
+            $resolvedRoll = $roll;
             if ($roll !== null) {
                 $rollKey = $batchMeta['batch_id'].'|'.$roll;
                 if (($rollCountsByBatch[$rollKey] ?? 0) > 1) {
                     $addCleared($admLabel, 'roll_number', 'roll_number_collision_in_source_cleared');
+                    $resolvedRoll = null;
                 } elseif (isset($existingRollByBatch[$rollKey])) {
                     $addCleared($admLabel, 'roll_number', 'roll_number_collision_in_tenant_cleared');
+                    $resolvedRoll = null;
                 }
             }
 
@@ -312,21 +352,37 @@ final class LegacyStudentDryRunService
                 }
             }
 
-            if ($this->hasInvalidDate($row['date_of_birth'] ?? null)) {
+            $dobInvalid = $this->hasInvalidDate($row['date_of_birth'] ?? null);
+            if ($dobInvalid) {
                 $addCleared($admLabel, 'date_of_birth', 'invalid_date_of_birth_cleared');
             }
-            if ($this->hasInvalidDate($row['date_of_joining'] ?? null)) {
+            $dojInvalid = $this->hasInvalidDate($row['date_of_joining'] ?? null);
+            if ($dojInvalid) {
                 $addCleared($admLabel, 'date_of_joining', 'invalid_date_of_joining_cleared');
             }
 
+            $rowSemester = $this->parsePositiveInt($row['semester'] ?? null);
+            if ($rowSemester !== null && $rowSemester !== $batchMeta['current_semester']) {
+                $semesterDriftRows[] = [
+                    'admission_number' => $admLabel,
+                    'reason_code' => 'SEMESTER_DRIFT',
+                ];
+                $addWarning('SEMESTER_DRIFT');
+            }
+
+            $statusReason = null;
             if ($statusRaw === 'pending') {
                 $addWarning('legacy_pending_mapped_to_suspended');
+                $statusReason = 'Legacy status Pending';
+            } elseif ($statusRaw === 'suspended') {
+                $statusReason = 'Legacy status Suspended';
             }
 
             $wouldCreate++;
             $branch = $batchMeta['department_code'];
             $byBranch[$branch] = ($byBranch[$branch] ?? 0) + 1;
             $byClassroom[$classroomId] = ($byClassroom[$classroomId] ?? 0) + 1;
+            $byBatch[$batchMeta['batch_id']] = ($byBatch[$batchMeta['batch_id']] ?? 0) + 1;
             $byStatus[$mappedStatus]++;
             $byAdmissionType[$admissionType]++;
 
@@ -338,10 +394,40 @@ final class LegacyStudentDryRunService
             if ($hasEmail) {
                 $identifierCounts['email']++;
             }
+
+            $quotaRaw = trim((string) ($row['quota'] ?? ''));
+            $guardianNameRaw = trim((string) ($row['guardian_name'] ?? ''));
+            $guardianRelRaw = trim((string) ($row['guardian_relationship'] ?? ''));
+            $admYear = $this->parsePositiveInt($row['admission_year'] ?? null) ?? $batchMeta['start_year'];
+
+            $creatableRows[] = [
+                'classroom_id' => $classroomId,
+                'batch_id' => $batchMeta['batch_id'],
+                'department_id' => $batchMeta['department_id'],
+                'department_code' => $branch,
+                'name' => $nameRaw,
+                'email' => $resolvedEmail,
+                'admission_number' => $admRaw,
+                'registration_number' => $regRaw,
+                'sbte_number' => $resolvedSbte,
+                'admission_year' => $admYear,
+                'admission_type' => $admissionType,
+                'quota' => $quotaRaw !== '' ? $quotaRaw : null,
+                'roll_number' => $resolvedRoll,
+                'phone' => $phoneRes['value'],
+                'date_of_birth' => $dobInvalid ? null : $this->normaliseDate($row['date_of_birth'] ?? null),
+                'date_of_joining' => $dojInvalid ? null : $this->normaliseDate($row['date_of_joining'] ?? null),
+                'guardian_name' => $guardianNameRaw !== '' ? mb_substr($guardianNameRaw, 0, 120) : null,
+                'guardian_relationship' => $guardianRelRaw !== '' ? mb_substr($guardianRelRaw, 0, 50) : null,
+                'guardian_mobile' => $guardianPhoneRes['value'],
+                'status' => $mappedStatus,
+                'status_reason' => $statusReason,
+            ];
         }
 
         ksort($byBranch);
         ksort($byClassroom);
+        ksort($byBatch);
         ksort($warningsSummary);
 
         return [
@@ -364,13 +450,17 @@ final class LegacyStudentDryRunService
                 ],
                 'by_branch' => $byBranch,
                 'by_classroom' => $byClassroom,
+                'by_batch' => $byBatch,
                 'by_status' => $byStatus,
                 'by_admission_type' => $byAdmissionType,
                 'identifiers' => $identifierCounts,
                 'warnings_summary' => $warningsSummary,
+                'semester_drift_rows' => $semesterDriftRows,
                 'quarantined_rows' => $quarantinedRows,
                 'cleared_field_rows' => $clearedFieldRows,
             ],
+            'resolved_classrooms' => $resolvedClassrooms,
+            'creatable_rows' => $creatableRows,
         ];
     }
 
@@ -458,6 +548,7 @@ final class LegacyStudentDryRunService
 
             $resolvedClassrooms[$classroomId] = [
                 'batch_id' => $batch['id'],
+                'department_id' => $batch['department_id'],
                 'department_code' => $batch['department_code'],
                 'start_year' => $batch['start_year'],
                 'current_semester' => $batch['current_semester'],
@@ -576,5 +667,18 @@ final class LegacyStudentDryRunService
         $dt = DateTimeImmutable::createFromFormat('!Y-m-d', $raw);
 
         return $dt === false || $dt->format('Y-m-d') !== $raw;
+    }
+
+    private function normaliseDate(mixed $value): ?string
+    {
+        if ($value === null) {
+            return null;
+        }
+        $raw = trim((string) $value);
+        if ($raw === '' || $raw === '0000-00-00') {
+            return null;
+        }
+
+        return $raw;
     }
 }
