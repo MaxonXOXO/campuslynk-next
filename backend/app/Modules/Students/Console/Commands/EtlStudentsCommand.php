@@ -141,6 +141,17 @@ final class EtlStudentsCommand extends Command
                 $summary['failed'],
                 $summary['cleared_fields_count'],
             ));
+
+            if ($summary['failed'] > 0) {
+                $this->error('Failed rows:');
+                /** @var list<array{admission_number: string, reason_code: string}> $failedRows */
+                $failedRows = $report['failed_rows'] ?? [];
+                foreach ($failedRows as $failedRow) {
+                    $this->line(sprintf(' - %s (%s)', $failedRow['admission_number'], $failedRow['reason_code']));
+                }
+
+                return self::FAILURE;
+            }
         } else {
             $this->info('ETL dry-run completed (zero tenant writes).');
             $this->line(sprintf(

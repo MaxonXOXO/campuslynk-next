@@ -90,4 +90,6 @@ INSERT INTO `students` (
 -- 8. R26 Sem 2 student with empty SBTE & empty phone
 ('26CE3001', '3001/26', 'Fixture R26 Eight', '3001@carmelpoly.in', '$2y$10$syntheticbcryptplaceholderhash00000000000000000000004', NULL, 'CE', 2026, '2026-07-01', 'Regular', 'GN', 1, '2008-06-10', 'CE_2026_2029', 2, 'Approved', NULL, NULL, NULL, NULL),
 -- 9. Quarantined: blank name
-('26CE3002', '3002/26', '   ', '3002@carmelpoly.in', '$2y$10$syntheticbcryptplaceholderhash00000000000000000000005', NULL, 'CE', 2026, NULL, 'Regular', NULL, 2, NULL, 'CE_2026_2029', 2, 'Approved', NULL, NULL, NULL, NULL);
+('26CE3002', '3002/26', '   ', '3002@carmelpoly.in', '$2y$10$syntheticbcryptplaceholderhash00000000000000000000005', NULL, 'CE', 2026, NULL, 'Regular', NULL, 2, NULL, 'CE_2026_2029', 2, 'Approved', NULL, NULL, NULL, NULL),
+-- 10. Cross-kind collision: sbte_reg_no equals row 1 adm_no (1001/24)
+('26CE3003', '3003/26', 'Fixture Cross Kind Ten', '3003@carmelpoly.in', '$2y$10$syntheticbcryptplaceholderhash00000000000000000000006', NULL, 'CE', 2026, '2026-07-01', 'Regular', 'GN', 3, '2008-07-15', 'CE_2026_2029', 2, 'Approved', '1001/24', NULL, NULL, NULL);
