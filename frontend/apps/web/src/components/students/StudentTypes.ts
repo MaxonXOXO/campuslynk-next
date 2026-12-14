@@ -5,7 +5,9 @@ export type StudentImportBatchItem = components["schemas"]["StudentImportBatch"]
 export type CreateStudentPayload = components["schemas"]["CreateStudentRequest"];
 export type UpdateStudentPayload = components["schemas"]["UpdateStudentRequest"];
 export type BatchCredentialsData = components["schemas"]["BatchCredentialsEnvelope"]["data"];
-export type IssuedCredentialItem = BatchCredentialsData["credentials"][number];
+export type IssuedCredentialItem = Omit<BatchCredentialsData["credentials"][number], "name"> & {
+  name?: string;
+};
 export type FailedCredentialItem = BatchCredentialsData["failed_students"][number];
 
 export interface StudentImportPreviewRow {

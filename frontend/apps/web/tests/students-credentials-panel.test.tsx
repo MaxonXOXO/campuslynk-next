@@ -2,12 +2,15 @@ import React from "react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { ApiError, type OperationResponse, type operations } from "@academic-suite/api-client";
+import { ApiError, type operations } from "@academic-suite/api-client";
 import { renderWithQueryClient } from "./helpers/query-wrapper";
 import { StudentImportHistoryCard } from "../src/components/students/StudentImportHistoryCard";
 import { CredentialsPrintSheet } from "../src/components/students/CredentialsPrintSheet";
 
-type IssueCredentialsResponse = OperationResponse<operations["issueStudentBatchCredentials"]>;
+type IssueCredentialsResponse =
+  operations["issueStudentBatchCredentials"]["responses"]["200"]["content"]["application/json"] & {
+    links?: { self?: string };
+  };
 
 beforeAll(() => {
   if (typeof globalThis.ResizeObserver === "undefined") {
