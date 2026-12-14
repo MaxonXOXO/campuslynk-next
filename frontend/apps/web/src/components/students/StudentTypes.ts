@@ -4,6 +4,9 @@ export type StudentItem = components["schemas"]["Student"];
 export type StudentImportBatchItem = components["schemas"]["StudentImportBatch"];
 export type CreateStudentPayload = components["schemas"]["CreateStudentRequest"];
 export type UpdateStudentPayload = components["schemas"]["UpdateStudentRequest"];
+export type BatchCredentialsData = components["schemas"]["BatchCredentialsEnvelope"]["data"];
+export type IssuedCredentialItem = BatchCredentialsData["credentials"][number];
+export type FailedCredentialItem = BatchCredentialsData["failed_students"][number];
 
 export interface StudentImportPreviewRow {
   row_number: number;
@@ -20,15 +23,6 @@ export interface StudentImportPreviewRow {
   };
   warnings: string[];
   errors: string[];
-}
-
-export interface IssuedCredentialItem {
-  student_id: string;
-  name?: string;
-  admission_number: string;
-  registration_number: string;
-  temporary_password: string;
-  expires_at: string;
 }
 
 export function getStudentErrorMessage(error: unknown, fallback: string): string {

@@ -4,6 +4,7 @@ import * as React from "react";
 import {
   Alert,
   AlertDescription,
+  AlertTitle,
   Button,
   Dialog,
   DialogContent,
@@ -18,7 +19,7 @@ import { useApiClient } from "@/lib/auth/session-provider";
 import { CredentialsPrintSheet } from "./CredentialsPrintSheet";
 import {
   getStudentErrorMessage,
-  type IssuedCredentialItem,
+  type BatchCredentialsData,
   type StudentImportBatchItem,
 } from "./StudentTypes";
 
@@ -50,12 +51,12 @@ export function IssueCredentialsDialog({
   const [issuing, setIssuing] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const [step, setStep] = React.useState<"confirm" | "reissue" | "sheet">("confirm");
-  const [issuedCredentials, setIssuedCredentials] = React.useState<IssuedCredentialItem[]>([]);
-  const [skippedCount, setSkippedCount] = React.useState(0);
+  const [credentialsResult, setCredentialsResult] = React.useState<BatchCredentialsData | null>(
+    null
+  );
 
   const clearCredentials = React.useCallback(() => {
-    setIssuedCredentials([]);
-    setSkippedCount(0);
+    setCredentialsResult(null);
   }, []);
 
   React.useEffect(() => {
@@ -69,8 +70,7 @@ export function IssueCredentialsDialog({
 
   React.useEffect(() => {
     return () => {
-      setIssuedCredentials([]);
-      setSkippedCount(0);
+      setCredentialsResult(null);
     };
   }, []);
 
@@ -85,9 +85,7 @@ export function IssueCredentialsDialog({
         ...(reissue ? { reissue: true } : {}),
         ttl_hours: ttlHours,
       });
-      const data = res.data;
-      setIssuedCredentials(data.credentials ?? []);
-      setSkippedCount(data.skipped_already_logged_in ?? 0);
+      setCredentialsResult(res.data);
       setStep("sheet");
       onIssued?.();
     } catch (err) {
@@ -104,6 +102,16 @@ export function IssueCredentialsDialog({
       setIssuing(false);
     }
   };
+
+  const issuedSlips = credentialsResult?.credentials ?? [];
+  const hasEmptyWithIssuedBug =
+    credentialsResult !== null &&
+    credentialsResult.issued_count > 0 &&
+    issuedSlips.length === 0;
+  const hasNoEligible =
+    credentialsResult !== null &&
+    credentialsResult.issued_count === 0 &&
+    issuedSlips.length === 0;
 
   return (
     <Dialog
@@ -214,12 +222,40 @@ export function IssueCredentialsDialog({
                 or printed.
               </DialogDescription>
             </DialogHeader>
-            <CredentialsPrintSheet
-              credentials={issuedCredentials}
-              skippedAlreadyLoggedIn={skippedCount}
-              batchLabel={batchLabel}
-              onClear={clearCredentials}
-            />
+
+            {hasEmptyWithIssuedBug && (
+              <Alert variant="destructive">
+                <RiAlertLine className="size-4" aria-hidden="true" />
+                <AlertTitle>Credentials Sheet Unavailable</AlertTitle>
+                <AlertDescription>
+                  The sheet could not be displayed. Use Reissue to generate a new one.
+                </AlertDescription>
+              </Alert>
+            )}
+
+            {hasNoEligible && (
+              <Alert>
+                <AlertTitle>No Eligible Students</AlertTitle>
+                <AlertDescription>
+                  No temporary credentials were issued (all students in this batch may have already
+                  logged in or are suspended).
+                </AlertDescription>
+              </Alert>
+            )}
+
+            {issuedSlips.length > 0 && (
+              <CredentialsPrintSheet
+                credentials={issuedSlips}
+                skippedAlreadyLoggedIn={credentialsResult?.skipped_already_logged_in ?? 0}
+                isPartial={credentialsResult?.is_partial ?? false}
+                failedStudents={credentialsResult?.failed_students ?? []}
+                batchLabel={batchLabel}
+                onClear={() => {
+                  clearCredentials();
+                  onClose();
+                }}
+              />
+            )}
           </>
         )}
       </DialogContent>
