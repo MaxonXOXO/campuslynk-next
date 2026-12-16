@@ -10,13 +10,12 @@ use App\Modules\Identity\Models\Permission;
 use App\Modules\Identity\Models\Role;
 use App\Modules\Identity\Models\RoleAssignment;
 use App\Modules\Identity\Models\User;
+use App\Modules\Organisation\Actions\CreateBatchAction;
 use App\Modules\Organisation\Database\Seeders\KeralaPolytechnicProfileSeeder;
 use App\Modules\Organisation\Models\AcademicYear;
-use App\Modules\Organisation\Models\Batch;
 use App\Modules\Organisation\Models\Department;
 use App\Modules\Organisation\Models\Program;
 use App\Modules\Organisation\Models\Regulation;
-use App\Modules\Organisation\Services\ScopePathBuilder;
 use Illuminate\Support\Carbon;
 use Tests\Feature\Tenancy\TenancyTestHelper;
 
@@ -204,39 +203,27 @@ describe('Audit Logs API', function () {
         $reg = Regulation::firstOrFail();
         $ay = AcademicYear::firstOrFail();
 
-        $pathBuilder = app(ScopePathBuilder::class);
+        $createBatch = app(CreateBatchAction::class);
 
-        $ceS1Paths = $pathBuilder->computeBatchPaths($ceDept->id, 1, 'b_ce_s1_test');
-        $ceS1Batch = Batch::create([
-            'program_id' => $dceProg->id,
-            'home_department_id' => $ceDept->id,
-            'managing_department_id' => $genAided->id,
-            'academic_year_id' => $ay->id,
-            'regulation_id' => $reg->id,
-            'name' => 'CE 2026 S1',
-            'entry_type' => 'regular',
-            'current_semester' => 1,
-            'status' => 'active',
-            'scope_label' => 'b_ce_s1_test',
-            'home_path' => $ceS1Paths['home_path'],
-            'managing_path' => $ceS1Paths['managing_path'],
-        ]);
+        $ceS1Batch = $createBatch->execute(
+            programId: $dceProg->id,
+            homeDepartmentId: $ceDept->id,
+            academicYearId: $ay->id,
+            regulationId: $reg->id,
+            name: 'CE 2026 S1',
+            entryType: 'regular',
+            currentSemester: 1,
+        );
 
-        $meS3Paths = $pathBuilder->computeBatchPaths($meDept->id, 3, 'b_me_s3_test');
-        $meS3Batch = Batch::create([
-            'program_id' => $dmeProg->id,
-            'home_department_id' => $meDept->id,
-            'managing_department_id' => $meDept->id,
-            'academic_year_id' => $ay->id,
-            'regulation_id' => $reg->id,
-            'name' => 'ME 2025 S3',
-            'entry_type' => 'regular',
-            'current_semester' => 3,
-            'status' => 'active',
-            'scope_label' => 'b_me_s3_test',
-            'home_path' => $meS3Paths['home_path'],
-            'managing_path' => $meS3Paths['managing_path'],
-        ]);
+        $meS3Batch = $createBatch->execute(
+            programId: $dmeProg->id,
+            homeDepartmentId: $meDept->id,
+            academicYearId: $ay->id,
+            regulationId: $reg->id,
+            name: 'ME 2025 S3',
+            entryType: 'regular',
+            currentSemester: 3,
+        );
 
         $s1Tutor = User::create([
             'type' => 'staff',
@@ -361,6 +348,7 @@ describe('Audit Logs API', function () {
         $this->tenantContext->setTenant($this->tenant);
 
         foreach (['academic_coordinator', 'lecturer', 'student'] as $roleKey) {
+            $this->tenantContext->setTenant($this->tenant);
             $user = User::create([
                 'type' => $roleKey === 'student' ? 'student' : 'staff',
                 'name' => "Test {$roleKey}",
