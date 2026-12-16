@@ -53,6 +53,7 @@ return [
         'api.v1.principal.appoint',
         'api.v1.principal.replace',
         'api.v1.role-assignments.store',
+        'api.v1.role-assignments.replace',
         'api.v1.role-assignments.destroy',
         'api.v1.programs.store',
         'api.v1.programs.update',

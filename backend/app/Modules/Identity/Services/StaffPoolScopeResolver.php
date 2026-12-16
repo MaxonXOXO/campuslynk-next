@@ -6,6 +6,7 @@ namespace App\Modules\Identity\Services;
 
 use App\Core\Tenancy\Models\TenantSetting;
 use App\Modules\Identity\Exceptions\UnauthorizedDelegationException;
+use App\Modules\Identity\Models\RoleAssignment;
 use App\Modules\Identity\Models\User;
 use InvalidArgumentException;
 
@@ -63,10 +64,25 @@ final class StaffPoolScopeResolver
             return;
         }
 
-        if (! $this->authorizer->canAccessUser($assigner, 'identity.role.assign', $targetUser)) {
-            throw new UnauthorizedDelegationException(
-                "Target staff member [{$targetUser->id}] is outside your department scope under the current appointments.staff_pool_scope setting."
-            );
+        if ($this->authorizer->canAccessUser($assigner, 'identity.role.assign', $targetUser)) {
+            return;
         }
+
+        // Completely unassigned active staff (no active role assignments and no requested_department_id)
+        // can be appointed into the assigner's department; staff linked to another department are rejected.
+        $hasAnyActiveAssignment = RoleAssignment::query()
+            ->active()
+            ->where('user_id', $targetUser->id)
+            ->exists();
+        $hasRequestedDept = is_string($targetUser->staffProfile?->requested_department_id)
+            && $targetUser->staffProfile->requested_department_id !== '';
+
+        if (! $hasAnyActiveAssignment && ! $hasRequestedDept) {
+            return;
+        }
+
+        throw new UnauthorizedDelegationException(
+            "Target staff member [{$targetUser->id}] is outside your department scope under the current appointments.staff_pool_scope setting."
+        );
     }
 }
