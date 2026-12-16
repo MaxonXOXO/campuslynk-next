@@ -167,13 +167,16 @@ describe('Tenant Settings API', function () {
             ->and($res->json('data.token_summary.active_users_with_tokens_count'))->toBeGreaterThanOrEqual(1);
     });
 
-    it('rejects non-super-admin callers on GET and PUT /settings with 403', function () {
+    it('allows principal to manage appointments.staff_pool_scope only and rejects auth.* and lower roles with 403', function () {
         $pToken = $this->principal->createToken('p_tok')->plainTextToken;
 
-        $this->withHeaders([
+        $pList = $this->withHeaders([
             'Authorization' => "Bearer {$pToken}",
             'X-Tenant' => 'tenant_setapi',
-        ])->getJson('http://setapi.test/api/v1/settings')->assertForbidden();
+        ])->getJson('http://setapi.test/api/v1/settings')->assertOk();
+
+        expect($pList->json('data.settings'))->toHaveKey('appointments.staff_pool_scope')
+            ->and($pList->json('data.settings'))->not->toHaveKey('auth.staff_self_registration_enabled');
 
         $this->withHeaders([
             'Authorization' => "Bearer {$pToken}",
@@ -181,5 +184,14 @@ describe('Tenant Settings API', function () {
         ])->putJson('http://setapi.test/api/v1/settings/auth.staff_self_registration_daily_cap', [
             'value' => ['cap' => 50],
         ])->assertForbidden();
+
+        $this->withHeaders([
+            'Authorization' => "Bearer {$pToken}",
+            'X-Tenant' => 'tenant_setapi',
+        ])->putJson('http://setapi.test/api/v1/settings/appointments.staff_pool_scope', [
+            'value' => ['scope' => 'institution'],
+            'reason' => 'Allow cross-department lecturer appointments',
+        ])->assertOk()
+            ->assertJsonPath('data.value.scope', 'institution');
     });
 });

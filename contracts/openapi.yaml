@@ -1854,6 +1854,70 @@ paths:
         '422':
           $ref: '#/components/responses/ProblemDetails'
 
+  /role-assignments/replace:
+    post:
+      operationId: replaceRoleAssignment
+      summary: Atomically end the active singleton role assignment and assign a replacement
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReplaceRoleInput'
+      responses:
+        '200':
+          description: Singleton role replaced successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RoleAssignmentEnvelope'
+        '401':
+          $ref: '#/components/responses/ProblemDetails'
+        '403':
+          $ref: '#/components/responses/ProblemDetails'
+        '409':
+          $ref: '#/components/responses/ProblemDetails'
+        '422':
+          $ref: '#/components/responses/ProblemDetails'
+
+  /staff-picker:
+    get:
+      operationId: listStaffPicker
+      summary: Minimal non-PII staff picker for role appointments governed by appointments.staff_pool_scope
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: search
+          in: query
+          required: true
+          schema:
+            type: string
+            minLength: 2
+            maxLength: 100
+        - name: per_page
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 25
+            default: 15
+      responses:
+        '200':
+          description: Paginated minimal staff picker candidates
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StaffPickerEnvelope'
+        '401':
+          $ref: '#/components/responses/ProblemDetails'
+        '403':
+          $ref: '#/components/responses/ProblemDetails'
+        '422':
+          $ref: '#/components/responses/ProblemDetails'
+
   /role-assignments/{id}:
     delete:
       operationId: deleteRoleAssignment
@@ -4503,6 +4567,92 @@ components:
         order_record:
           type: string
           nullable: true
+
+    ReplaceRoleInput:
+      type: object
+      required: [user_id, role_key, scope_type, scope_label, reason]
+      properties:
+        user_id:
+          type: string
+        role_key:
+          type: string
+        scope_type:
+          type: string
+          enum: [institution, stream, department, batch, sub_batch, course_offering, workshop_section, own]
+        scope_label:
+          type: string
+        scope_id:
+          type: string
+          nullable: true
+        reason:
+          type: string
+          minLength: 5
+          maxLength: 500
+        order_record:
+          type: string
+          nullable: true
+
+    StaffPickerDepartment:
+      type: object
+      required: [id, code, name, scope_label]
+      properties:
+        id:
+          type: string
+        code:
+          type: string
+        name:
+          type: string
+        scope_label:
+          type: string
+
+    StaffPickerItem:
+      type: object
+      required: [id, name, department, designations]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        department:
+          allOf:
+            - $ref: '#/components/schemas/StaffPickerDepartment'
+          nullable: true
+        designations:
+          type: array
+          items:
+            type: string
+
+    StaffPickerEnvelope:
+      type: object
+      required: [data, meta, links]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/StaffPickerItem'
+        meta:
+          type: object
+          required: [current_page, last_page, per_page, total, pool_scope]
+          properties:
+            current_page:
+              type: integer
+            last_page:
+              type: integer
+            per_page:
+              type: integer
+            total:
+              type: integer
+            pool_scope:
+              type: string
+              enum: [department, institution]
+            timestamp:
+              type: string
+              format: date-time
+        links:
+          type: object
+          properties:
+            self:
+              type: string
 
     RoleAssignmentUserSummary:
       type: object

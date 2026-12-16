@@ -812,6 +812,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/role-assignments/replace": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Atomically end the active singleton role assignment and assign a replacement */
+        post: operations["replaceRoleAssignment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff-picker": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Minimal non-PII staff picker for role appointments governed by appointments.staff_pool_scope */
+        get: operations["listStaffPicker"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/role-assignments/{id}": {
         parameters: {
             query?: never;
@@ -1872,6 +1906,44 @@ export interface components {
             /** Format: date-time */
             valid_to?: string | null;
             order_record?: string | null;
+        };
+        ReplaceRoleInput: {
+            user_id: string;
+            role_key: string;
+            /** @enum {string} */
+            scope_type: "institution" | "stream" | "department" | "batch" | "sub_batch" | "course_offering" | "workshop_section" | "own";
+            scope_label: string;
+            scope_id?: string | null;
+            reason: string;
+            order_record?: string | null;
+        };
+        StaffPickerDepartment: {
+            id: string;
+            code: string;
+            name: string;
+            scope_label: string;
+        };
+        StaffPickerItem: {
+            id: string;
+            name: string;
+            department: components["schemas"]["StaffPickerDepartment"] | null;
+            designations: string[];
+        };
+        StaffPickerEnvelope: {
+            data: components["schemas"]["StaffPickerItem"][];
+            meta: {
+                current_page: number;
+                last_page: number;
+                per_page: number;
+                total: number;
+                /** @enum {string} */
+                pool_scope: "department" | "institution";
+                /** Format: date-time */
+                timestamp?: string;
+            };
+            links: {
+                self?: string;
+            };
         };
         RoleAssignmentUserSummary: {
             id: string;
@@ -4191,6 +4263,60 @@ export interface operations {
             };
             403: components["responses"]["ProblemDetails"];
             409: components["responses"]["ProblemDetails"];
+            422: components["responses"]["ProblemDetails"];
+        };
+    };
+    replaceRoleAssignment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReplaceRoleInput"];
+            };
+        };
+        responses: {
+            /** @description Singleton role replaced successfully */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoleAssignmentEnvelope"];
+                };
+            };
+            401: components["responses"]["ProblemDetails"];
+            403: components["responses"]["ProblemDetails"];
+            409: components["responses"]["ProblemDetails"];
+            422: components["responses"]["ProblemDetails"];
+        };
+    };
+    listStaffPicker: {
+        parameters: {
+            query: {
+                search: string;
+                per_page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Paginated minimal staff picker candidates */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffPickerEnvelope"];
+                };
+            };
+            401: components["responses"]["ProblemDetails"];
+            403: components["responses"]["ProblemDetails"];
             422: components["responses"]["ProblemDetails"];
         };
     };

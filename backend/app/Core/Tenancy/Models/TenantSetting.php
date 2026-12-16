@@ -32,6 +32,7 @@ class TenantSetting extends Model
         'auth.staff_self_registration_enabled' => 'auth-staff-self-registration-enabled.schema.json',
         'auth.staff_self_registration_daily_cap' => 'auth-staff-self-registration-daily-cap.schema.json',
         'auth.rejected_resubmit_cooldown_days' => 'auth-rejected-resubmit-cooldown-days.schema.json',
+        'appointments.staff_pool_scope' => 'appointments-staff-pool-scope.schema.json',
         'institution_profile' => 'institution-profile.schema.json',
         'calendar_basics' => 'calendar-basics.schema.json',
         'signup_policy' => 'signup-policy.schema.json',

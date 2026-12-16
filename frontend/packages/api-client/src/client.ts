@@ -312,6 +312,15 @@ export function createApiClient(config: ApiClientConfig) {
       }),
   };
 
+  const staffPicker = {
+    list: (query: { search: string; per_page?: number }, options?: RequestOptions) =>
+      request<OperationResponse<operations['listStaffPicker']>>('/staff-picker', {
+        method: 'GET',
+        query,
+        ...options,
+      }),
+  };
+
   const roles = {
     list: (options?: RequestOptions) =>
       request<OperationResponse<operations['listRoles']>>('/roles', {
@@ -329,6 +338,12 @@ export function createApiClient(config: ApiClientConfig) {
       }),
     create: (body: OperationRequestBody<operations['createRoleAssignment']>, options?: RequestOptions) =>
       request<OperationResponse<operations['createRoleAssignment']>>('/role-assignments', {
+        method: 'POST',
+        body,
+        ...options,
+      }),
+    replace: (body: OperationRequestBody<operations['replaceRoleAssignment']>, options?: RequestOptions) =>
+      request<OperationResponse<operations['replaceRoleAssignment']>>('/role-assignments/replace', {
         method: 'POST',
         body,
         ...options,
@@ -400,6 +415,7 @@ export function createApiClient(config: ApiClientConfig) {
   const identity = {
     users,
     staffImports,
+    staffPicker,
     roles,
     roleAssignments,
     principal,
