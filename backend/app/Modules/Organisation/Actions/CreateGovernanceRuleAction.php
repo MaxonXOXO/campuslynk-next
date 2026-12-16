@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Organisation\Actions;
 
+use App\Core\Audit\ScopedActivity;
 use App\Modules\Organisation\Events\GovernanceRuleUpdated;
 use App\Modules\Organisation\Exceptions\GovernanceRuleOverlapException;
 use App\Modules\Organisation\Models\DepartmentSemesterGovernance;
@@ -46,7 +47,7 @@ final class CreateGovernanceRuleAction
                 $this->recomputer->recomputeForHomeDepartment($homeDepartmentId);
 
                 if ($actor instanceof Model) {
-                    activity('organisation')
+                    ScopedActivity::log('organisation')
                         ->performedOn($created)
                         ->causedBy($actor)
                         ->log("Created department semester governance rule [{$created->id}].");

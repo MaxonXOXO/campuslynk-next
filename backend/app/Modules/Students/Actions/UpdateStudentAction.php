@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Students\Actions;
 
+use App\Core\Audit\ScopedActivity;
 use App\Modules\Identity\Contracts\CreatesStudentUserContract;
 use App\Modules\Students\Exceptions\StudentConflictException;
 use App\Modules\Students\Models\BatchEnrollment;
@@ -32,7 +33,7 @@ final class UpdateStudentAction
             throw new StudentConflictException('Student has no active batch enrollment.', 'no-active-enrollment', 422);
         }
 
-        $this->authorizer->authorizeBatch($actor, $enrollment->batch_id, 'students.student.update');
+        $batch = $this->authorizer->authorizeBatch($actor, $enrollment->batch_id, 'students.student.update');
 
         $warnings = [];
 
@@ -99,6 +100,7 @@ final class UpdateStudentAction
             $registrationNumber,
             $sbteNumber,
             $email,
+            $batch,
             $phone,
             $guardianMobile
         ): Student {
@@ -130,7 +132,12 @@ final class UpdateStudentAction
                 sbteNumber: $sbteNumber,
             );
 
-            activity('students')
+            ScopedActivity::log(
+                'students',
+                departmentScopeLabel: $batch['managing_department_scope_label'],
+                batchScopeLabel: $batch['scope_label'],
+                subjectUserId: $student->user_id,
+            )
                 ->event('student.updated')
                 ->performedOn($student)
                 ->log("Updated student [{$student->registration_number}].");

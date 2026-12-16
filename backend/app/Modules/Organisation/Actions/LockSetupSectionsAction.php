@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Organisation\Actions;
 
+use App\Core\Audit\ScopedActivity;
 use App\Modules\Organisation\Exceptions\SetupNotCompletedException;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Support\Carbon;
@@ -56,7 +57,7 @@ final class LockSetupSectionsAction
             }
 
             if ($expiredSections !== []) {
-                activity('organisation')
+                ScopedActivity::log('organisation')
                     ->event('setup.locked')
                     ->withProperties([
                         'sections' => $expiredSections,
@@ -85,7 +86,7 @@ final class LockSetupSectionsAction
             $setupSetting->save();
 
             if ($lockedNow !== []) {
-                activity('organisation')
+                ScopedActivity::log('organisation')
                     ->causedBy($actorId)
                     ->event('setup.locked')
                     ->withProperties([

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Identity\Http\Controllers;
 
+use App\Core\Audit\ScopedActivity;
 use App\Core\Http\ProblemDetails;
 use App\Modules\Identity\Actions\ImpersonateUserAction;
 use App\Modules\Identity\Http\Requests\ImpersonateRequest;
@@ -108,7 +109,8 @@ class ImpersonationController
 
             PersonalAccessToken::where('impersonation_session_id', $session->id)->delete();
 
-            activity('security')
+            ScopedActivity::log('security', subjectUserId: $session->target_user_id)
+                ->event('impersonation.stopped')
                 ->performedOn($session)
                 ->causedBy($user)
                 ->log("Terminated impersonation session [{$session->id}] ({$session->ended_by}).");
@@ -134,7 +136,8 @@ class ImpersonationController
                     ]);
             }
 
-            activity('security')
+            ScopedActivity::log('security', subjectUserId: $user->id)
+                ->event('impersonation.stopped')
                 ->performedOn($user)
                 ->log("Concluded impersonation token [{$token->id}] for user [{$user->name}].");
 

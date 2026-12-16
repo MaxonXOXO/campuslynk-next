@@ -14,6 +14,7 @@ interface BatchLookupContract
      *     department_id: string,
      *     department_code: string,
      *     department_scope_label: string,
+     *     managing_department_scope_label: string,
      *     scope_label: string,
      *     start_year: int,
      *     current_semester: int,

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Identity\Actions;
 
+use App\Core\Audit\ScopedActivity;
 use App\Core\Tenancy\TenantContext;
 use App\Modules\Identity\Contracts\ChangesPasswordContract;
 use App\Modules\Identity\Contracts\IssuesTemporaryPasswordContract;
@@ -58,7 +59,7 @@ final class ChangePasswordAction implements ChangesPasswordContract
         $user->forceFill($updates)->save();
 
         if ($wasFirstActivation) {
-            activity('security')
+            ScopedActivity::log('security', subjectUserId: $user->id)
                 ->event('user.first_login_activated')
                 ->performedOn($user)
                 ->causedBy($user)
@@ -82,7 +83,7 @@ final class ChangePasswordAction implements ChangesPasswordContract
             $user->tokens()->delete();
         }
 
-        activity('security')
+        ScopedActivity::log('security', subjectUserId: $user->id)
             ->event('user.password_changed')
             ->performedOn($user)
             ->causedBy($user)

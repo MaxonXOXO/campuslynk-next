@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Students\Actions;
 
+use App\Core\Audit\ScopedActivity;
 use App\Modules\Identity\Contracts\CreatesStudentUserContract;
 use App\Modules\Students\Exceptions\StudentConflictException;
 use App\Modules\Students\Models\BatchEnrollment;
@@ -155,7 +156,12 @@ final class CreateStudentAction
                 'enrolled_at' => Carbon::now(),
             ]);
 
-            activity('students')
+            ScopedActivity::log(
+                'students',
+                departmentScopeLabel: $batch['managing_department_scope_label'],
+                batchScopeLabel: $batch['scope_label'],
+                subjectUserId: $user->id,
+            )
                 ->event('student.created')
                 ->performedOn($created)
                 ->withProperties([

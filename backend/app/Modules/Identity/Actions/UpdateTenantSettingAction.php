@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Identity\Actions;
 
+use App\Core\Audit\ScopedActivity;
 use App\Core\Tenancy\Models\TenantSetting;
 use App\Modules\Identity\Models\User;
 use App\Modules\Identity\Services\AuditPropertyRedactor;
@@ -64,7 +65,7 @@ final class UpdateTenantSettingAction
                 ]);
             }
 
-            activity('identity')
+            ScopedActivity::log('identity')
                 ->causedBy($actor)
                 ->event('setting.updated')
                 ->withProperties(AuditPropertyRedactor::redact([

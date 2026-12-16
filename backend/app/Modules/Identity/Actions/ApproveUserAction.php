@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace App\Modules\Identity\Actions;
 
+use App\Core\Audit\ScopedActivity;
 use App\Modules\Identity\Contracts\IssuesTemporaryPasswordContract;
 use App\Modules\Identity\Events\UserApproved;
 use App\Modules\Identity\Exceptions\UserLifecycleConflictException;
 use App\Modules\Identity\Models\User;
+use App\Modules\Identity\Services\IdentityAuditScope;
 use App\Modules\Identity\Services\UserAuditScopeResolver;
 use Illuminate\Support\Facades\DB;
 
@@ -40,7 +42,11 @@ final class ApproveUserAction
 
         $scope = $this->scopeResolver->resolveForUser($target);
 
-        activity('identity')
+        ScopedActivity::log(
+            'identity',
+            departmentScopeLabel: IdentityAuditScope::departmentForUser($target),
+            subjectUserId: $target->id,
+        )
             ->event('user.approved')
             ->performedOn($target)
             ->causedBy($actor)

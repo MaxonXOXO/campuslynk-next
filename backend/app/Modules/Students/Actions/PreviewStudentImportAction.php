@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Students\Actions;
 
+use App\Core\Audit\ScopedActivity;
 use App\Modules\Identity\Contracts\CreatesStudentUserContract;
 use App\Modules\Students\Exceptions\StudentConflictException;
 use App\Modules\Students\Models\BatchEnrollment;
@@ -285,6 +286,7 @@ final class PreviewStudentImportAction
         /** @var StudentImportBatch $importBatch */
         $importBatch = DB::connection('tenant')->transaction(function () use (
             $actorUserId,
+            $batch,
             $batchId,
             $file,
             $fileHash,
@@ -308,7 +310,11 @@ final class PreviewStudentImportAction
                 'duplicate_rows' => $duplicateCount,
             ]);
 
-            activity('students')
+            ScopedActivity::log(
+                'students',
+                departmentScopeLabel: $batch['managing_department_scope_label'],
+                batchScopeLabel: $batch['scope_label'],
+            )
                 ->event('student_import.previewed')
                 ->performedOn($created)
                 ->withProperties([

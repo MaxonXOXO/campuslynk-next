@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Identity\Actions;
 
+use App\Core\Audit\ScopedActivity;
 use App\Core\Tenancy\TenantContext;
 use App\Modules\Identity\Contracts\IssuesTemporaryPasswordContract;
 use App\Modules\Identity\Exceptions\UnauthorizedDelegationException;
@@ -58,7 +59,7 @@ final class ResetUserPasswordAction
 
         $scope = $this->scopeResolver->resolveForUser($targetUser);
 
-        activity('security')
+        ScopedActivity::log('security', subjectUserId: $targetUser->id)
             ->event('temp_password.reset')
             ->performedOn($targetUser)
             ->causedBy($actor)

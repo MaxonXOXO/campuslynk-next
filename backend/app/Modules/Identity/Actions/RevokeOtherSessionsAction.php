@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Identity\Actions;
 
+use App\Core\Audit\ScopedActivity;
 use App\Modules\Identity\Models\PersonalAccessToken;
 use App\Modules\Identity\Models\User;
 use App\Modules\Identity\Services\DeviceLabelResolver;
@@ -33,7 +34,7 @@ final class RevokeOtherSessionsAction
             $revokedCount++;
         }
 
-        activity('security')
+        ScopedActivity::log('security', subjectUserId: $user->id)
             ->event('session.revoked_others')
             ->performedOn($user)
             ->causedBy($user)

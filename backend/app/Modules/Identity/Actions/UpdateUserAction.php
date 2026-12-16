@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Modules\Identity\Actions;
 
+use App\Core\Audit\ScopedActivity;
 use App\Modules\Identity\Models\User;
+use App\Modules\Identity\Services\IdentityAuditScope;
 use App\Modules\Identity\Services\UserAuditScopeResolver;
 
 final class UpdateUserAction
@@ -41,7 +43,11 @@ final class UpdateUserAction
             $properties['new_values'] = $newValues;
         }
 
-        activity('identity')
+        ScopedActivity::log(
+            'identity',
+            departmentScopeLabel: IdentityAuditScope::departmentForUser($user),
+            subjectUserId: $user->id,
+        )
             ->event('user.updated')
             ->performedOn($user)
             ->causedBy($updater)

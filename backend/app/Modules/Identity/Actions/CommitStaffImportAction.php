@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Identity\Actions;
 
+use App\Core\Audit\ScopedActivity;
 use App\Modules\Identity\Exceptions\UserLifecycleConflictException;
 use App\Modules\Identity\Jobs\CommitStaffImportJob;
 use App\Modules\Identity\Models\StaffImportBatch;
@@ -59,7 +60,7 @@ final class CommitStaffImportAction
             }
             $locked->save();
 
-            activity('identity')
+            ScopedActivity::log('identity')
                 ->event('staff_import.committed')
                 ->performedOn($locked)
                 ->causedBy($actor)

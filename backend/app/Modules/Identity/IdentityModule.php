@@ -93,6 +93,7 @@ class IdentityModule extends ServiceProvider implements ModuleManifestContract
             'identity.online_status.view',
             'identity.audit_log.view',
             'identity.audit.view',
+            'audit.forensic.view',
         ];
     }
 
@@ -145,10 +146,12 @@ class IdentityModule extends ServiceProvider implements ModuleManifestContract
             'hod' => [
                 'identity.user.view',
                 'identity.role.assign',
+                'identity.audit.view',
             ],
             'gen_dept_coordinator' => [
                 'identity.user.view',
                 'identity.role.assign',
+                'identity.audit.view',
             ],
             'academic_coordinator' => [
                 'identity.user.view',
@@ -159,6 +162,7 @@ class IdentityModule extends ServiceProvider implements ModuleManifestContract
                 'identity.user.approve',
                 'identity.user.suspend',
                 'identity.user.reset_password',
+                'identity.audit.view',
             ],
         ];
     }

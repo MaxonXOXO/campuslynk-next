@@ -1349,6 +1349,9 @@ export interface components {
             causer_id?: string | null;
             causer_name?: string | null;
             causer_email?: string | null;
+            department_scope_label?: string | null;
+            batch_scope_label?: string | null;
+            subject_user_id?: string | null;
             properties: {
                 [key: string]: unknown;
             };

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Identity\Actions;
 
+use App\Core\Audit\ScopedActivity;
 use App\Core\Storage\Models\FileRecord;
 use App\Core\Storage\Services\FileStorageService;
 use App\Core\Tenancy\TenantContext;
@@ -94,7 +95,7 @@ final class UploadMyAvatarAction
                     });
                 }
 
-                activity('identity')
+                ScopedActivity::log('identity', subjectUserId: $user->id)
                     ->causedBy($user)
                     ->performedOn($user)
                     ->event('user.avatar_updated')

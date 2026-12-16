@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Identity\Actions;
 
+use App\Core\Audit\ScopedActivity;
 use App\Modules\Identity\Models\StaffImportBatch;
 use App\Modules\Identity\Models\StaffImportRow;
 use App\Modules\Identity\Models\User;
@@ -223,7 +224,7 @@ final class PreviewStaffImportAction
             return $createdBatch;
         });
 
-        activity('identity')
+        ScopedActivity::log('identity')
             ->event('staff_import.previewed')
             ->performedOn($batch)
             ->causedBy($actor)

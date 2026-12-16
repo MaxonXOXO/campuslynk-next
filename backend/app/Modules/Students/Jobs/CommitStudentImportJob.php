@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace App\Modules\Students\Jobs;
 
 use App\Core\Audit\Savepoint;
+use App\Core\Audit\ScopedActivity;
 use App\Core\Tenancy\Jobs\TenantJob;
 use App\Modules\Identity\Contracts\CreatesStudentUserContract;
+use App\Modules\Organisation\Contracts\BatchLookupContract;
 use App\Modules\Students\Models\BatchEnrollment;
 use App\Modules\Students\Models\Student;
 use App\Modules\Students\Models\StudentImportBatch;
@@ -22,13 +24,17 @@ final class CommitStudentImportJob extends TenantJob
         public readonly string $actorUserId,
     ) {}
 
-    public function handle(CreatesStudentUserContract $studentUserCreator): void
-    {
+    public function handle(
+        CreatesStudentUserContract $studentUserCreator,
+        BatchLookupContract $batchLookup,
+    ): void {
         /** @var StudentImportBatch|null $batch */
         $batch = StudentImportBatch::query()->find($this->batchId);
         if ($batch === null || $batch->status === 'completed') {
             return;
         }
+
+        $batchInfo = $batchLookup->findBatch($batch->batch_id);
 
         DB::connection('tenant')->transaction(static function () use ($batch): void {
             $batch->forceFill([
@@ -66,6 +72,7 @@ final class CommitStudentImportJob extends TenantJob
             ->orderBy('row_number')
             ->chunkById(50, function ($rows) use (
                 $batch,
+                $batchInfo,
                 $studentUserCreator,
                 &$createdCount,
                 &$skippedCount,
@@ -77,6 +84,7 @@ final class CommitStudentImportJob extends TenantJob
                         $result = DB::connection('tenant')->transaction(function () use (
                             $row,
                             $batch,
+                            $batchInfo,
                             $studentUserCreator
                         ): string {
                             $payload = $row->payload;
@@ -178,7 +186,12 @@ final class CommitStudentImportJob extends TenantJob
                                 'created_student_id' => $student->id,
                             ]);
 
-                            activity('students')
+                            ScopedActivity::log(
+                                'students',
+                                departmentScopeLabel: $batchInfo['managing_department_scope_label'] ?? null,
+                                batchScopeLabel: $batchInfo['scope_label'] ?? null,
+                                subjectUserId: $createdUser->id,
+                            )
                                 ->event('student.created')
                                 ->performedOn($student)
                                 ->withProperties([
