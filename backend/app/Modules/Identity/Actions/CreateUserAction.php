@@ -37,6 +37,10 @@ final class CreateUserAction
             : $explicitPassword;
         $expiresAt = $this->temporaryPasswordIssuer->resolveExpiresAt();
 
+        $toHash = $wasGenerated
+            ? $this->temporaryPasswordIssuer->normalise($plainPassword)
+            : $plainPassword;
+
         /** @var User $user */
         $user = User::create([
             'type' => (string) $attributes['type'],
@@ -44,7 +48,7 @@ final class CreateUserAction
             'email' => ! empty($attributes['email']) ? strtolower((string) $attributes['email']) : null,
             'mobile' => ! empty($attributes['mobile']) ? (string) $attributes['mobile'] : null,
             'registration_number' => ! empty($attributes['registration_number']) ? (string) $attributes['registration_number'] : null,
-            'password' => Hash::make($plainPassword),
+            'password' => Hash::make($toHash),
             'must_change_password' => true,
             'temporary_password_expires_at' => $expiresAt,
             'status' => 'active',

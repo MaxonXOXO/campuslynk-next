@@ -6,6 +6,7 @@ namespace App\Modules\Identity\Actions;
 
 use App\Core\Tenancy\TenantContext;
 use App\Modules\Identity\Contracts\ChangesPasswordContract;
+use App\Modules\Identity\Contracts\IssuesTemporaryPasswordContract;
 use App\Modules\Identity\Events\PasswordChanged;
 use App\Modules\Identity\Exceptions\AuthenticationException;
 use App\Modules\Identity\Models\PersonalAccessToken;
@@ -16,7 +17,8 @@ use Illuminate\Support\Facades\Hash;
 final class ChangePasswordAction implements ChangesPasswordContract
 {
     public function __construct(
-        protected TenantContext $tenantContext
+        protected TenantContext $tenantContext,
+        protected IssuesTemporaryPasswordContract $temporaryPasswordIssuer,
     ) {}
 
     /**
@@ -32,8 +34,13 @@ final class ChangePasswordAction implements ChangesPasswordContract
         ?PersonalAccessToken $currentToken = null,
         bool $revokeOtherSessions = true
     ): void {
-        // 1. Verify current password
-        if (! Hash::check($currentPassword, $user->password)) {
+        // 1. Verify current password (normalise only while account still uses temporary password)
+        $currentValid = $user->must_change_password
+            ? (Hash::check($this->temporaryPasswordIssuer->normalise($currentPassword), $user->password)
+                || Hash::check($currentPassword, $user->password))
+            : Hash::check($currentPassword, $user->password);
+
+        if (! $currentValid) {
             throw new AuthenticationException('Current password is incorrect.');
         }
 
