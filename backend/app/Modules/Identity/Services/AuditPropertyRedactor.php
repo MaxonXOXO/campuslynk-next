@@ -20,15 +20,15 @@ final class AuditPropertyRedactor
     ];
 
     /** @var list<string> */
-    private const FULL_MASK_PII_KEYS = [
+    private const FULL_MASK_PII_FRAGMENTS = [
+        'birth',
         'dob',
-        'date_of_birth',
+        'aadhaar',
+        'address',
     ];
 
     /** @var list<string> */
-    private const LAST4_MASK_PII_KEYS = [
-        'guardian_mobile',
-        'guardian_phone',
+    private const LAST4_MASK_PII_FRAGMENTS = [
         'phone',
         'mobile',
     ];
@@ -89,12 +89,30 @@ final class AuditPropertyRedactor
 
     private static function isFullMaskPiiKey(string $key): bool
     {
-        return in_array(strtolower($key), self::FULL_MASK_PII_KEYS, true);
+        $lower = strtolower($key);
+        if ($lower === 'ip_address') {
+            return false;
+        }
+
+        foreach (self::FULL_MASK_PII_FRAGMENTS as $fragment) {
+            if (str_contains($lower, $fragment)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private static function isLast4MaskPiiKey(string $key): bool
     {
-        return in_array(strtolower($key), self::LAST4_MASK_PII_KEYS, true);
+        $lower = strtolower($key);
+        foreach (self::LAST4_MASK_PII_FRAGMENTS as $fragment) {
+            if (str_contains($lower, $fragment)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private static function maskLast4(mixed $value): string

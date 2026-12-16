@@ -268,7 +268,11 @@ describe('Audit Logs API', function () {
             ->withProperties([
                 'batch_id' => $ceS1Batch->id,
                 'date_of_birth' => '2007-05-14',
+                'birth_place' => 'Kottayam',
                 'guardian_mobile' => '9876543210',
+                'guardian_phone_number' => '9123456780',
+                'aadhaar_number' => '123456789012',
+                'home_address' => '42 College Road',
             ])
             ->log('S1 student created');
 
@@ -294,7 +298,11 @@ describe('Audit Logs API', function () {
         expect($genDescs)->toContain('S1 student created')
             ->and($genDescs)->not->toContain('ME S3 student created', 'Untagged legacy event')
             ->and($genRes->json('data.0.properties.date_of_birth'))->toBe('[REDACTED]')
-            ->and($genRes->json('data.0.properties.guardian_mobile'))->toBe('******3210');
+            ->and($genRes->json('data.0.properties.birth_place'))->toBe('[REDACTED]')
+            ->and($genRes->json('data.0.properties.aadhaar_number'))->toBe('[REDACTED]')
+            ->and($genRes->json('data.0.properties.home_address'))->toBe('[REDACTED]')
+            ->and($genRes->json('data.0.properties.guardian_mobile'))->toBe('******3210')
+            ->and($genRes->json('data.0.properties.guardian_phone_number'))->toBe('******6780');
 
         // 2. CE Home HOD sees S1 (via home_path), not ME S3, not untagged, with PII masked
         $this->app['auth']->forgetGuards();
@@ -308,6 +316,7 @@ describe('Audit Logs API', function () {
         expect($ceDescs)->toContain('S1 student created')
             ->and($ceDescs)->not->toContain('ME S3 student created', 'Untagged legacy event')
             ->and($ceRes->json('data.0.properties.date_of_birth'))->toBe('[REDACTED]')
+            ->and($ceRes->json('data.0.properties.guardian_phone_number'))->toBe('******6780')
             ->and($ceRes->json('data.0.properties.guardian_mobile'))->toBe('******3210');
 
         // 3. S1 Tutor sees S1 only, with PII masked
@@ -322,6 +331,8 @@ describe('Audit Logs API', function () {
         expect($s1TutorDescs)->toContain('S1 student created')
             ->and($s1TutorDescs)->not->toContain('ME S3 student created', 'Untagged legacy event')
             ->and($s1TutorRes->json('data.0.properties.date_of_birth'))->toBe('[REDACTED]')
+            ->and($s1TutorRes->json('data.0.properties.home_address'))->toBe('[REDACTED]')
+            ->and($s1TutorRes->json('data.0.properties.guardian_phone_number'))->toBe('******6780')
             ->and($s1TutorRes->json('data.0.properties.guardian_mobile'))->toBe('******3210');
 
         // 4. ME HOD and ME Tutor do not see S1
