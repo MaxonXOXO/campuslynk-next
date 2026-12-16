@@ -86,7 +86,7 @@ it('issues a one-time temporary password on POST /users when omitted, never expo
         $userId = (string) $createRes->json('data.id');
 
         expect($tempPassword)->not->toBeEmpty()
-            ->and(strlen($tempPassword))->toBeGreaterThanOrEqual(16)
+            ->and($tempPassword)->toMatch('/^[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$/')
             ->and($expiresAt)->not->toBeNull()
             ->and($createRes->json('data.must_change_password'))->toBeTrue()
             ->and($createRes->json('data.temporary_password_expires_at'))->not->toBeNull();

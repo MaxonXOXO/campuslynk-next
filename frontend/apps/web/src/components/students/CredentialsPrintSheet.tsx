@@ -155,7 +155,7 @@ export function CredentialsPrintSheet({
                   <div className="mt-3 space-y-1.5 text-xs">
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-muted-foreground">Temporary Password</span>
-                      <code className="rounded bg-muted px-2 py-0.5 font-mono text-sm font-semibold text-foreground">
+                      <code className="rounded bg-muted px-2 py-0.5 font-mono text-sm font-semibold tracking-wider text-foreground">
                         {item.temporary_password}
                       </code>
                     </div>
@@ -165,6 +165,9 @@ export function CredentialsPrintSheet({
                         {new Date(item.expires_at).toLocaleString()}
                       </span>
                     </div>
+                    <p className="text-[11px] text-muted-foreground">
+                      Hyphens are optional; valid until the expiry shown.
+                    </p>
                   </div>
                 </div>
               ))}
