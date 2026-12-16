@@ -14,6 +14,7 @@ use App\Modules\Identity\Models\RoleAssignment;
 use App\Modules\Identity\Models\User;
 use App\Modules\Identity\Services\IdentityAuditScope;
 use App\Modules\Identity\Services\ScopeAuthorizer;
+use App\Modules\Identity\Services\StaffPoolScopeResolver;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Carbon;
 use InvalidArgumentException;
@@ -21,7 +22,8 @@ use InvalidArgumentException;
 final class AssignRoleAction
 {
     public function __construct(
-        protected ScopeAuthorizer $authorizer
+        protected ScopeAuthorizer $authorizer,
+        protected StaffPoolScopeResolver $staffPool,
     ) {}
 
     public function execute(
@@ -49,9 +51,10 @@ final class AssignRoleAction
             throw new InvalidArgumentException("Role [{$targetRole->key}] is disabled.");
         }
 
-        // 1. Delegation matrix verification (unless explicitly bypassed during system bootstrap)
+        // 1. Delegation matrix verification & staff-pool enforcement (unless bypassed during system bootstrap)
         if (! $bypassDelegationCheck) {
             $this->verifyDelegation($assigner, $targetRole, $scopeType, $scopeLabel, $scopeId, $orderRecord);
+            $this->staffPool->enforceTargetPool($assigner, $targetUser, $targetRole->key);
         }
 
         // 2. Insert assignment with singleton exclusion constraint safety

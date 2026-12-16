@@ -397,6 +397,8 @@ describe('Academic Suite API Client', () => {
       commitStudentImport: () => client.students.imports.commit,
       getStudentImport: () => client.students.imports.get,
       issueStudentBatchCredentials: () => client.students.imports.issueCredentials,
+      replaceRoleAssignment: () => client.identity.roleAssignments.replace,
+      listStaffPicker: () => client.identity.staffPicker.list,
     };
 
     const missingOperations: string[] = [];

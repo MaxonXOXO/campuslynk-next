@@ -30,7 +30,16 @@ class RequirePermission
             ], 401, ['Content-Type' => 'application/problem+json']);
         }
 
-        if (! $this->authorizer->can($user, $permission)) {
+        $candidates = array_values(array_filter(array_map('trim', explode('|', $permission))));
+        $allowed = false;
+        foreach ($candidates as $candidate) {
+            if ($this->authorizer->can($user, $candidate)) {
+                $allowed = true;
+                break;
+            }
+        }
+
+        if (! $allowed) {
             return response()->json([
                 'type' => ProblemDetails::type('forbidden'),
                 'title' => 'Forbidden',

@@ -9,12 +9,15 @@ use App\Modules\Identity\Actions\UpdateTenantSettingAction;
 use App\Modules\Identity\Http\Requests\UpdateTenantSettingRequest;
 use App\Modules\Identity\Models\User;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 
 class TenantSettingController
 {
-    public function index(GetTenantSettingsAction $action): JsonResponse
+    public function index(Request $request, GetTenantSettingsAction $action): JsonResponse
     {
-        $result = $action->execute();
+        /** @var User $actor */
+        $actor = $request->user();
+        $result = $action->execute($actor);
 
         return response()->json([
             'data' => $result,

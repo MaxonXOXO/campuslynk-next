@@ -6,8 +6,10 @@ namespace App\Modules\Identity\Http\Controllers;
 
 use App\Core\Http\ProblemDetails;
 use App\Modules\Identity\Actions\AssignRoleAction;
+use App\Modules\Identity\Actions\ReplaceRoleAction;
 use App\Modules\Identity\Actions\RevokeRoleAction;
 use App\Modules\Identity\Http\Requests\AssignRoleRequest;
+use App\Modules\Identity\Http\Requests\ReplaceRoleRequest;
 use App\Modules\Identity\Http\Requests\RevokeRoleAssignmentRequest;
 use App\Modules\Identity\Http\Requests\RevokeRoleRequest;
 use App\Modules\Identity\Http\Resources\RoleAssignmentResource;
@@ -156,6 +158,48 @@ class RoleAssignmentController
                 'timestamp' => now()->toIso8601String(),
             ],
         ], Response::HTTP_CREATED);
+    }
+
+    public function replace(ReplaceRoleRequest $request, ReplaceRoleAction $action): JsonResponse
+    {
+        /** @var User $assigner */
+        $assigner = $request->user();
+
+        /** @var User $targetUser */
+        $targetUser = User::findOrFail((string) $request->validated('user_id'));
+
+        /** @var Role $role */
+        $role = Role::where('key', (string) $request->validated('role_key'))->firstOrFail();
+
+        try {
+            $result = $action->execute(
+                assigner: $assigner,
+                targetUser: $targetUser,
+                targetRole: $role,
+                scopeType: (string) $request->validated('scope_type'),
+                scopeLabel: (string) $request->validated('scope_label'),
+                reason: (string) $request->validated('reason'),
+                scopeId: $request->validated('scope_id') ? (string) $request->validated('scope_id') : null,
+                orderRecord: $request->validated('order_record') ? (string) $request->validated('order_record') : null,
+            );
+        } catch (\InvalidArgumentException $e) {
+            return response()->json([
+                'type' => ProblemDetails::type('unprocessable'),
+                'title' => 'Unprocessable Content',
+                'status' => Response::HTTP_UNPROCESSABLE_ENTITY,
+                'detail' => $e->getMessage(),
+            ], Response::HTTP_UNPROCESSABLE_ENTITY, ['Content-Type' => 'application/problem+json']);
+        }
+
+        $result['assignment']->load(['role', 'user', 'assignedByUser']);
+
+        return response()->json([
+            'data' => new RoleAssignmentResource($result['assignment']),
+            'meta' => [
+                'previous_assignment_id' => $result['previous_assignment_id'],
+                'timestamp' => now()->toIso8601String(),
+            ],
+        ], Response::HTTP_OK);
     }
 
     public function revoke(RevokeRoleRequest $request, RevokeRoleAction $action): JsonResponse

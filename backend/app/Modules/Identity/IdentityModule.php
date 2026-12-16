@@ -94,6 +94,8 @@ class IdentityModule extends ServiceProvider implements ModuleManifestContract
             'identity.audit_log.view',
             'identity.audit.view',
             'audit.forensic.view',
+            'identity.settings.auth.manage',
+            'identity.settings.appointments.manage',
         ];
     }
 
@@ -121,6 +123,8 @@ class IdentityModule extends ServiceProvider implements ModuleManifestContract
                 'identity.online_status.view',
                 'identity.audit_log.view',
                 'identity.audit.view',
+                'identity.settings.auth.manage',
+                'identity.settings.appointments.manage',
             ],
             'principal' => [
                 'identity.user.view',
@@ -136,6 +140,7 @@ class IdentityModule extends ServiceProvider implements ModuleManifestContract
                 'identity.online_status.view',
                 'identity.audit_log.view',
                 'identity.audit.view',
+                'identity.settings.appointments.manage',
             ],
             'admin' => [
                 'identity.user.view',

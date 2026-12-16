@@ -125,3 +125,8 @@ Revisit this decision when the dedicated **Self-Registration module** begins con
 
 - **Synchronous audit assumption:** The transactional audit guarantee assumes `activitylog.enabled = true` and `activitylog.buffer.enabled = false` (`ACTIVITYLOG_BUFFER_ENABLED=false`). The `signup_policy.defaults_initialized` event must be persisted synchronously on the tenant connection. Buffered logging flushes outside the completion transaction and does not provide this atomicity guarantee.
 - **Late-failure rollback:** An exception after the audit insert or after the last status query rolls back the policy, setup completion markers, and audit together. Retrying the failed completion creates exactly one policy and one initialization event. Existing policy values and recorded timestamps retain their preservation semantics.
+
+## Addendum (2026-12-16): Appointment Staff Pool Setting (`appointments.staff_pool_scope`)
+- Registers `'appointments.staff_pool_scope' => 'appointments-staff-pool-scope.schema.json'` in `TenantSetting::SCHEMA_MAP` (`app/Core/Tenancy/Models/TenantSetting.php`), backed by `contracts/json-schemas/appointments-staff-pool-scope.schema.json` (`{ "scope": "department" | "institution" }`, default `"department"`).
+- Splits `/api/v1/settings` permissions so `identity.settings.auth.manage` (`super_admin` only) continues governing `auth.*` settings, while `identity.settings.appointments.manage` (`super_admin` and `principal`) governs `appointments.staff_pool_scope`.
+- Changes to `appointments.staff_pool_scope` are audited via `setting.updated` (`ScopedActivity::log('identity')`) and are not retroactive on existing active role assignments.

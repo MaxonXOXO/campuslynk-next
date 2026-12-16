@@ -8,12 +8,18 @@ use App\Core\Audit\ScopedActivity;
 use App\Core\Tenancy\Models\TenantSetting;
 use App\Modules\Identity\Models\User;
 use App\Modules\Identity\Services\AuditPropertyRedactor;
+use App\Modules\Identity\Services\ScopeAuthorizer;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
 
 final class UpdateTenantSettingAction
 {
+    public function __construct(
+        private readonly ScopeAuthorizer $authorizer,
+    ) {}
+
     /**
      * @param  array<string, mixed>  $value
      * @return array{key: string, value: array<string, mixed>, is_default: bool, updated_at: string|null}
@@ -24,6 +30,11 @@ final class UpdateTenantSettingAction
             throw ValidationException::withMessages([
                 'key' => ["Setting [{$key}] is not editable via the settings API."],
             ]);
+        }
+
+        $requiredPermission = GetTenantSettingsAction::requiredPermissionForKey($key);
+        if (! $this->authorizer->can($actor, $requiredPermission)) {
+            throw new AuthorizationException("You do not have permission [{$requiredPermission}] to update setting [{$key}].");
         }
 
         $trimmedReason = is_string($reason) ? trim($reason) : null;

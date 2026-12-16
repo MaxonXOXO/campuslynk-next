@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.campuslynk.net/json-schemas/appointments-staff-pool-scope.schema.json",
+  "title": "AppointmentsStaffPoolScope",
+  "description": "Controls whether role assignment pickers and actions allow department-scoped staff only or institution-wide active staff.",
+  "type": "object",
+  "required": ["scope"],
+  "properties": {
+    "scope": {
+      "type": "string",
+      "enum": ["department", "institution"]
+    }
+  },
+  "additionalProperties": false
+}

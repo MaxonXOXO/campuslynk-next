@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace App\Modules\Identity\Actions;
 
 use App\Core\Tenancy\Models\TenantSetting;
+use App\Modules\Identity\Models\User;
+use App\Modules\Identity\Services\ScopeAuthorizer;
 use Illuminate\Support\Facades\DB;
 
 final class GetTenantSettingsAction
 {
     /**
-     * Whitelisted auth.* settings editable via /api/v1/settings.
+     * Whitelisted settings editable via /api/v1/settings.
      * Note: signup_policy is intentionally excluded per ADR-0016 amendment.
      *
      * @var array<string, array<string, mixed>>
@@ -21,7 +23,21 @@ final class GetTenantSettingsAction
         'auth.rejected_resubmit_cooldown_days' => ['days' => 7],
         'auth.token_lifetime_web_hours' => ['hours' => 12],
         'auth.token_lifetime_mobile_days' => ['days' => 30],
+        'appointments.staff_pool_scope' => ['scope' => 'department'],
     ];
+
+    public function __construct(
+        private readonly ScopeAuthorizer $authorizer,
+    ) {}
+
+    public static function requiredPermissionForKey(string $key): string
+    {
+        if (str_starts_with($key, 'appointments.')) {
+            return 'identity.settings.appointments.manage';
+        }
+
+        return 'identity.settings.auth.manage';
+    }
 
     /**
      * @return array{
@@ -29,16 +45,31 @@ final class GetTenantSettingsAction
      *     token_summary: array{active_tokens_count: int, active_users_with_tokens_count: int}
      * }
      */
-    public function execute(): array
+    public function execute(User $actor): array
     {
-        $keys = array_keys(self::WHITELISTED_DEFAULTS);
-        $stored = TenantSetting::query()
-            ->whereIn('key', $keys)
-            ->get()
-            ->keyBy('key');
+        $canAuth = $this->authorizer->can($actor, 'identity.settings.auth.manage');
+        $canAppointments = $this->authorizer->can($actor, 'identity.settings.appointments.manage');
+
+        $visibleDefaults = array_filter(
+            self::WHITELISTED_DEFAULTS,
+            static function (string $key) use ($canAuth, $canAppointments): bool {
+                $perm = self::requiredPermissionForKey($key);
+
+                return $perm === 'identity.settings.appointments.manage' ? $canAppointments : $canAuth;
+            },
+            ARRAY_FILTER_USE_KEY
+        );
+
+        $keys = array_keys($visibleDefaults);
+        $stored = $keys === []
+            ? collect()
+            : TenantSetting::query()
+                ->whereIn('key', $keys)
+                ->get()
+                ->keyBy('key');
 
         $settings = [];
-        foreach (self::WHITELISTED_DEFAULTS as $key => $defaultValue) {
+        foreach ($visibleDefaults as $key => $defaultValue) {
             /** @var TenantSetting|null $row */
             $row = $stored->get($key);
             /** @var array<string, mixed> $value */
@@ -51,15 +82,19 @@ final class GetTenantSettingsAction
             ];
         }
 
-        $now = now();
-        $activeTokensQuery = DB::connection('tenant')
-            ->table('personal_access_tokens')
-            ->where(function ($q) use ($now): void {
-                $q->whereNull('expires_at')->orWhere('expires_at', '>', $now);
-            });
+        $activeTokensCount = 0;
+        $activeUsersCount = 0;
+        if ($canAuth) {
+            $now = now();
+            $activeTokensQuery = DB::connection('tenant')
+                ->table('personal_access_tokens')
+                ->where(function ($q) use ($now): void {
+                    $q->whereNull('expires_at')->orWhere('expires_at', '>', $now);
+                });
 
-        $activeTokensCount = (int) (clone $activeTokensQuery)->count();
-        $activeUsersCount = (int) (clone $activeTokensQuery)->distinct('tokenable_id')->count('tokenable_id');
+            $activeTokensCount = (int) (clone $activeTokensQuery)->count();
+            $activeUsersCount = (int) (clone $activeTokensQuery)->distinct('tokenable_id')->count('tokenable_id');
+        }
 
         return [
             'settings' => $settings,

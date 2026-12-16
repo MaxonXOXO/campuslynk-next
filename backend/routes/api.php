@@ -11,6 +11,7 @@ use App\Modules\Identity\Http\Controllers\MySessionController;
 use App\Modules\Identity\Http\Controllers\PrincipalController;
 use App\Modules\Identity\Http\Controllers\RoleAssignmentController;
 use App\Modules\Identity\Http\Controllers\StaffImportController;
+use App\Modules\Identity\Http\Controllers\StaffPickerController;
 use App\Modules\Identity\Http\Controllers\TenantSettingController;
 use App\Modules\Identity\Http\Controllers\UserController;
 use App\Modules\Identity\Middleware\EnforceImpersonationRestrictions;
@@ -88,11 +89,13 @@ Route::prefix('v1')->group(function (): void {
                 Route::post('/lock', [SetupController::class, 'lock'])->name('api.v1.setup.lock');
             });
 
-            // Admin Settings (Super Admin at institution scope)
-            Route::middleware(EnsureSuperAdminAtInstitutionScope::class)->prefix('settings')->group(function (): void {
-                Route::get('/', [TenantSettingController::class, 'index'])->name('api.v1.settings.index');
-                Route::put('/{key}', [TenantSettingController::class, 'update'])->name('api.v1.settings.update');
-            });
+            // Tenant Settings (auth.* for super_admin; appointments.staff_pool_scope for super_admin & principal)
+            Route::middleware(RequirePermission::class.':identity.settings.auth.manage|identity.settings.appointments.manage')
+                ->prefix('settings')
+                ->group(function (): void {
+                    Route::get('/', [TenantSettingController::class, 'index'])->name('api.v1.settings.index');
+                    Route::put('/{key}', [TenantSettingController::class, 'update'])->name('api.v1.settings.update');
+                });
 
             // Role-Scoped Audit Logs (super_admin & principal via identity.audit.view)
             Route::get('/audit-logs', [AuditLogController::class, 'index'])
@@ -196,9 +199,16 @@ Route::prefix('v1')->group(function (): void {
             Route::post('/role-assignments', [RoleAssignmentController::class, 'assign'])
                 ->middleware(RequirePermission::class.':identity.role.assign')
                 ->name('api.v1.role-assignments.store');
+            Route::post('/role-assignments/replace', [RoleAssignmentController::class, 'replace'])
+                ->middleware(RequirePermission::class.':identity.role.assign')
+                ->name('api.v1.role-assignments.replace');
             Route::delete('/role-assignments/{id}', [RoleAssignmentController::class, 'destroy'])
                 ->middleware(RequirePermission::class.':identity.role.assign')
                 ->name('api.v1.role-assignments.destroy');
+
+            Route::get('/staff-picker', [StaffPickerController::class, 'index'])
+                ->middleware(RequirePermission::class.':identity.role.assign')
+                ->name('api.v1.staff-picker.index');
 
             // Organisation: Lookups & Structural CRUD
             Route::get('/programs', [ProgramController::class, 'index'])
