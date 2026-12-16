@@ -141,7 +141,10 @@ describe("StudentImportHistoryCard & CredentialsPrintSheet", () => {
     await waitFor(() => {
       expect(screen.getByText("FabTemp#0Abc")).toBeTruthy();
       expect(screen.getByText("FabTemp#54Abc")).toBeTruthy();
+      expect(screen.getAllByText(/hyphens are optional; valid until the expiry shown\./i).length).toBe(55);
       expect(screen.getByText(/skipped 2 student\(s\)/i)).toBeTruthy();
+      expect(document.querySelector("[data-credentials-print-sheet]")).toBeTruthy();
+      expect(document.body.classList.contains("printing-credentials-sheet")).toBe(true);
       expect(document.querySelectorAll("[data-print-page]").length).toBe(7);
     });
 
@@ -155,6 +158,7 @@ describe("StudentImportHistoryCard & CredentialsPrintSheet", () => {
     await user.click(screen.getByRole("button", { name: /done & clear/i }));
     await waitFor(() => {
       expect(screen.queryByText("FabTemp#0Abc")).toBeNull();
+      expect(document.body.classList.contains("printing-credentials-sheet")).toBe(false);
     });
   });
 

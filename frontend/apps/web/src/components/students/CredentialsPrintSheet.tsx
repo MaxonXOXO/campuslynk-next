@@ -51,6 +51,18 @@ export function CredentialsPrintSheet({
     };
   }, [printed, onClear]);
 
+  React.useEffect(() => {
+    if (credentials.length === 0) {
+      document.body.classList.remove("printing-credentials-sheet");
+      return;
+    }
+
+    document.body.classList.add("printing-credentials-sheet");
+    return () => {
+      document.body.classList.remove("printing-credentials-sheet");
+    };
+  }, [credentials.length]);
+
   if (credentials.length === 0) {
     return null;
   }
@@ -61,7 +73,7 @@ export function CredentialsPrintSheet({
   };
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4" data-credentials-print-sheet="">
       <div className="space-y-3 print:hidden">
         <Alert variant="destructive">
           <RiAlertLine className="size-4" aria-hidden="true" />
@@ -155,7 +167,7 @@ export function CredentialsPrintSheet({
                   <div className="mt-3 space-y-1.5 text-xs">
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-muted-foreground">Temporary Password</span>
-                      <code className="rounded bg-muted px-2 py-0.5 font-mono text-sm font-semibold text-foreground">
+                      <code className="rounded bg-muted px-2 py-0.5 font-mono text-sm font-semibold tracking-wider text-foreground">
                         {item.temporary_password}
                       </code>
                     </div>
@@ -165,6 +177,9 @@ export function CredentialsPrintSheet({
                         {new Date(item.expires_at).toLocaleString()}
                       </span>
                     </div>
+                    <p className="text-[11px] text-muted-foreground">
+                      Hyphens are optional; valid until the expiry shown.
+                    </p>
                   </div>
                 </div>
               ))}

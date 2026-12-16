@@ -15,38 +15,30 @@ final class TemporaryPasswordIssuer implements IssuesTemporaryPasswordContract
 {
     private const DEFAULT_TTL_HOURS = 48;
 
-    private const UPPER = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+    /**
+     * Unambiguous uppercase + digit alphabet (excludes 0/O, 1/I/L, 5/S, 2/Z, 8/B and all symbols).
+     */
+    public const string READABLE_ALPHABET = 'ACDEFGHJKMNPQRTUVWXY34679';
 
-    private const LOWER = 'abcdefghijkmnopqrstuvwxyz';
+    public const int READABLE_LENGTH = 12;
 
-    private const DIGITS = '23456789';
-
-    private const SYMBOLS = '!@#$%&*?';
+    public const int READABLE_GROUP_SIZE = 4;
 
     public function generatePassword(): string
     {
+        $maxIndex = strlen(self::READABLE_ALPHABET) - 1;
         $chars = [];
 
-        for ($i = 0; $i < 3; $i++) {
-            $chars[] = self::UPPER[random_int(0, strlen(self::UPPER) - 1)];
-            $chars[] = self::LOWER[random_int(0, strlen(self::LOWER) - 1)];
-            $chars[] = self::DIGITS[random_int(0, strlen(self::DIGITS) - 1)];
-            $chars[] = self::SYMBOLS[random_int(0, strlen(self::SYMBOLS) - 1)];
+        for ($i = 0; $i < self::READABLE_LENGTH; $i++) {
+            $chars[] = self::READABLE_ALPHABET[random_int(0, $maxIndex)];
         }
 
-        $pool = self::UPPER.self::LOWER.self::DIGITS.self::SYMBOLS;
-        $poolMax = strlen($pool) - 1;
-        for ($i = 0; $i < 4; $i++) {
-            $chars[] = $pool[random_int(0, $poolMax)];
-        }
+        return implode('-', str_split(implode('', $chars), self::READABLE_GROUP_SIZE));
+    }
 
-        // Fisher-Yates shuffle using CSPRNG
-        for ($i = count($chars) - 1; $i > 0; $i--) {
-            $j = random_int(0, $i);
-            [$chars[$i], $chars[$j]] = [$chars[$j], $chars[$i]];
-        }
-
-        return implode('', $chars);
+    public function normalise(string $password): string
+    {
+        return strtoupper((string) preg_replace('/[\s-]+/', '', $password));
     }
 
     public const int MIN_CUSTOM_TTL_HOURS = 24;
@@ -92,18 +84,19 @@ final class TemporaryPasswordIssuer implements IssuesTemporaryPasswordContract
     public function issue(User $user, ?string $explicitPassword = null, ?int $ttlHours = null): TemporaryPasswordResult
     {
         $wasGenerated = $explicitPassword === null || $explicitPassword === '';
-        $plain = $wasGenerated ? $this->generatePassword() : $explicitPassword;
+        $display = $wasGenerated ? $this->generatePassword() : $explicitPassword;
+        $toHash = $wasGenerated ? $this->normalise($display) : $display;
         $expiresAt = $this->resolveExpiresAt($ttlHours);
 
         $user->forceFill([
-            'password' => Hash::make($plain),
+            'password' => Hash::make($toHash),
             'must_change_password' => true,
             'temporary_password_expires_at' => $expiresAt,
         ])->save();
 
         return new TemporaryPasswordResult(
             user: $user,
-            temporaryPassword: $plain,
+            temporaryPassword: $display,
             expiresAt: $expiresAt,
             wasGenerated: $wasGenerated,
         );

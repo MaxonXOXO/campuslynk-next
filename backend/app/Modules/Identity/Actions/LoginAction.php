@@ -9,6 +9,7 @@ use App\Core\Audit\Savepoint;
 use App\Core\Tenancy\Models\TenantSetting;
 use App\Core\Tenancy\TenantContext;
 use App\Modules\Identity\Contracts\AuthenticatesUserContract;
+use App\Modules\Identity\Contracts\IssuesTemporaryPasswordContract;
 use App\Modules\Identity\Events\LoginFailed;
 use App\Modules\Identity\Events\LoginSucceeded;
 use App\Modules\Identity\Exceptions\AuthenticationException;
@@ -31,6 +32,7 @@ final class LoginAction implements AuthenticatesUserContract
         protected TenantContext $tenantContext,
         protected LoginRateLimiter $rateLimiter,
         protected AuditContext $auditContext,
+        protected IssuesTemporaryPasswordContract $temporaryPasswordIssuer,
     ) {}
 
     /**
@@ -72,7 +74,12 @@ final class LoginAction implements AuthenticatesUserContract
         // 3. Constant-time Argon2id password verification
         $passwordValid = false;
         if ($user !== null) {
-            $passwordValid = Hash::check($password, $user->password);
+            if ($user->must_change_password) {
+                $passwordValid = Hash::check($this->temporaryPasswordIssuer->normalise($password), $user->password)
+                    || Hash::check($password, $user->password);
+            } else {
+                $passwordValid = Hash::check($password, $user->password);
+            }
         } else {
             Hash::check($password, self::DUMMY_HASH);
         }
