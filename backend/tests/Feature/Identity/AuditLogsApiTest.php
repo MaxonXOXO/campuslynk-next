@@ -298,6 +298,7 @@ describe('Audit Logs API', function () {
 
         // 2. CE Home HOD sees S1 (via home_path), not ME S3, not untagged, with PII masked
         $this->app['auth']->forgetGuards();
+        $this->tenantContext->setTenant($this->tenant);
         $ceToken = $this->hodCe->createToken('ce_tok')->plainTextToken;
         $ceRes = $this->withHeaders([
             'Authorization' => "Bearer {$ceToken}",
@@ -311,6 +312,7 @@ describe('Audit Logs API', function () {
 
         // 3. S1 Tutor sees S1 only, with PII masked
         $this->app['auth']->forgetGuards();
+        $this->tenantContext->setTenant($this->tenant);
         $s1TutorToken = $s1Tutor->createToken('s1t_tok')->plainTextToken;
         $s1TutorRes = $this->withHeaders([
             'Authorization' => "Bearer {$s1TutorToken}",
@@ -324,6 +326,7 @@ describe('Audit Logs API', function () {
 
         // 4. ME HOD and ME Tutor do not see S1
         $this->app['auth']->forgetGuards();
+        $this->tenantContext->setTenant($this->tenant);
         $meToken = $this->hodMe->createToken('me_tok')->plainTextToken;
         $meRes = $this->withHeaders([
             'Authorization' => "Bearer {$meToken}",
@@ -334,6 +337,7 @@ describe('Audit Logs API', function () {
             ->not->toContain('S1 student created');
 
         $this->app['auth']->forgetGuards();
+        $this->tenantContext->setTenant($this->tenant);
         $meTutorToken = $meTutor->createToken('met_tok')->plainTextToken;
         $meTutorRes = $this->withHeaders([
             'Authorization' => "Bearer {$meTutorToken}",
@@ -375,6 +379,7 @@ describe('Audit Logs API', function () {
         }
 
         // Verify audit.forensic.view exists and is NOT bound to super_admin, principal, hod, or tutor
+        $this->tenantContext->setTenant($this->tenant);
         $forensicPerm = Permission::where('key', 'audit.forensic.view')->with('roles')->firstOrFail();
         expect($forensicPerm->roles->pluck('key')->all())->toBe([]);
     });
