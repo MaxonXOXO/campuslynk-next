@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Identity\Actions;
 
+use App\Core\Audit\ScopedActivity;
 use App\Modules\Identity\Models\ImpersonationSession;
 use App\Modules\Identity\Models\PersonalAccessToken;
 use App\Modules\Identity\Models\Role;
@@ -102,7 +103,8 @@ final class ImpersonateUserAction
         ])->save();
 
         // Security audit trail (visible in target user's security log and tenant audit log)
-        activity('security')
+        ScopedActivity::log('security', subjectUserId: $targetUser->id)
+            ->event('impersonation.started')
             ->performedOn($targetUser)
             ->causedBy($admin)
             ->withProperties([

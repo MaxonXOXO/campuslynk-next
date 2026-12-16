@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Organisation\Http\Controllers;
 
+use App\Core\Audit\ScopedActivity;
 use App\Core\Contracts\ScopeAuthorizerContract;
 use App\Core\Http\ProblemDetails;
 use App\Modules\Organisation\Actions\CreateProgramAction;
@@ -189,7 +190,10 @@ class ProgramController
             ], 403, ['Content-Type' => 'application/problem+json']);
         }
 
-        activity('organisation')
+        ScopedActivity::log(
+            'organisation',
+            departmentScopeLabel: $program->department->scope_label,
+        )
             ->performedOn($program)
             ->causedBy((string) $user->getAuthIdentifier())
             ->log("Deleted program [{$program->code}].");

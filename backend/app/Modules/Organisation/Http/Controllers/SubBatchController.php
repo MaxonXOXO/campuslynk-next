@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Organisation\Http\Controllers;
 
+use App\Core\Audit\ScopedActivity;
 use App\Core\Contracts\ScopeAuthorizerContract;
 use App\Core\Http\ProblemDetails;
 use App\Modules\Organisation\Actions\CreateSubBatchAction;
@@ -93,7 +94,12 @@ class SubBatchController
             courseOfferingId: isset($validated['course_offering_id']) ? (string) $validated['course_offering_id'] : null
         );
 
-        activity('organisation')
+        [$deptScopeLabel, $batchScopeLabel] = $this->extractScopeLabels($batch->managing_path);
+        ScopedActivity::log(
+            'organisation',
+            departmentScopeLabel: $deptScopeLabel,
+            batchScopeLabel: $batchScopeLabel,
+        )
             ->performedOn($subBatch)
             ->causedBy((string) $user->getAuthIdentifier())
             ->log("Created sub-batch [{$subBatch->name}] for batch [{$batch->name}].");
@@ -180,7 +186,12 @@ class SubBatchController
 
         $updated = $action->execute($subBatch, $validated);
 
-        activity('organisation')
+        [$deptScopeLabel, $batchScopeLabel] = $this->extractScopeLabels($updated->managing_path);
+        ScopedActivity::log(
+            'organisation',
+            departmentScopeLabel: $deptScopeLabel,
+            batchScopeLabel: $batchScopeLabel,
+        )
             ->performedOn($updated)
             ->causedBy((string) $user->getAuthIdentifier())
             ->log("Updated sub-batch [{$updated->name}].");
@@ -222,7 +233,12 @@ class SubBatchController
             ], 403, ['Content-Type' => 'application/problem+json']);
         }
 
-        activity('organisation')
+        [$deptScopeLabel, $batchScopeLabel] = $this->extractScopeLabels($subBatch->managing_path);
+        ScopedActivity::log(
+            'organisation',
+            departmentScopeLabel: $deptScopeLabel,
+            batchScopeLabel: $batchScopeLabel,
+        )
             ->performedOn($subBatch)
             ->causedBy((string) $user->getAuthIdentifier())
             ->log("Deleted sub-batch [{$subBatch->name}].");
@@ -237,5 +253,17 @@ class SubBatchController
                 'timestamp' => now()->toIso8601String(),
             ],
         ]);
+    }
+
+    /**
+     * @return array{0: string|null, 1: string|null}
+     */
+    private function extractScopeLabels(string $managingPath): array
+    {
+        $parts = explode('.', $managingPath);
+        $dept = isset($parts[2]) && str_starts_with($parts[2], 'd_') ? $parts[2] : null;
+        $batch = isset($parts[4]) && str_starts_with($parts[4], 'b_') ? $parts[4] : null;
+
+        return [$dept, $batch];
     }
 }

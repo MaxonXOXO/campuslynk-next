@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Identity\Actions;
 
+use App\Core\Audit\ScopedActivity;
 use App\Modules\Identity\Exceptions\UserLifecycleConflictException;
 use App\Modules\Identity\Models\User;
 use App\Modules\Identity\Services\UserAuditScopeResolver;
@@ -29,7 +30,7 @@ final class SuspendUserAction
 
         $scope = $this->scopeResolver->resolveForUser($user);
 
-        activity('security')
+        ScopedActivity::log('security', subjectUserId: $user->id)
             ->event('user.suspended')
             ->performedOn($user)
             ->causedBy($suspender)

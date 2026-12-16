@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Identity\Actions;
 
+use App\Core\Audit\ScopedActivity;
 use App\Modules\Identity\Events\RoleAssigned;
 use App\Modules\Identity\Events\RoleRevoked;
 use App\Modules\Identity\Exceptions\PrincipalConflictException;
@@ -145,7 +146,7 @@ final class ReplacePrincipalAction
                 throw $e;
             }
 
-            activity('rbac')
+            ScopedActivity::log('rbac', subjectUserId: $targetUser->id)
                 ->event('principal.replaced')
                 ->performedOn($incoming)
                 ->causedBy($actor)

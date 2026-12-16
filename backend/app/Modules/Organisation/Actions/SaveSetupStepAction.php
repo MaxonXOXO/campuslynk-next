@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Organisation\Actions;
 
+use App\Core\Audit\ScopedActivity;
 use App\Core\Authorization\ScopeLabelValidator;
 use App\Core\Tenancy\Models\TenantSetting;
 use App\Core\Tenancy\TenantContext;
@@ -78,7 +79,7 @@ final class SaveSetupStepAction
                     $setupSetting->value = $setupData;
                     $setupSetting->save();
 
-                    activity('organisation')
+                    ScopedActivity::log('organisation')
                         ->event('setup.locked')
                         ->withProperties([
                             'sections' => $expiredSections,
@@ -145,7 +146,7 @@ final class SaveSetupStepAction
             $setupSetting->save();
 
             if ($isCompleted) {
-                activity('organisation')
+                ScopedActivity::log('organisation')
                     ->event('setup.step_updated')
                     ->withProperties(SetupAuditRedactor::redact([
                         'step' => $step,
@@ -155,7 +156,7 @@ final class SaveSetupStepAction
                     ]))
                     ->log("Updated locked setup step [{$step}].");
 
-                activity('organisation')
+                ScopedActivity::log('organisation')
                     ->event('setup.locked')
                     ->withProperties([
                         'sections' => [$step],

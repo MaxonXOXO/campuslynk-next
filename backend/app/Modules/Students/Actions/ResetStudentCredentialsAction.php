@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Students\Actions;
 
+use App\Core\Audit\ScopedActivity;
 use App\Modules\Identity\Contracts\CreatesStudentUserContract;
 use App\Modules\Students\Exceptions\StudentConflictException;
 use App\Modules\Students\Models\Student;
@@ -34,7 +35,7 @@ final class ResetStudentCredentialsAction
             throw new StudentConflictException('Student has no active batch enrollment.', 'no-active-enrollment', 422);
         }
 
-        $this->authorizer->authorizeBatch($actor, $enrollment->batch_id, 'students.credentials.issue');
+        $batch = $this->authorizer->authorizeBatch($actor, $enrollment->batch_id, 'students.credentials.issue');
 
         if (! $this->studentUserCreator->isEligibleForCredentialIssue($student->user_id)) {
             throw new StudentConflictException(
@@ -44,10 +45,15 @@ final class ResetStudentCredentialsAction
             );
         }
 
-        return DB::connection('tenant')->transaction(function () use ($student): array {
+        return DB::connection('tenant')->transaction(function () use ($student, $batch): array {
             $issued = $this->studentUserCreator->issueTemporaryPassword($student->user_id);
 
-            activity('students')
+            ScopedActivity::log(
+                'students',
+                departmentScopeLabel: $batch['managing_department_scope_label'],
+                batchScopeLabel: $batch['scope_label'],
+                subjectUserId: $student->user_id,
+            )
                 ->event('student_credentials.reset')
                 ->performedOn($student)
                 ->withProperties([

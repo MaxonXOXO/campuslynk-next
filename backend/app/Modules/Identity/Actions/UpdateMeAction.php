@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Identity\Actions;
 
+use App\Core\Audit\ScopedActivity;
 use App\Modules\Identity\Models\User;
 
 final class UpdateMeAction
@@ -34,7 +35,7 @@ final class UpdateMeAction
         if ($newValues !== []) {
             $user->save();
 
-            activity('identity')
+            ScopedActivity::log('identity', subjectUserId: $user->id)
                 ->event('user.profile_updated')
                 ->performedOn($user)
                 ->causedBy($user)

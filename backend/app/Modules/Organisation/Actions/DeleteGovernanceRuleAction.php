@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Organisation\Actions;
 
+use App\Core\Audit\ScopedActivity;
 use App\Modules\Organisation\Events\GovernanceRuleUpdated;
 use App\Modules\Organisation\Models\DepartmentSemesterGovernance;
 use App\Modules\Organisation\Services\GovernanceBatchRecomputer;
@@ -25,7 +26,7 @@ final class DeleteGovernanceRuleAction
 
         DB::connection('tenant')->transaction(function () use ($rule, $homeDepartmentId, $actor): void {
             if ($actor instanceof Model) {
-                activity('organisation')
+                ScopedActivity::log('organisation')
                     ->performedOn($rule)
                     ->causedBy($actor)
                     ->log("Deleted department semester governance rule [{$rule->id}].");

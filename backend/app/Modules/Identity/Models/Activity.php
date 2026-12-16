@@ -18,6 +18,9 @@ use Spatie\Activitylog\Models\Activity as SpatieActivity;
  * @property string|null $event
  * @property string|null $causer_type
  * @property string|null $causer_id
+ * @property string|null $department_scope_label
+ * @property string|null $batch_scope_label
+ * @property string|null $subject_user_id
  * @property array<string, mixed>|null $attribute_changes
  * @property array<string, mixed>|null $properties
  * @property Carbon|null $created_at

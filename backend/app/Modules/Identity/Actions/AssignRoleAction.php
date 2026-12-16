@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Identity\Actions;
 
+use App\Core\Audit\ScopedActivity;
 use App\Modules\Identity\Events\RoleAssigned;
 use App\Modules\Identity\Exceptions\SingletonRoleConflictException;
 use App\Modules\Identity\Exceptions\UnauthorizedDelegationException;
@@ -11,6 +12,7 @@ use App\Modules\Identity\Models\DelegationRule;
 use App\Modules\Identity\Models\Role;
 use App\Modules\Identity\Models\RoleAssignment;
 use App\Modules\Identity\Models\User;
+use App\Modules\Identity\Services\IdentityAuditScope;
 use App\Modules\Identity\Services\ScopeAuthorizer;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Carbon;
@@ -78,7 +80,14 @@ final class AssignRoleAction
         }
 
         // 3. Activity audit logging (spatie/laravel-activitylog)
-        activity('rbac')
+        [$deptScopeLabel, $batchScopeLabel] = IdentityAuditScope::forRoleAssignment($assignment);
+        ScopedActivity::log(
+            'rbac',
+            departmentScopeLabel: $deptScopeLabel,
+            batchScopeLabel: $batchScopeLabel,
+            subjectUserId: $targetUser->id,
+        )
+            ->event('role_assignment.created')
             ->performedOn($assignment)
             ->causedBy($assigner)
             ->withProperties([

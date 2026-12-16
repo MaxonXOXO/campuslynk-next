@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Identity\Actions;
 
+use App\Core\Audit\ScopedActivity;
 use App\Modules\Identity\Events\RoleRevoked;
 use App\Modules\Identity\Exceptions\UserLifecycleConflictException;
 use App\Modules\Identity\Models\RoleAssignment;
@@ -83,7 +84,7 @@ final class DeactivateUserAction
             $target->tokens()->delete();
         });
 
-        activity('security')
+        ScopedActivity::log('security', subjectUserId: $target->id)
             ->event('user.deactivated')
             ->performedOn($target)
             ->causedBy($actor)

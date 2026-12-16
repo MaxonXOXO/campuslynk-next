@@ -3471,6 +3471,15 @@ components:
         causer_email:
           type: string
           nullable: true
+        department_scope_label:
+          type: string
+          nullable: true
+        batch_scope_label:
+          type: string
+          nullable: true
+        subject_user_id:
+          type: string
+          nullable: true
         properties:
           type: object
           additionalProperties: true

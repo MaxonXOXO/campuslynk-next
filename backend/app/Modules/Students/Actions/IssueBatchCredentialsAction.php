@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Students\Actions;
 
 use App\Core\Audit\Savepoint;
+use App\Core\Audit\ScopedActivity;
 use App\Modules\Identity\Contracts\CreatesStudentUserContract;
 use App\Modules\Students\Exceptions\StudentConflictException;
 use App\Modules\Students\Models\Student;
@@ -62,12 +63,16 @@ final class IssueBatchCredentialsAction
                 422,
             );
         }
+        /** @var array{id: string, department_id: string, department_code: string, department_scope_label: string, managing_department_scope_label: string, scope_label: string, start_year: int, current_semester: int, home_path: string, managing_path: string, is_active: bool}|null $batchInfo */
+        $batchInfo = null;
+
         // Phase 1: Short FOR UPDATE claim transaction
         /** @var StudentImportBatch $batch */
         $batch = DB::connection('tenant')->transaction(function () use (
             $actor,
             $importBatchId,
-            $reissue
+            $reissue,
+            &$batchInfo
         ): StudentImportBatch {
             /** @var StudentImportBatch $locked */
             $locked = StudentImportBatch::query()
@@ -75,7 +80,7 @@ final class IssueBatchCredentialsAction
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            $this->authorizer->authorizeBatch($actor, $locked->batch_id, 'students.credentials.issue');
+            $batchInfo = $this->authorizer->authorizeBatch($actor, $locked->batch_id, 'students.credentials.issue');
 
             if ($locked->status !== 'completed') {
                 throw new StudentConflictException(
@@ -211,7 +216,8 @@ final class IssueBatchCredentialsAction
                 $issuedCount,
                 $skippedAlreadyLoggedIn,
                 $failedCount,
-                $ttlHours
+                $ttlHours,
+                $batchInfo
             ): void {
                 /** @var StudentImportBatch|null $locked */
                 $locked = StudentImportBatch::query()
@@ -235,7 +241,11 @@ final class IssueBatchCredentialsAction
                 $locked->forceFill($updates)->save();
 
                 if ($issuedCount > 0 || $skippedAlreadyLoggedIn > 0 || $failedCount > 0) {
-                    activity('students')
+                    ScopedActivity::log(
+                        'students',
+                        departmentScopeLabel: $batchInfo['managing_department_scope_label'] ?? null,
+                        batchScopeLabel: $batchInfo['scope_label'] ?? null,
+                    )
                         ->event($reissue ? 'student_credentials.batch_reissued' : 'student_credentials.batch_issued')
                         ->performedOn($locked)
                         ->withProperties([

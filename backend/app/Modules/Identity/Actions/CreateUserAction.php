@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Identity\Actions;
 
+use App\Core\Audit\ScopedActivity;
 use App\Modules\Identity\Contracts\IssuesTemporaryPasswordContract;
 use App\Modules\Identity\Models\User;
 use App\Modules\Identity\Services\CreatedUserResult;
@@ -50,7 +51,7 @@ final class CreateUserAction
             'status' => 'active',
         ]);
 
-        activity('identity')
+        ScopedActivity::log('identity', subjectUserId: $user->id)
             ->event('user.created')
             ->performedOn($user)
             ->causedBy($creator)

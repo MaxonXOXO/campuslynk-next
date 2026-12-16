@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Organisation\Actions;
 
+use App\Core\Audit\ScopedActivity;
 use App\Core\Tenancy\Models\TenantSetting;
 use App\Modules\Organisation\Exceptions\SetupAlreadyCompletedException;
 use App\Modules\Organisation\Exceptions\SetupPrerequisitesMissingException;
@@ -108,7 +109,7 @@ final class CompleteSetupAction
 
             if ($initializedDefaults) {
                 // The activity logger resolves the current authenticated writer.
-                activity('organisation')
+                ScopedActivity::log('organisation')
                     ->performedOn($signupSetting)
                     ->event('signup_policy.defaults_initialized')
                     ->withProperties(['source' => 'setup_completion'])

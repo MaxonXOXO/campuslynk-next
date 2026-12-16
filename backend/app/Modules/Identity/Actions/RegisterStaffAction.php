@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace App\Modules\Identity\Actions;
 
 use App\Core\Audit\Savepoint;
+use App\Core\Audit\ScopedActivity;
 use App\Core\Tenancy\Models\TenantSetting;
 use App\Core\Tenancy\TenantContext;
 use App\Modules\Identity\Models\StaffProfile;
 use App\Modules\Identity\Models\User;
 use App\Modules\Identity\Models\UserIdentifier;
+use App\Modules\Identity\Services\IdentityAuditScope;
 use App\Modules\Organisation\Contracts\ScopeDirectoryContract;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -110,7 +112,11 @@ final class RegisterStaffAction
                             ]
                         );
 
-                        activity('identity')
+                        ScopedActivity::log(
+                            'identity',
+                            departmentScopeLabel: IdentityAuditScope::departmentForUser($existing),
+                            subjectUserId: $existing->id,
+                        )
                             ->event('staff.resubmitted')
                             ->performedOn($existing)
                             ->withProperties([
@@ -156,7 +162,11 @@ final class RegisterStaffAction
                     : null,
             ]);
 
-            activity('identity')
+            ScopedActivity::log(
+                'identity',
+                departmentScopeLabel: IdentityAuditScope::departmentForUser($user),
+                subjectUserId: $user->id,
+            )
                 ->event('staff.self_registered')
                 ->performedOn($user)
                 ->withProperties([

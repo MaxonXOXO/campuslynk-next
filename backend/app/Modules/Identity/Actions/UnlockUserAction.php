@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Identity\Actions;
 
+use App\Core\Audit\ScopedActivity;
 use App\Core\Tenancy\TenantContext;
 use App\Modules\Identity\Models\User;
 use App\Modules\Identity\Models\UserIdentifier;
@@ -32,7 +33,7 @@ final class UnlockUserAction
 
         $scope = $this->scopeResolver->resolveForUser($targetUser);
 
-        activity('security')
+        ScopedActivity::log('security', subjectUserId: $targetUser->id)
             ->event('user.unlocked')
             ->performedOn($targetUser)
             ->causedBy($caller)

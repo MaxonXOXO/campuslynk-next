@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Modules\Identity\Listeners;
 
+use App\Core\Audit\ScopedActivity;
 use App\Modules\Identity\Models\Role;
 use App\Modules\Identity\Models\RoleAssignment;
+use App\Modules\Identity\Services\IdentityAuditScope;
 use App\Modules\Organisation\Events\BatchSemesterPromoted;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Carbon;
@@ -37,7 +39,14 @@ class ArchiveFirstYearBatchAssignmentsListener
                 $assignment->valid_to = $now;
                 $assignment->save();
 
-                activity('rbac')
+                $deptScopeLabel = IdentityAuditScope::departmentForBatchScope($batchScopeLabel);
+                ScopedActivity::log(
+                    'rbac',
+                    departmentScopeLabel: $deptScopeLabel,
+                    batchScopeLabel: $batchScopeLabel,
+                    subjectUserId: $assignment->user_id,
+                )
+                    ->event('role_assignment.auto_archived')
                     ->performedOn($assignment)
                     ->withProperties([
                         'batch_id' => $event->batch->id,

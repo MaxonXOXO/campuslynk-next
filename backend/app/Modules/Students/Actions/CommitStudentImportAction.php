@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Students\Actions;
 
+use App\Core\Audit\ScopedActivity;
 use App\Modules\Students\Exceptions\StudentConflictException;
 use App\Modules\Students\Jobs\CommitStudentImportJob;
 use App\Modules\Students\Models\StudentImportBatch;
@@ -49,7 +50,7 @@ final class CommitStudentImportAction
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            $this->authorizer->authorizeBatch($actor, $locked->batch_id, 'students.student.import');
+            $batchInfo = $this->authorizer->authorizeBatch($actor, $locked->batch_id, 'students.student.import');
 
             if ($locked->status !== 'previewed') {
                 throw new StudentConflictException(
@@ -65,7 +66,11 @@ final class CommitStudentImportAction
             }
             $locked->save();
 
-            activity('students')
+            ScopedActivity::log(
+                'students',
+                departmentScopeLabel: $batchInfo['managing_department_scope_label'],
+                batchScopeLabel: $batchInfo['scope_label'],
+            )
                 ->event('student_import.committed')
                 ->performedOn($locked)
                 ->withProperties([
