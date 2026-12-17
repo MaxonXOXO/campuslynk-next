@@ -767,6 +767,11 @@ export function createApiClient(config: ApiClientConfig) {
         method: 'POST',
         ...options,
       }),
+    parentOverview: (options?: RequestOptions) =>
+      request<OperationResponse<operations['getParentOverview']>>('/students/parent-overview', {
+        method: 'GET',
+        ...options,
+      }),
     imports: {
       list: (batchId: string, options?: RequestOptions) => {
         const qs = new URLSearchParams({ batch_id: batchId });
@@ -1156,6 +1161,76 @@ export function createApiClient(config: ApiClientConfig) {
     },
   };
 
+  const assessment = {
+    schemes: {
+      list: (query?: Record<string, string | number | boolean>, options?: RequestOptions) =>
+        request<OperationResponse<operations['listAssessmentSchemes']>>('/assessment/schemes', {
+          method: 'GET',
+          query,
+          ...options,
+        }),
+    },
+    items: {
+      list: (query?: Record<string, string | number | boolean>, options?: RequestOptions) =>
+        request<OperationResponse<operations['listAssessmentItems']>>('/assessment/items', {
+          method: 'GET',
+          query,
+          ...options,
+        }),
+      create: (body: OperationRequestBody<operations['createAssessmentItem']>, options?: RequestOptions) =>
+        request<OperationResponse<operations['createAssessmentItem']>>('/assessment/items', {
+          method: 'POST',
+          body,
+          ...options,
+        }),
+      update: (id: string, body: OperationRequestBody<operations['updateAssessmentItem']>, options?: RequestOptions) =>
+        request<OperationResponse<operations['updateAssessmentItem']>>(`/assessment/items/${id}`, {
+          method: 'PATCH',
+          body,
+          ...options,
+        }),
+      delete: (id: string, options?: RequestOptions) =>
+        request<OperationResponse<operations['deleteAssessmentItem']>>(`/assessment/items/${id}`, {
+          method: 'DELETE',
+          ...options,
+        }),
+    },
+    scores: {
+      list: (query?: Record<string, string | number | boolean>, options?: RequestOptions) =>
+        request<OperationResponse<operations['listAssessmentScores']>>('/assessment/scores', {
+          method: 'GET',
+          query,
+          ...options,
+        }),
+      bulkSave: (body: OperationRequestBody<operations['bulkSaveAssessmentScores']>, options?: RequestOptions) =>
+        request<OperationResponse<operations['bulkSaveAssessmentScores']>>('/assessment/scores/bulk', {
+          method: 'POST',
+          body,
+          ...options,
+        }),
+    },
+    cia: {
+      list: (query?: Record<string, string | number | boolean>, options?: RequestOptions) =>
+        request<OperationResponse<operations['listCiaSummaries']>>('/assessment/cia', {
+          method: 'GET',
+          query,
+          ...options,
+        }),
+      calculate: (body: OperationRequestBody<operations['calculateCourseCia']>, options?: RequestOptions) =>
+        request<OperationResponse<operations['calculateCourseCia']>>('/assessment/cia/calculate', {
+          method: 'POST',
+          body,
+          ...options,
+        }),
+      approval: (body: OperationRequestBody<operations['updateCiaApproval']>, options?: RequestOptions) =>
+        request<OperationResponse<operations['updateCiaApproval']>>('/assessment/cia/approval', {
+          method: 'POST',
+          body,
+          ...options,
+        }),
+    },
+  };
+
   return {
     config,
     request,
@@ -1170,6 +1245,7 @@ export function createApiClient(config: ApiClientConfig) {
     mentoring,
     communication,
     leave,
+    assessment,
 
     // Top-level aliases for direct access
     users,
