@@ -56,10 +56,13 @@ function provisionW1a3Tenant(TestCase $test, string $slug, string $host): array
     $dce = Program::where('code', 'DCE')->firstOrFail();
     $dme = Program::where('code', 'DME')->firstOrFail();
     $reg2026 = Regulation::where('code', 'REV2026')->firstOrFail();
-    $ay2026 = AcademicYear::firstOrCreate(
-        ['label' => '2026-2027'],
-        ['start_date' => '2026-06-01', 'end_date' => '2027-05-31', 'is_current' => true]
-    );
+    $ay2026 = AcademicYear::query()->orderByDesc('start_date')->first()
+        ?? AcademicYear::create([
+            'label' => '2026-2027',
+            'start_date' => '2026-06-01',
+            'end_date' => '2027-05-31',
+            'is_current' => true,
+        ]);
 
     DepartmentSemesterGovernance::updateOrCreate(
         ['home_department_id' => $ce->id, 'semester_from' => 1, 'semester_to' => 2],
