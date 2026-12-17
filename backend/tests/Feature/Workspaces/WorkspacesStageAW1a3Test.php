@@ -185,21 +185,18 @@ describe('PR W1a-3 — Counts, Coordinator Permissions, Impersonation Metadata &
             enrollStudentInBatch($ctx['ceS3Batch'], 'REG-S3-1', true);
             enrollStudentInBatch($ctx['meS3Batch'], 'REG-ME-1', true);
 
-            DB::connection('tenant')->flushQueryLog();
-            DB::connection('tenant')->enableQueryLog();
+            $enrollmentQueries = 0;
+            DB::listen(static function ($query) use (&$enrollmentQueries): void {
+                if (str_contains($query->sql, 'batch_enrollments')) {
+                    $enrollmentQueries++;
+                }
+            });
 
             $res = $this->withHeaders(['Authorization' => "Bearer {$ceHodToken}", 'X-Tenant' => 'tenant_w1a3_cnt'])
                 ->getJson('http://w1a3cnt.test/api/v1/batches')
                 ->assertStatus(200);
 
-            $queries = DB::connection('tenant')->getQueryLog();
-            DB::connection('tenant')->disableQueryLog();
-
-            $enrollmentQueries = array_filter(
-                $queries,
-                static fn (array $q): bool => str_contains((string) ($q['query'] ?? ''), 'batch_enrollments')
-            );
-            expect(count($enrollmentQueries))->toBe(1);
+            expect($enrollmentQueries)->toBe(1);
 
             $byId = collect($res->json('data'))->keyBy('id');
             expect($byId->has($ctx['meS3Batch']->id))->toBeFalse()
@@ -353,6 +350,7 @@ describe('PR W1a-3 — Counts, Coordinator Permissions, Impersonation Metadata &
                 ])
                 ->assertStatus(201);
             $expToken = $startExp->json('data.token');
+            $this->tenantContext->setTenant($ctx['tenant']);
             ImpersonationSession::whereKey($startExp->json('data.session_id'))
                 ->update(['expires_at' => Carbon::now()->subMinute()]);
 
@@ -371,6 +369,7 @@ describe('PR W1a-3 — Counts, Coordinator Permissions, Impersonation Metadata &
                 ])
                 ->assertStatus(201);
             $revToken = $startRev->json('data.token');
+            $this->tenantContext->setTenant($ctx['tenant']);
             ImpersonationSession::whereKey($startRev->json('data.session_id'))
                 ->update(['ended_at' => Carbon::now()->subSeconds(5), 'ended_by' => 'revoked']);
 
@@ -394,6 +393,7 @@ describe('PR W1a-3 — Counts, Coordinator Permissions, Impersonation Metadata &
                 'batch_id' => $ctx['ceS3Batch']->id,
                 'uploaded_by_user_id' => $hod->id,
                 'filename' => 'test.csv',
+                'file_hash' => hash('sha256', 'test.csv'),
                 'status' => 'previewed',
                 'total_rows' => 1,
                 'valid_rows' => 1,
@@ -463,7 +463,7 @@ describe('PR W1a-3 — Counts, Coordinator Permissions, Impersonation Metadata &
     it('validates RequirePermission pipe syntax including malformed segments and ReplaceRoleAction same-day and future-dated boundaries', function () {
         $ctx = provisionW1a3Tenant($this, 'tenant_w1a3_p56', 'w1a3p56.test');
         try {
-            [$principal] = makeStaffWithRole('prin@w1a3p56.test', 'Principal', 'principal', 'institution', 'i_carmel');
+            [$principal, $prinToken] = makeStaffWithRole('prin@w1a3p56.test', 'Principal', 'principal', 'institution', 'i_carmel');
             [$lecturer, $lectToken] = makeStaffWithRole('lect@w1a3p56.test', 'Lecturer', 'lecturer', 'department', $ctx['ce']->scope_label, $ctx['ce']->id);
             [$staffB] = makeStaffWithRole('staffb@w1a3p56.test', 'Staff B', 'lecturer', 'department', $ctx['ce']->scope_label, $ctx['ce']->id);
             [$staffC] = makeStaffWithRole('staffc@w1a3p56.test', 'Staff C', 'lecturer', 'department', $ctx['ce']->scope_label, $ctx['ce']->id);
@@ -486,7 +486,6 @@ describe('PR W1a-3 — Counts, Coordinator Permissions, Impersonation Metadata &
                 ->getJson('http://w1a3p56.test/api/v1/_test_pipe_malformed_trailing')
                 ->assertStatus(403);
 
-            $prinToken = $principal->createToken('p')->plainTextToken;
             $this->app['auth']->forgetGuards();
             $this->withHeaders(['Authorization' => "Bearer {$prinToken}", 'X-Tenant' => 'tenant_w1a3_p56'])
                 ->getJson('http://w1a3p56.test/api/v1/_test_pipe_valid')
@@ -496,6 +495,7 @@ describe('PR W1a-3 — Counts, Coordinator Permissions, Impersonation Metadata &
                 ->assertStatus(403);
 
             // ReplaceRoleAction same-day handover (outgoing valid_from == now()) & future-dated valid_from boundary
+            $this->tenantContext->setTenant($ctx['tenant']);
             $tutorRole = Role::where('key', 'tutor')->firstOrFail();
             RoleAssignment::create([
                 'user_id' => $lecturer->id,
