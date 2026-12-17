@@ -111,8 +111,8 @@ export function CalendarPage() {
   if (eventTypeFilter !== "all") queryParams.event_type = eventTypeFilter;
 
   const eventsQuery = useApiQuery<{ data: AcademicEvent[] }>({
-    queryKey: ["academic-calendar", academicYearId, eventTypeFilter],
-    queryFn: (api) => api.request<{ data: AcademicEvent[] }>("/academic-calendar", { method: "GET", query: queryParams }),
+    queryKey: ["academics-calendar", academicYearId, eventTypeFilter],
+    queryFn: (api) => api.request<{ data: AcademicEvent[] }>("/academics/calendar", { method: "GET", query: queryParams }),
     enabled: Boolean(academicYearId),
   });
   const events = eventsQuery.data?.data ?? [];
@@ -121,8 +121,8 @@ export function CalendarPage() {
   const refetch = eventsQuery.refetch;
 
   const saveMutation = useApiMutation<unknown, unknown>({
-    mutationFn: (api, body) => api.request<unknown>(editingEvent ? `/academic-calendar/${editingEvent.id}` : "/academic-calendar", { method: editingEvent ? "PUT" : "POST", body }),
-    invalidateKeys: [["academic-calendar"]],
+    mutationFn: (api, body) => api.request<unknown>(editingEvent ? `/academics/calendar/${editingEvent.id}` : "/academics/calendar", { method: editingEvent ? "PATCH" : "POST", body }),
+    invalidateKeys: [["academics-calendar"]],
     onSuccess: () => {
       toast.success(editingEvent ? "Event updated successfully" : "Event created successfully");
       setCreateOpen(false);
@@ -137,8 +137,8 @@ export function CalendarPage() {
   });
 
   const deleteMutation = useApiMutation<void, unknown>({
-    mutationFn: (api) => api.request<void>(deletingEvent ? `/academic-calendar/${deletingEvent.id}` : "/academic-calendar", { method: "DELETE" }),
-    invalidateKeys: [["academic-calendar"]],
+    mutationFn: (api) => api.request<void>(deletingEvent ? `/academics/calendar/${deletingEvent.id}` : "/academics/calendar", { method: "DELETE" }),
+    invalidateKeys: [["academics-calendar"]],
     onSuccess: () => {
       toast.success("Event deleted successfully");
       setDeletingEvent(null);

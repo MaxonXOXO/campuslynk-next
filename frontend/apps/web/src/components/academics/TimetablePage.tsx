@@ -135,15 +135,15 @@ export function TimetablePage() {
   }, [academicYears, batches, academicYearId, batchId]);
 
   const offeringsQuery = useApiQuery<{ data: CourseOfferingItem[] }>({
-    queryKey: ["course-offerings", batchId],
-    queryFn: (api) => api.request<{ data: CourseOfferingItem[] }>("/course-offerings", { method: "GET", query: batchId ? { batch_id: batchId } : undefined }),
+    queryKey: ["academics-offerings", batchId],
+    queryFn: (api) => api.request<{ data: CourseOfferingItem[] }>("/academics/offerings", { method: "GET", query: batchId ? { batch_id: batchId } : undefined }),
     enabled: Boolean(batchId),
   });
   const offerings = offeringsQuery.data?.data ?? [];
 
   const timetableQuery = useApiQuery<{ data: TimetableSlot[] }>({
-    queryKey: ["timetable", academicYearId, batchId],
-    queryFn: (api) => api.request<{ data: TimetableSlot[] }>("/timetable", { method: "GET", query: { academic_year_id: academicYearId, batch_id: batchId } }),
+    queryKey: ["academics-timetable", academicYearId, batchId],
+    queryFn: (api) => api.request<{ data: TimetableSlot[] }>("/academics/timetable", { method: "GET", query: { academic_year_id: academicYearId, batch_id: batchId } }),
     enabled: Boolean(academicYearId && batchId),
   });
   const slots = timetableQuery.data?.data ?? [];
@@ -152,8 +152,8 @@ export function TimetablePage() {
   const refetch = timetableQuery.refetch;
 
   const saveMutation = useApiMutation<unknown, unknown>({
-    mutationFn: (api, body) => api.request<unknown>(editingSlot ? `/timetable/${editingSlot.id}` : "/timetable", { method: editingSlot ? "PUT" : "POST", body }),
-    invalidateKeys: [["timetable"]],
+    mutationFn: (api, body) => api.request<unknown>(editingSlot ? `/academics/timetable/${editingSlot.id}` : "/academics/timetable", { method: editingSlot ? "PATCH" : "POST", body }),
+    invalidateKeys: [["academics-timetable"]],
     onSuccess: () => {
       toast.success(editingSlot ? "Timetable slot updated" : "Timetable slot added");
       setSlotModalOpen(false);
@@ -168,8 +168,8 @@ export function TimetablePage() {
   });
 
   const deleteMutation = useApiMutation<void, unknown>({
-    mutationFn: (api) => api.request<void>(deletingSlot ? `/timetable/${deletingSlot.id}` : "/timetable", { method: "DELETE" }),
-    invalidateKeys: [["timetable"]],
+    mutationFn: (api) => api.request<void>(deletingSlot ? `/academics/timetable/${deletingSlot.id}` : "/academics/timetable", { method: "DELETE" }),
+    invalidateKeys: [["academics-timetable"]],
     onSuccess: () => {
       toast.success("Timetable slot deleted");
       setDeletingSlot(null);

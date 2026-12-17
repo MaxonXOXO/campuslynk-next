@@ -70,7 +70,6 @@ interface AssessmentItem {
   course_offering_id: string;
   title: string;
   max_marks: number;
-  weightage?: number;
   item_date?: string | null;
 }
 
@@ -128,7 +127,7 @@ export function AssessmentPage() {
   const [newItemTitle, setNewItemTitle] = useState("");
   const [newItemComponentId, setNewItemComponentId] = useState("");
   const [newItemMaxMarks, setNewItemMaxMarks] = useState("25");
-  const [newItemWeightage, setNewItemWeightage] = useState("25");
+  const [newItemDate, setNewItemDate] = useState("");
 
   const [scoresInput, setScoresInput] = useState<
     Record<string, { marks_obtained: string; is_absent: boolean }>
@@ -144,7 +143,7 @@ export function AssessmentPage() {
     queryKey: ["assessment", "offerings", selectedBatchId || "all"],
     staleTime: STALE_TIME_LIST_MS,
     queryFn: (client) =>
-      client.request<{ data: CourseOffering[] }>("/course-offerings", {
+      client.request<{ data: CourseOffering[] }>("/academics/offerings", {
         query: selectedBatchId ? { batch_id: selectedBatchId } : undefined,
       }),
   });
@@ -232,12 +231,13 @@ export function AssessmentPage() {
           assessment_component_id: newItemComponentId,
           title: newItemTitle.trim(),
           max_marks: parseFloat(newItemMaxMarks) || 0,
-          weightage: parseFloat(newItemWeightage) || 0,
+          item_date: newItemDate || null,
         },
       }),
     onSuccess: () => {
       toast.success("Assessment item added");
       setNewItemTitle("");
+      setNewItemDate("");
       void itemsQuery.refetch();
     },
     onError: (err) => {
@@ -497,11 +497,11 @@ export function AssessmentPage() {
                           />
                         </div>
                         <div className="space-y-1">
-                          <Label className="text-xs">Weightage (%)</Label>
+                          <Label className="text-xs">Item Date (Optional)</Label>
                           <Input
-                            type="number"
-                            value={newItemWeightage}
-                            onChange={(e) => setNewItemWeightage(e.target.value)}
+                            type="date"
+                            value={newItemDate}
+                            onChange={(e) => setNewItemDate(e.target.value)}
                           />
                         </div>
                       </div>
@@ -541,7 +541,7 @@ export function AssessmentPage() {
                               <div className="font-medium">{item.title}</div>
                               <div className="text-xs text-muted-foreground">
                                 Max Marks: {item.max_marks}
-                                {item.weightage !== undefined ? ` | Weightage: ${item.weightage}%` : ""}
+                                {item.item_date ? ` | Date: ${item.item_date}` : ""}
                               </div>
                             </div>
                             <Button

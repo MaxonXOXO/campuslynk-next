@@ -218,6 +218,28 @@ paths:
       responses:
         '200':
           description: Course offering deleted successfully
+  /academics/offerings/{id}/classroom:
+    get:
+      operationId: getVirtualClassroom
+      summary: Get virtual classroom data for a course offering
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Virtual classroom data retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                  meta:
+                    type: object
   /academics/assignments:
     get:
       operationId: listCourseAssignments

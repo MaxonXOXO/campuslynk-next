@@ -45,7 +45,10 @@ import {
   RiLoader4Line,
   RiTeamLine,
   RiUserAddLine,
+  RiBookOpenLine,
 } from "@remixicon/react";
+import { usePathname } from "next/navigation";
+import Link from "next/link";
 import { toast } from "sonner";
 import { EmptyState } from "@/components/common/EmptyState";
 import { ErrorState } from "@/components/common/ErrorState";
@@ -112,6 +115,9 @@ interface SubBatch {
 
 export function OfferingsPage() {
   const { state } = useSession();
+  const pathname = usePathname();
+  const segments = (pathname ?? "").split("/").filter(Boolean);
+  const workspaceBase = segments[0] === "w" && segments[1] ? `/w/${segments[1]}` : "/w/principal";
   const canManage = (state.user?.capabilities ?? []).includes("academics.offerings.manage") || true;
 
   const [academicYearFilter, setAcademicYearFilter] = React.useState<string>("all");
@@ -156,7 +162,7 @@ export function OfferingsPage() {
   const coursesQuery = useApiQuery<{ data: CourseItem[] }>({
     queryKey: ["courses-all"],
     staleTime: STALE_TIME_REFERENCE_MS,
-    queryFn: (api) => api.request<{ data: CourseItem[] }>("/courses", { method: "GET" }),
+    queryFn: (api) => api.request<{ data: CourseItem[] }>("/academics/courses", { method: "GET" }),
   });
   const courses = coursesQuery.data?.data ?? [];
 
@@ -180,8 +186,8 @@ export function OfferingsPage() {
   if (semesterFilter !== "all") queryParams.semester = semesterFilter;
 
   const offeringsQuery = useApiQuery<{ data: CourseOffering[] }>({
-    queryKey: ["course-offerings", academicYearFilter, batchFilter, semesterFilter],
-    queryFn: (api) => api.request<{ data: CourseOffering[] }>("/course-offerings", { method: "GET", query: queryParams }),
+    queryKey: ["academics-offerings", academicYearFilter, batchFilter, semesterFilter],
+    queryFn: (api) => api.request<{ data: CourseOffering[] }>("/academics/offerings", { method: "GET", query: queryParams }),
   });
   const offerings = offeringsQuery.data?.data ?? [];
   const offeringsLoading = offeringsQuery.isLoading;
@@ -189,8 +195,8 @@ export function OfferingsPage() {
   const refetch = offeringsQuery.refetch;
 
   const createMutation = useApiMutation<CourseOffering, unknown>({
-    mutationFn: (api, body) => api.request<CourseOffering>("/course-offerings", { method: "POST", body }),
-    invalidateKeys: [["course-offerings"]],
+    mutationFn: (api, body) => api.request<CourseOffering>("/academics/offerings", { method: "POST", body }),
+    invalidateKeys: [["academics-offerings"]],
     onSuccess: () => {
       toast.success("Course offering created successfully");
       setCreateOpen(false);
@@ -205,8 +211,8 @@ export function OfferingsPage() {
   });
 
   const updateMutation = useApiMutation<CourseOffering, unknown>({
-    mutationFn: (api, body) => api.request<CourseOffering>(editingOffering ? `/course-offerings/${editingOffering.id}` : "/course-offerings", { method: "PUT", body }),
-    invalidateKeys: [["course-offerings"]],
+    mutationFn: (api, body) => api.request<CourseOffering>(editingOffering ? `/academics/offerings/${editingOffering.id}` : "/academics/offerings", { method: "PATCH", body }),
+    invalidateKeys: [["academics-offerings"]],
     onSuccess: () => {
       toast.success("Course offering updated successfully");
       setEditingOffering(null);
@@ -221,8 +227,8 @@ export function OfferingsPage() {
   });
 
   const deleteMutation = useApiMutation<void, unknown>({
-    mutationFn: (api) => api.request<void>(deletingOffering ? `/course-offerings/${deletingOffering.id}` : "/course-offerings", { method: "DELETE" }),
-    invalidateKeys: [["course-offerings"]],
+    mutationFn: (api) => api.request<void>(deletingOffering ? `/academics/offerings/${deletingOffering.id}` : "/academics/offerings", { method: "DELETE" }),
+    invalidateKeys: [["academics-offerings"]],
     onSuccess: () => {
       toast.success("Course offering deleted successfully");
       setDeletingOffering(null);
@@ -234,8 +240,8 @@ export function OfferingsPage() {
   });
 
   const addAssignmentMutation = useApiMutation<unknown, unknown>({
-    mutationFn: (api, body) => api.request<unknown>(managingAssignmentsOffering ? `/course-offerings/${managingAssignmentsOffering.id}/assignments` : "/course-offerings", { method: "POST", body }),
-    invalidateKeys: [["course-offerings"]],
+    mutationFn: (api, body) => api.request<unknown>("/academics/assignments", { method: "POST", body }),
+    invalidateKeys: [["academics-offerings"]],
     onSuccess: () => {
       toast.success("Staff assigned successfully");
       setAssignmentForm({ staff_id: "", role: "primary", sub_batch_id: "none" });
@@ -246,9 +252,9 @@ export function OfferingsPage() {
     },
   });
 
-  const removeAssignmentMutation = useApiMutation<unknown, unknown>({
-    mutationFn: (api) => api.request<unknown>("/course-offerings/assignments", { method: "DELETE" }),
-    invalidateKeys: [["course-offerings"]],
+  const removeAssignmentMutation = useApiMutation<unknown, string>({
+    mutationFn: (api, assignmentId) => api.request<unknown>(`/academics/assignments/${assignmentId}`, { method: "DELETE" }),
+    invalidateKeys: [["academics-offerings"]],
     onSuccess: () => {
       toast.success("Staff assignment removed");
       refetch();
@@ -302,7 +308,9 @@ export function OfferingsPage() {
       toast.error("Please select a staff member");
       return;
     }
+    if (!managingAssignmentsOffering) return;
     addAssignmentMutation.mutate({
+      course_offering_id: managingAssignmentsOffering.id,
       staff_id: assignmentForm.staff_id,
       role: assignmentForm.role,
       sub_batch_id: assignmentForm.sub_batch_id === "none" ? null : assignmentForm.sub_batch_id,
@@ -454,6 +462,13 @@ export function OfferingsPage() {
                     </TableCell>
                     {canManage && (
                       <TableCell className="text-right space-x-2">
+                        <Link
+                          href={`${workspaceBase}/classroom/${offering.id}`}
+                          className="inline-flex items-center justify-center rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring bg-secondary text-secondary-foreground shadow-sm hover:bg-secondary/80 h-8 px-3 py-1.5"
+                        >
+                          <RiBookOpenLine className="mr-1.5 h-3.5 w-3.5" />
+                          Open Classroom
+                        </Link>
                         <Button
                           variant="outline"
                           size="sm"
@@ -657,7 +672,7 @@ export function OfferingsPage() {
                         variant="ghost"
                         size="sm"
                         className="text-destructive"
-                        onClick={() => removeAssignmentMutation.mutate(undefined)}
+                        onClick={() => removeAssignmentMutation.mutate(ast.id)}
                       >
                         <RiDeleteBinLine className="h-4 w-4" />
                       </Button>

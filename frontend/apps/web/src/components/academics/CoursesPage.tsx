@@ -130,7 +130,7 @@ export function CoursesPage() {
 
   const coursesQuery = useApiQuery<{ data: Course[] }>({
     queryKey: ["courses", regulationFilter, departmentFilter, semesterFilter],
-    queryFn: (api) => api.request<{ data: Course[] }>("/courses", { method: "GET", query: queryParams }),
+    queryFn: (api) => api.request<{ data: Course[] }>("/academics/courses", { method: "GET", query: queryParams }),
   });
   const courses = coursesQuery.data?.data ?? [];
   const coursesLoading = coursesQuery.isLoading;
@@ -138,7 +138,7 @@ export function CoursesPage() {
   const refetch = coursesQuery.refetch;
 
   const createMutation = useApiMutation<Course, unknown>({
-    mutationFn: (api, body) => api.request<Course>("/courses", { method: "POST", body }),
+    mutationFn: (api, body) => api.request<Course>("/academics/courses", { method: "POST", body }),
     invalidateKeys: [["courses"]],
     onSuccess: () => {
       toast.success("Course created successfully");
@@ -156,7 +156,7 @@ export function CoursesPage() {
   });
 
   const updateMutation = useApiMutation<Course, unknown>({
-    mutationFn: (api, body) => api.request<Course>(editingCourse ? `/courses/${editingCourse.id}` : "/courses", { method: "PUT", body }),
+    mutationFn: (api, body) => api.request<Course>(editingCourse ? `/academics/courses/${editingCourse.id}` : "/academics/courses", { method: "PATCH", body }),
     invalidateKeys: [["courses"]],
     onSuccess: () => {
       toast.success("Course updated successfully");
@@ -174,7 +174,7 @@ export function CoursesPage() {
   });
 
   const deleteMutation = useApiMutation<void, unknown>({
-    mutationFn: (api) => api.request<void>(deletingCourse ? `/courses/${deletingCourse.id}` : "/courses", { method: "DELETE" }),
+    mutationFn: (api) => api.request<void>(deletingCourse ? `/academics/courses/${deletingCourse.id}` : "/academics/courses", { method: "DELETE" }),
     invalidateKeys: [["courses"]],
     onSuccess: () => {
       toast.success("Course deleted successfully");
