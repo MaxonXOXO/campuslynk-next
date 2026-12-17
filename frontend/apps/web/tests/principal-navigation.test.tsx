@@ -94,6 +94,10 @@ describe("Principal navigation and dual-role workspace switching", () => {
       "Offerings",
       "Timetable",
       "Calendar",
+      "Attendance",
+      "Mentoring",
+      "Notices",
+      "Leave",
       "Governance",
     ]);
     expect(items.map((item) => item.href)).toEqual([
@@ -107,6 +111,10 @@ describe("Principal navigation and dual-role workspace switching", () => {
       "/w/principal/academics/offerings",
       "/w/principal/academics/timetable",
       "/w/principal/academics/calendar",
+      "/w/principal/attendance",
+      "/w/principal/mentoring",
+      "/w/principal/notices",
+      "/w/principal/leave",
       "/w/principal/governance",
     ]);
     expect(items.find((item) => item.href === "/w/principal/programs")?.group).toBe("Academics");
@@ -115,6 +123,10 @@ describe("Principal navigation and dual-role workspace switching", () => {
     expect(items.find((item) => item.href === "/w/principal/academics/offerings")?.group).toBe("Academics");
     expect(items.find((item) => item.href === "/w/principal/academics/timetable")?.group).toBe("Academics");
     expect(items.find((item) => item.href === "/w/principal/academics/calendar")?.group).toBe("Academics");
+    expect(items.find((item) => item.href === "/w/principal/attendance")?.group).toBe("Operations");
+    expect(items.find((item) => item.href === "/w/principal/mentoring")?.group).toBe("Operations");
+    expect(items.find((item) => item.href === "/w/principal/notices")?.group).toBe("Operations");
+    expect(items.find((item) => item.href === "/w/principal/leave")?.group).toBe("Operations");
     expect(items.find((item) => item.href === "/w/principal/governance")?.group).toBe("Academics");
     for (const item of items) {
       expect(item.href).not.toMatch(/^\/w\/super-admin/);

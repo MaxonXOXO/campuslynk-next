@@ -38,13 +38,17 @@ import {
 } from "@academic-suite/ui";
 import {
   RiBuilding2Line,
+  RiCalendarCheckLine,
+  RiCalendarCloseLine,
   RiCalendarEventLine,
   RiCalendarScheduleLine,
   RiDashboardLine,
   RiGraduationCapLine,
   RiGroupLine,
+  RiHeartPulseLine,
   RiHistoryLine,
   RiLogoutBoxRLine,
+  RiMegaphoneLine,
   RiNotification3Line,
   RiScales3Line,
   RiSettings4Line,
@@ -83,6 +87,10 @@ const NAV_ICONS: Record<NavIconKey, React.ComponentType<{ className?: string }>>
   offerings: RiStackLine,
   timetable: RiCalendarScheduleLine,
   calendar: RiCalendarEventLine,
+  attendance: RiCalendarCheckLine,
+  mentoring: RiHeartPulseLine,
+  notices: RiMegaphoneLine,
+  leave: RiCalendarCloseLine,
 };
 
 const logoSrc =

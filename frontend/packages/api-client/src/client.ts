@@ -976,6 +976,186 @@ export function createApiClient(config: ApiClientConfig) {
     },
   };
 
+
+  const attendance = {
+    sessions: {
+      list: (query?: Record<string, string | number | boolean | null | undefined>, options?: RequestOptions) =>
+        request<OperationResponse<operations['listAttendanceSessions']>>('/attendance/sessions', {
+          method: 'GET',
+          query,
+          ...options,
+        }),
+      save: (body: unknown, options?: RequestOptions) =>
+        request<OperationResponse<operations['saveAttendanceSession']>>('/attendance/sessions', {
+          method: 'POST',
+          body,
+          ...options,
+        }),
+      get: (id: string, options?: RequestOptions) =>
+        request<OperationResponse<operations['getAttendanceSession']>>(`/attendance/sessions/${id}`, {
+          method: 'GET',
+          ...options,
+        }),
+      lock: (id: string, options?: RequestOptions) =>
+        request<OperationResponse<operations['lockAttendanceSession']>>(`/attendance/sessions/${id}/lock`, {
+          method: 'POST',
+          ...options,
+        }),
+    },
+    summary: {
+      get: (query?: Record<string, string | number | boolean | null | undefined>, options?: RequestOptions) =>
+        request<OperationResponse<operations['getAttendanceSummary']>>('/attendance/summary', {
+          method: 'GET',
+          query,
+          ...options,
+        }),
+    },
+    special: {
+      list: (options?: RequestOptions) =>
+        request<OperationResponse<operations['listSpecialAttendances']>>('/attendance/special', {
+          method: 'GET',
+          ...options,
+        }),
+      create: (body: unknown, options?: RequestOptions) =>
+        request<OperationResponse<operations['createSpecialAttendance']>>('/attendance/special', {
+          method: 'POST',
+          body,
+          ...options,
+        }),
+      revoke: (id: string, options?: RequestOptions) =>
+        request<OperationResponse<operations['revokeSpecialAttendance']>>(`/attendance/special/${id}`, {
+          method: 'DELETE',
+          ...options,
+        }),
+    },
+  };
+
+  const mentoring = {
+    diaries: {
+      list: (options?: RequestOptions) =>
+        request<OperationResponse<operations['listMentoringDiaries']>>('/mentoring/diaries', {
+          method: 'GET',
+          ...options,
+        }),
+      create: (body: unknown, options?: RequestOptions) =>
+        request<OperationResponse<operations['createMentoringDiary']>>('/mentoring/diaries', {
+          method: 'POST',
+          body,
+          ...options,
+        }),
+      review: (id: string, body: unknown, options?: RequestOptions) =>
+        request<OperationResponse<operations['reviewMentoringDiary']>>(`/mentoring/diaries/${id}/approval`, {
+          method: 'PATCH',
+          body,
+          ...options,
+        }),
+      delete: (id: string, options?: RequestOptions) =>
+        request<OperationResponse<operations['deleteMentoringDiary']>>(`/mentoring/diaries/${id}`, {
+          method: 'DELETE',
+          ...options,
+        }),
+    },
+    interventions: {
+      list: (options?: RequestOptions) =>
+        request<OperationResponse<operations['listMentoringInterventions']>>('/mentoring/interventions', {
+          method: 'GET',
+          ...options,
+        }),
+      create: (body: unknown, options?: RequestOptions) =>
+        request<OperationResponse<operations['createMentoringIntervention']>>('/mentoring/interventions', {
+          method: 'POST',
+          body,
+          ...options,
+        }),
+      update: (id: string, body: unknown, options?: RequestOptions) =>
+        request<OperationResponse<operations['updateMentoringIntervention']>>(`/mentoring/interventions/${id}`, {
+          method: 'PATCH',
+          body,
+          ...options,
+        }),
+    },
+  };
+
+  const communication = {
+    notices: {
+      list: (options?: RequestOptions) =>
+        request<OperationResponse<operations['listNotices']>>('/communication/notices', {
+          method: 'GET',
+          ...options,
+        }),
+      create: (body: unknown, options?: RequestOptions) =>
+        request<OperationResponse<operations['createNotice']>>('/communication/notices', {
+          method: 'POST',
+          body,
+          ...options,
+        }),
+      update: (id: string, body: unknown, options?: RequestOptions) =>
+        request<OperationResponse<operations['updateNotice']>>(`/communication/notices/${id}`, {
+          method: 'PATCH',
+          body,
+          ...options,
+        }),
+      delete: (id: string, options?: RequestOptions) =>
+        request<OperationResponse<operations['deleteNotice']>>(`/communication/notices/${id}`, {
+          method: 'DELETE',
+          ...options,
+        }),
+    },
+  };
+
+  const leave = {
+    student: {
+      list: (options?: RequestOptions) =>
+        request<OperationResponse<operations['listStudentLeaves']>>('/leave/student', {
+          method: 'GET',
+          ...options,
+        }),
+      create: (body: unknown, options?: RequestOptions) =>
+        request<OperationResponse<operations['createStudentLeave']>>('/leave/student', {
+          method: 'POST',
+          body,
+          ...options,
+        }),
+      review: (id: string, body: unknown, options?: RequestOptions) =>
+        request<OperationResponse<operations['reviewStudentLeave']>>(`/leave/student/${id}/review`, {
+          method: 'PATCH',
+          body,
+          ...options,
+        }),
+    },
+    staff: {
+      list: (options?: RequestOptions) =>
+        request<OperationResponse<operations['listStaffLeaves']>>('/leave/staff', {
+          method: 'GET',
+          ...options,
+        }),
+      create: (body: unknown, options?: RequestOptions) =>
+        request<OperationResponse<operations['createStaffLeave']>>('/leave/staff', {
+          method: 'POST',
+          body,
+          ...options,
+        }),
+      approve: (id: string, options?: RequestOptions) =>
+        request<OperationResponse<operations['approveStaffLeave']>>(`/leave/staff/${id}/approve`, {
+          method: 'POST',
+          ...options,
+        }),
+    },
+    ccl: {
+      list: (options?: RequestOptions) =>
+        request<OperationResponse<operations['listStaffCclCredits']>>('/leave/ccl', {
+          method: 'GET',
+          ...options,
+        }),
+      create: (body: unknown, options?: RequestOptions) =>
+        request<OperationResponse<operations['createStaffCclCredit']>>('/leave/ccl', {
+          method: 'POST',
+          body,
+          ...options,
+        }),
+    },
+  };
+
   return {
     config,
     request,
@@ -986,6 +1166,10 @@ export function createApiClient(config: ApiClientConfig) {
     organisation,
     students,
     academics,
+    attendance,
+    mentoring,
+    communication,
+    leave,
 
     // Top-level aliases for direct access
     users,
