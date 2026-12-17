@@ -9,6 +9,8 @@ use App\Modules\Identity\Actions\UpdateMeAction;
 use App\Modules\Identity\Actions\UploadMyAvatarAction;
 use App\Modules\Identity\Http\Requests\UpdateMeRequest;
 use App\Modules\Identity\Http\Requests\UploadMyAvatarRequest;
+use App\Modules\Identity\Models\ImpersonationSession;
+use App\Modules\Identity\Models\PersonalAccessToken;
 use App\Modules\Identity\Models\RoleAssignment;
 use App\Modules\Identity\Models\User;
 use Illuminate\Database\Eloquent\Collection;
@@ -107,6 +109,30 @@ class MeController
             ->values()
             ->all();
 
+        $impersonationPayload = null;
+        $token = $user->currentAccessToken();
+        $impersonation = PersonalAccessToken::resolveImpersonation($token);
+        if ($impersonation['is_impersonation'] && $impersonation['impersonation_session_id'] !== null) {
+            /** @var ImpersonationSession|null $impSession */
+            $impSession = ImpersonationSession::query()->find($impersonation['impersonation_session_id']);
+            if ($impSession !== null) {
+                /** @var string|null $impersonatorName */
+                $impersonatorName = User::query()
+                    ->whereKey($impSession->admin_user_id)
+                    ->value('name');
+
+                $impersonationPayload = [
+                    'active' => true,
+                    'session_id' => $impSession->id,
+                    'expires_at' => $impSession->expires_at->toIso8601String(),
+                    'read_only' => true,
+                    'impersonator' => [
+                        'name' => $impersonatorName ?? 'System Administrator',
+                    ],
+                ];
+            }
+        }
+
         return response()->json([
             'data' => [
                 'id' => $user->id,
@@ -123,6 +149,7 @@ class MeController
                 'last_login_at' => $user->last_login_at?->toIso8601String(),
                 'assignments' => $assignmentData,
                 'capabilities' => $capabilities,
+                'impersonation' => $impersonationPayload,
             ],
             'meta' => [
                 'timestamp' => now()->toIso8601String(),

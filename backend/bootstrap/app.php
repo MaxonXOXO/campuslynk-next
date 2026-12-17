@@ -30,6 +30,10 @@ return Application::configure(basePath: dirname(__DIR__))
             AuditTenantTransactionMiddleware::class,
         ]);
 
+        $middleware->api(append: [
+            EnforceImpersonationRestrictions::class,
+        ]);
+
         $middleware->alias([
             'audit.bypass_transaction' => BypassAuditTransaction::class,
             'without_impersonation' => WithoutImpersonation::class,

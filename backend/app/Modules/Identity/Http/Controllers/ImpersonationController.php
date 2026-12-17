@@ -134,6 +134,8 @@ class ImpersonationController
                         'ended_at' => Carbon::now(),
                         'ended_by' => 'manual',
                     ]);
+
+                PersonalAccessToken::where('impersonation_session_id', $tokenSessionId)->delete();
             }
 
             ScopedActivity::log('security', subjectUserId: $user->id)
@@ -141,7 +143,9 @@ class ImpersonationController
                 ->performedOn($user)
                 ->log("Concluded impersonation token [{$token->id}] for user [{$user->name}].");
 
-            $token->delete();
+            if ($token->exists) {
+                $token->delete();
+            }
         }
 
         return response()->json([
