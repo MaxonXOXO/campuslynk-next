@@ -14,16 +14,21 @@ import {
   DialogHeader,
   DialogTitle,
   Input,
+  PageHeader,
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
+  Skeleton,
   Textarea,
 } from "@academic-suite/ui";
 import { RiAddLine, RiDeleteBinLine, RiNotification3Line, RiPushpinLine } from "@remixicon/react";
+import { toast } from "sonner";
 import { EmptyState } from "@/components/common/EmptyState";
+import { ErrorState } from "@/components/common/ErrorState";
 import { useApiMutation, useApiQuery } from "@/lib/query/api-query";
+import { getGeneralErrorMessage } from "@/app/setup/logic/error-mapping";
 
 interface Notice {
   id: string;
@@ -54,7 +59,13 @@ export function NoticesPage() {
   const [audience, setAudience] = useState("all");
   const [isPinned, setIsPinned] = useState(false);
 
-  const { data: noticesData, refetch } = useApiQuery<{ data: Notice[] }>({
+  const {
+    data: noticesData,
+    isPending: noticesPending,
+    isError: noticesError,
+    error: noticesErr,
+    refetch,
+  } = useApiQuery<{ data: Notice[] }>({
     queryKey: ["notices", audienceFilter, categoryFilter],
     queryFn: (api) => {
       const query: Record<string, string> = {};
@@ -71,10 +82,14 @@ export function NoticesPage() {
         body: payload,
       }),
     onSuccess: () => {
+      toast.success("Notice published successfully.");
       setIsModalOpen(false);
       setTitle("");
       setBody("");
       void refetch();
+    },
+    onError: (err) => {
+      toast.error(getGeneralErrorMessage(err, "Failed to publish notice."));
     },
   });
 
@@ -84,7 +99,11 @@ export function NoticesPage() {
         method: "DELETE",
       }),
     onSuccess: () => {
+      toast.success("Notice deleted successfully.");
       void refetch();
+    },
+    onError: (err) => {
+      toast.error(getGeneralErrorMessage(err, "Failed to delete notice."));
     },
   });
 
@@ -95,27 +114,27 @@ export function NoticesPage() {
         body: { is_pinned },
       }),
     onSuccess: () => {
+      toast.success("Notice pin status updated.");
       void refetch();
+    },
+    onError: (err) => {
+      toast.error(getGeneralErrorMessage(err, "Failed to update notice pin status."));
     },
   });
 
   const notices = noticesData?.data ?? [];
 
   return (
-    <div className="space-y-6 p-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-foreground">
-            Institution Notices &amp; Circulars
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            Broadcast official announcements to students, staff, and parents.
-          </p>
-        </div>
-        <Button onClick={() => setIsModalOpen(true)}>
-          <RiAddLine className="mr-2 size-4" /> Publish Notice
-        </Button>
-      </div>
+    <div className="space-y-6">
+      <PageHeader
+        title="Institution Notices &amp; Circulars"
+        description="Broadcast official announcements to students, staff, and parents."
+        actions={
+          <Button onClick={() => setIsModalOpen(true)}>
+            <RiAddLine className="mr-2 size-4" /> Publish Notice
+          </Button>
+        }
+      />
 
       <div className="flex items-center gap-4 rounded-lg border bg-card p-4">
         <div>
@@ -150,7 +169,18 @@ export function NoticesPage() {
         </div>
       </div>
 
-      {notices.length === 0 ? (
+      {noticesError ? (
+        <ErrorState
+          title="Unable to load notices"
+          message={getGeneralErrorMessage(noticesErr)}
+          onRetry={() => void refetch()}
+        />
+      ) : noticesPending ? (
+        <div className="space-y-4">
+          <Skeleton className="h-32 w-full" />
+          <Skeleton className="h-32 w-full" />
+        </div>
+      ) : notices.length === 0 ? (
         <EmptyState
           icon={<RiNotification3Line className="size-6 text-muted-foreground" />}
           title="No notices found"
@@ -269,6 +299,7 @@ export function NoticesPage() {
             </div>
             <Button
               className="w-full"
+              disabled={createNoticeMutation.isPending}
               onClick={() =>
                 createNoticeMutation.mutate({
                   title,

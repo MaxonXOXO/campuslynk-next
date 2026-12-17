@@ -1,12 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { createApiClient } from "@academic-suite/api-client";
+import { useApiQuery } from "@/lib/query/api-query";
 import { EmptyState } from "@/components/common/EmptyState";
+import { ErrorState } from "@/components/common/ErrorState";
+import { getGeneralErrorMessage } from "@/app/setup/logic/error-mapping";
 import { DashboardGreetingHeader } from "@/components/shell/DashboardGreetingHeader";
-import { Badge, Card, CardContent, CardHeader, CardTitle, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@academic-suite/ui";
-
-const api = createApiClient({ baseUrl: process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api/v1" });
+import { Badge, Card, CardContent, CardHeader, CardTitle, Skeleton, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@academic-suite/ui";
 
 interface StudentData {
   id: string;
@@ -74,41 +73,36 @@ interface StudentOverviewResponse {
 }
 
 export default function StudentPortalPage() {
-  const [data, setData] = useState<StudentOverviewResponse | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const { data, isPending, isError, error, refetch } = useApiQuery<StudentOverviewResponse>({
+    queryKey: ["students", "my-overview"],
+    queryFn: (api) => api.students.myOverview() as unknown as Promise<StudentOverviewResponse>,
+  });
 
-  useEffect(() => {
-    let active = true;
-    api.students
-      .myOverview()
-      .then((res) => {
-        if (!active) return;
-        setData(res as unknown as StudentOverviewResponse);
-      })
-      .catch((err: unknown) => {
-        if (!active) return;
-        setError(err instanceof Error ? err.message : "Failed to load student overview");
-      })
-      .finally(() => {
-        if (active) setIsLoading(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  if (isLoading) {
+  if (isPending) {
     return (
-      <div className="p-6">
-        <div className="text-muted-foreground">Loading student portal overview...</div>
+      <div className="space-y-6 max-w-7xl mx-auto">
+        <Skeleton className="h-24 w-full" />
+        <Skeleton className="h-48 w-full" />
+        <Skeleton className="h-64 w-full" />
       </div>
     );
   }
 
-  if (error || !data?.data?.student) {
+  if (isError) {
     return (
-      <div className="p-6">
+      <div className="space-y-6 max-w-7xl mx-auto">
+        <ErrorState
+          title="Failed to load student overview"
+          message={getGeneralErrorMessage(error, "Unable to load student overview data.")}
+          onRetry={() => void refetch()}
+        />
+      </div>
+    );
+  }
+
+  if (!data?.data?.student) {
+    return (
+      <div className="space-y-6 max-w-7xl mx-auto">
         <EmptyState
           title="Student Profile Unavailable"
           description="We could not find your active student profile. Please contact the administration or check your account linkage."
@@ -120,7 +114,7 @@ export default function StudentPortalPage() {
   const { student, attendance, timetable, cia_marks, notices } = data.data;
 
   return (
-    <div className="p-6 space-y-6 max-w-7xl mx-auto">
+    <div className="space-y-6 max-w-7xl mx-auto">
       <DashboardGreetingHeader
         description="View your class timetable, attendance summary, assessment grades, and institutional announcements."
       />

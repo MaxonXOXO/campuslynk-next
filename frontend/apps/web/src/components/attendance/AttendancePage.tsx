@@ -11,19 +11,24 @@ import {
   CardHeader,
   CardTitle,
   Input,
+  PageHeader,
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
+  Skeleton,
   Tabs,
   TabsContent,
   TabsList,
   TabsTrigger,
 } from "@academic-suite/ui";
 import { RiAwardLine, RiCalendarLine, RiCheckLine } from "@remixicon/react";
+import { toast } from "sonner";
 import { EmptyState } from "@/components/common/EmptyState";
+import { ErrorState } from "@/components/common/ErrorState";
 import { useApiMutation, useApiQuery } from "@/lib/query/api-query";
+import { getGeneralErrorMessage } from "@/app/setup/logic/error-mapping";
 
 interface BatchItem {
   id: string;
@@ -82,14 +87,26 @@ export function AttendancePage() {
   const [periodNumber, setPeriodNumber] = useState("1");
   const [topicsCovered, setTopicsCovered] = useState("");
 
-  const { data: batchesData } = useApiQuery<{ data: BatchItem[] }>({
+  const {
+    data: batchesData,
+    isPending: batchesPending,
+    isError: batchesError,
+    error: batchesErr,
+    refetch: refetchBatches,
+  } = useApiQuery<{ data: BatchItem[] }>({
     queryKey: ["batches-list"],
     queryFn: (api) => api.request<{ data: BatchItem[] }>("/batches"),
   });
 
   const batches = batchesData?.data ?? [];
 
-  const { data: offeringsData } = useApiQuery<{ data: OfferingItem[] }>({
+  const {
+    data: offeringsData,
+    isPending: offeringsPending,
+    isError: offeringsError,
+    error: offeringsErr,
+    refetch: refetchOfferings,
+  } = useApiQuery<{ data: OfferingItem[] }>({
     queryKey: ["course-offerings", selectedBatchId],
     queryFn: (api) =>
       api.request<{ data: OfferingItem[] }>("/academics/offerings", {
@@ -100,7 +117,13 @@ export function AttendancePage() {
 
   const offerings = offeringsData?.data ?? [];
 
-  const { data: studentsData } = useApiQuery<{ data: StudentItem[] }>({
+  const {
+    data: studentsData,
+    isPending: studentsPending,
+    isError: studentsError,
+    error: studentsErr,
+    refetch: refetchStudents,
+  } = useApiQuery<{ data: StudentItem[] }>({
     queryKey: ["batch-students", selectedBatchId],
     queryFn: (api) =>
       api.request<{ data: StudentItem[] }>("/students", {
@@ -118,6 +141,12 @@ export function AttendancePage() {
         method: "POST",
         body,
       }),
+    onSuccess: () => {
+      toast.success("Attendance session saved successfully.");
+    },
+    onError: (err) => {
+      toast.error(getGeneralErrorMessage(err, "Failed to save attendance session."));
+    },
     invalidateKeys: [
       ["attendance-summary", selectedBatchId],
       ["special-attendances", selectedBatchId],
@@ -148,7 +177,13 @@ export function AttendancePage() {
     });
   };
 
-  const { data: summaryData } = useApiQuery<{
+  const {
+    data: summaryData,
+    isPending: summaryPending,
+    isError: summaryError,
+    error: summaryErr,
+    refetch: refetchSummary,
+  } = useApiQuery<{
     total_sessions: number;
     students_summary: SummaryStudentRow[];
   }>({
@@ -163,7 +198,13 @@ export function AttendancePage() {
 
   const summary = summaryData?.students_summary ?? [];
 
-  const { data: specialsData } = useApiQuery<{ data: SpecialAttendanceItem[] }>({
+  const {
+    data: specialsData,
+    isPending: specialsPending,
+    isError: specialsError,
+    error: specialsErr,
+    refetch: refetchSpecials,
+  } = useApiQuery<{ data: SpecialAttendanceItem[] }>({
     queryKey: ["special-attendances", selectedBatchId],
     queryFn: (api) =>
       api.request<{ data: SpecialAttendanceItem[] }>("/attendance/special", {
@@ -174,16 +215,41 @@ export function AttendancePage() {
 
   const specials = specialsData?.data ?? [];
 
-  return (
-    <div className="space-y-6 p-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight">Attendance &amp; Eligibility Suite</h1>
-          <p className="text-muted-foreground">
-            Manage sessions, mark daily attendance, and review R21/R26 eligibility tiers.
-          </p>
-        </div>
+  if (batchesError) {
+    return (
+      <div className="space-y-6">
+        <PageHeader
+          title="Attendance &amp; Eligibility Suite"
+          description="Manage sessions, mark daily attendance, and review R21/R26 eligibility tiers."
+        />
+        <ErrorState
+          title="Unable to load batches"
+          message={getGeneralErrorMessage(batchesErr)}
+          onRetry={() => void refetchBatches()}
+        />
       </div>
+    );
+  }
+
+  if (batchesPending) {
+    return (
+      <div className="space-y-6">
+        <PageHeader
+          title="Attendance &amp; Eligibility Suite"
+          description="Manage sessions, mark daily attendance, and review R21/R26 eligibility tiers."
+        />
+        <Skeleton className="h-16 w-full" />
+        <Skeleton className="h-64 w-full" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        title="Attendance &amp; Eligibility Suite"
+        description="Manage sessions, mark daily attendance, and review R21/R26 eligibility tiers."
+      />
 
       <div className="flex items-center gap-4 rounded-lg border bg-card p-4 shadow-sm">
         <div className="w-72">
@@ -219,123 +285,147 @@ export function AttendancePage() {
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-                <div>
-                  <label className="mb-1 block text-xs font-semibold">Course Offering</label>
-                  <Select
-                    value={selectedOfferingId}
-                    onValueChange={(v) => setSelectedOfferingId(v ?? "")}
-                  >
-                    <SelectTrigger>
-                      <SelectValue placeholder="Select offering..." />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {offerings.map((o) => (
-                        <SelectItem key={o.id} value={o.id}>
-                          {o.course_code ? `${o.course_code} — ` : ""}
-                          {o.course_name ?? o.id}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div>
-                  <label className="mb-1 block text-xs font-semibold">Session Date</label>
-                  <Input
-                    type="date"
-                    value={sessionDate}
-                    onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-                      setSessionDate(e.target.value)
-                    }
-                  />
-                </div>
-                <div>
-                  <label className="mb-1 block text-xs font-semibold">Period Number (1-10)</label>
-                  <Input
-                    type="number"
-                    min="1"
-                    max="10"
-                    value={periodNumber}
-                    onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-                      setPeriodNumber(e.target.value)
-                    }
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="mb-1 block text-xs font-semibold">Topics Covered</label>
-                <Input
-                  value={topicsCovered}
-                  onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-                    setTopicsCovered(e.target.value)
-                  }
-                  placeholder="Enter lecture topics..."
+              {!selectedBatchId ? (
+                <EmptyState
+                  icon={<RiCalendarLine className="size-6 text-muted-foreground" />}
+                  title="Select a batch"
+                  description="Please choose a batch above to mark class sessions and view enrollment."
                 />
-              </div>
-
-              {students.length > 0 ? (
-                <div className="mt-4 overflow-hidden rounded-md border">
-                  <table className="w-full text-sm">
-                    <thead className="border-b bg-muted">
-                      <tr>
-                        <th className="p-3 text-left">Roll / Reg No</th>
-                        <th className="p-3 text-left">Student Name</th>
-                        <th className="p-3 text-center">Status</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {students.map((s) => {
-                        const currentStatus = attendanceMarks[s.id] ?? "present";
-                        return (
-                          <tr key={s.id} className="border-b">
-                            <td className="p-3 font-medium">
-                              {s.roll_number ?? s.registration_number ?? s.id}
-                            </td>
-                            <td className="p-3">{s.name ?? s.id}</td>
-                            <td className="flex justify-center gap-2 p-3">
-                              <Button
-                                size="sm"
-                                variant={currentStatus === "present" ? "default" : "outline"}
-                                onClick={() => handleMarkChange(s.id, "present")}
-                              >
-                                Present
-                              </Button>
-                              <Button
-                                size="sm"
-                                variant={currentStatus === "absent" ? "destructive" : "outline"}
-                                onClick={() => handleMarkChange(s.id, "absent")}
-                              >
-                                Absent
-                              </Button>
-                              <Button
-                                size="sm"
-                                variant={currentStatus === "duty_leave" ? "secondary" : "outline"}
-                                onClick={() => handleMarkChange(s.id, "duty_leave")}
-                              >
-                                Duty Leave
-                              </Button>
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                  <div className="flex justify-end bg-muted/50 p-4">
-                    <Button
-                      onClick={handleSaveSession}
-                      disabled={markMutation.isPending || !selectedBatchId || !selectedOfferingId}
-                    >
-                      Save Attendance Session
-                    </Button>
-                  </div>
+              ) : offeringsError || studentsError ? (
+                <ErrorState
+                  title="Unable to load session data"
+                  message={getGeneralErrorMessage(offeringsErr ?? studentsErr)}
+                  onRetry={() => {
+                    void refetchOfferings();
+                    void refetchStudents();
+                  }}
+                />
+              ) : offeringsPending || studentsPending ? (
+                <div className="space-y-3">
+                  <Skeleton className="h-10 w-full" />
+                  <Skeleton className="h-40 w-full" />
                 </div>
               ) : (
-                <EmptyState
-                  icon={<RiCheckLine className="size-6 text-muted-foreground" />}
-                  title="No students found"
-                  description="Select a batch with enrolled students to start marking."
-                />
+                <>
+                  <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+                    <div>
+                      <label className="mb-1 block text-xs font-semibold">Course Offering</label>
+                      <Select
+                        value={selectedOfferingId}
+                        onValueChange={(v) => setSelectedOfferingId(v ?? "")}
+                      >
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select offering..." />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {offerings.map((o) => (
+                            <SelectItem key={o.id} value={o.id}>
+                              {o.course_code ? `${o.course_code} — ` : ""}
+                              {o.course_name ?? o.id}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div>
+                      <label className="mb-1 block text-xs font-semibold">Session Date</label>
+                      <Input
+                        type="date"
+                        value={sessionDate}
+                        onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
+                          setSessionDate(e.target.value)
+                        }
+                      />
+                    </div>
+                    <div>
+                      <label className="mb-1 block text-xs font-semibold">Period Number (1-10)</label>
+                      <Input
+                        type="number"
+                        min="1"
+                        max="10"
+                        value={periodNumber}
+                        onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
+                          setPeriodNumber(e.target.value)
+                        }
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="mb-1 block text-xs font-semibold">Topics Covered</label>
+                    <Input
+                      value={topicsCovered}
+                      onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
+                        setTopicsCovered(e.target.value)
+                      }
+                      placeholder="Enter lecture topics..."
+                    />
+                  </div>
+
+                  {students.length > 0 ? (
+                    <div className="mt-4 overflow-hidden rounded-md border">
+                      <table className="w-full text-sm">
+                        <thead className="border-b bg-muted">
+                          <tr>
+                            <th className="p-3 text-left">Roll / Reg No</th>
+                            <th className="p-3 text-left">Student Name</th>
+                            <th className="p-3 text-center">Status</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {students.map((s) => {
+                            const currentStatus = attendanceMarks[s.id] ?? "present";
+                            return (
+                              <tr key={s.id} className="border-b">
+                                <td className="p-3 font-medium">
+                                  {s.roll_number ?? s.registration_number ?? s.id}
+                                </td>
+                                <td className="p-3">{s.name ?? s.id}</td>
+                                <td className="flex justify-center gap-2 p-3">
+                                  <Button
+                                    size="sm"
+                                    variant={currentStatus === "present" ? "default" : "outline"}
+                                    onClick={() => handleMarkChange(s.id, "present")}
+                                  >
+                                    Present
+                                  </Button>
+                                  <Button
+                                    size="sm"
+                                    variant={currentStatus === "absent" ? "destructive" : "outline"}
+                                    onClick={() => handleMarkChange(s.id, "absent")}
+                                  >
+                                    Absent
+                                  </Button>
+                                  <Button
+                                    size="sm"
+                                    variant={currentStatus === "duty_leave" ? "secondary" : "outline"}
+                                    onClick={() => handleMarkChange(s.id, "duty_leave")}
+                                  >
+                                    Duty Leave
+                                  </Button>
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                      <div className="flex justify-end bg-muted/50 p-4">
+                        <Button
+                          onClick={handleSaveSession}
+                          disabled={markMutation.isPending || !selectedBatchId || !selectedOfferingId}
+                        >
+                          Save Attendance Session
+                        </Button>
+                      </div>
+                    </div>
+                  ) : (
+                    <EmptyState
+                      icon={<RiCheckLine className="size-6 text-muted-foreground" />}
+                      title="No students found"
+                      description="Select a batch with enrolled students to start marking."
+                    />
+                  )}
+                </>
               )}
             </CardContent>
           </Card>
@@ -350,7 +440,21 @@ export function AttendancePage() {
               </CardDescription>
             </CardHeader>
             <CardContent>
-              {summary.length > 0 ? (
+              {!selectedBatchId ? (
+                <EmptyState
+                  icon={<RiAwardLine className="size-6 text-muted-foreground" />}
+                  title="Select a batch"
+                  description="Select a batch to compute attendance percentages and tiers."
+                />
+              ) : summaryError ? (
+                <ErrorState
+                  title="Unable to load summary"
+                  message={getGeneralErrorMessage(summaryErr)}
+                  onRetry={() => void refetchSummary()}
+                />
+              ) : summaryPending ? (
+                <Skeleton className="h-40 w-full" />
+              ) : summary.length > 0 ? (
                 <div className="overflow-hidden rounded-md border">
                   <table className="w-full text-sm">
                     <thead className="border-b bg-muted">
@@ -411,7 +515,21 @@ export function AttendancePage() {
               </CardDescription>
             </CardHeader>
             <CardContent>
-              {specials.length > 0 ? (
+              {!selectedBatchId ? (
+                <EmptyState
+                  icon={<RiCalendarLine className="size-6 text-muted-foreground" />}
+                  title="Select a batch"
+                  description="Select a batch to view special duty attendance records."
+                />
+              ) : specialsError ? (
+                <ErrorState
+                  title="Unable to load special attendance"
+                  message={getGeneralErrorMessage(specialsErr)}
+                  onRetry={() => void refetchSpecials()}
+                />
+              ) : specialsPending ? (
+                <Skeleton className="h-40 w-full" />
+              ) : specials.length > 0 ? (
                 <div className="overflow-hidden rounded-md border">
                   <table className="w-full text-sm">
                     <thead className="border-b bg-muted">
@@ -454,3 +572,4 @@ export function AttendancePage() {
     </div>
   );
 }
+
