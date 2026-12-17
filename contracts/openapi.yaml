@@ -4221,6 +4221,27 @@ components:
               description: Effective permission union across active assignments
               items:
                 type: string
+            impersonation:
+              type: object
+              nullable: true
+              description: Active read-only impersonation session metadata, or null when not impersonating
+              required: [active, session_id, expires_at, read_only, impersonator]
+              properties:
+                active:
+                  type: boolean
+                session_id:
+                  type: string
+                expires_at:
+                  type: string
+                  format: date-time
+                read_only:
+                  type: boolean
+                impersonator:
+                  type: object
+                  required: [name]
+                  properties:
+                    name:
+                      type: string
         meta:
           type: object
           properties:
@@ -5141,6 +5162,9 @@ components:
           type: string
         managing_path:
           type: string
+        active_students_count:
+          type: integer
+          description: Active student enrollment count (returned on GET /batches list only)
         created_at:
           type: string
           format: date-time

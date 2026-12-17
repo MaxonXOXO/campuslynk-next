@@ -1729,6 +1729,17 @@ export interface components {
                 assignments: components["schemas"]["CurrentUserAssignment"][];
                 /** @description Effective permission union across active assignments */
                 capabilities: string[];
+                /** @description Active read-only impersonation session metadata, or null when not impersonating */
+                impersonation?: {
+                    active: boolean;
+                    session_id: string;
+                    /** Format: date-time */
+                    expires_at: string;
+                    read_only: boolean;
+                    impersonator: {
+                        name: string;
+                    };
+                } | null;
             };
             meta: {
                 /** Format: date-time */
@@ -2165,6 +2176,8 @@ export interface components {
             scope_label: string;
             home_path: string;
             managing_path: string;
+            /** @description Active student enrollment count (returned on GET /batches list only) */
+            active_students_count?: number;
             /** Format: date-time */
             created_at?: string | null;
             /** Format: date-time */

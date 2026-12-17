@@ -11,6 +11,7 @@ use App\Modules\Organisation\Actions\CreateBatchAction;
 use App\Modules\Organisation\Actions\PreviewBatchPromotionAction;
 use App\Modules\Organisation\Actions\PromoteBatchSemesterAction;
 use App\Modules\Organisation\Actions\UpdateBatchAction;
+use App\Modules\Organisation\Contracts\BatchStudentCountContract;
 use App\Modules\Organisation\Http\Requests\CreateBatchRequest;
 use App\Modules\Organisation\Http\Resources\BatchResource;
 use App\Modules\Organisation\Models\Batch;
@@ -29,7 +30,7 @@ class BatchController
         protected ScopeAuthorizerContract $authorizer
     ) {}
 
-    public function index(Request $request): JsonResponse
+    public function index(Request $request, BatchStudentCountContract $studentCounts): JsonResponse
     {
         /** @var Authenticatable $user */
         $user = $request->user();
@@ -38,8 +39,17 @@ class BatchController
             ->orderBy('name')
             ->paginate(25);
 
+        /** @var list<Batch> $items */
+        $items = $batches->items();
+        $batchIds = array_map(static fn (Batch $batch): string => $batch->id, $items);
+        $counts = $studentCounts->countActiveByBatchIds($batchIds);
+
+        foreach ($items as $batch) {
+            $batch->setAttribute('active_students_count', $counts[$batch->id] ?? 0);
+        }
+
         return response()->json([
-            'data' => BatchResource::collection($batches->items()),
+            'data' => BatchResource::collection($items),
             'meta' => [
                 'current_page' => $batches->currentPage(),
                 'last_page' => $batches->lastPage(),

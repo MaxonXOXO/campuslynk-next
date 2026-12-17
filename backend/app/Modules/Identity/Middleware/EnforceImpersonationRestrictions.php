@@ -27,6 +27,14 @@ class EnforceImpersonationRestrictions
             $impersonation = PersonalAccessToken::resolveImpersonation($token);
 
             if ($impersonation['is_impersonation']) {
+                $method = strtoupper($request->method());
+                $isStopEndpoint = $request->is('api/v1/impersonation/stop') && $method === 'POST';
+
+                // Allow impersonation termination idempotently even if the session has expired or been revoked
+                if ($isStopEndpoint) {
+                    return $next($request);
+                }
+
                 $sessionId = $impersonation['impersonation_session_id'];
                 if ($sessionId !== null) {
                     $isActive = ImpersonationSession::query()
@@ -64,12 +72,10 @@ class EnforceImpersonationRestrictions
                     }
                 }
 
-                // 2. Allow only safe read-only methods and impersonation termination
-                $method = strtoupper($request->method());
+                // 2. Allow only safe read-only methods (stop endpoint already handled above)
                 $isSafeMethod = in_array($method, ['GET', 'HEAD', 'OPTIONS'], true);
-                $isStopEndpoint = $request->is('api/v1/impersonation/stop');
 
-                if (! $isSafeMethod && ! $isStopEndpoint) {
+                if (! $isSafeMethod) {
                     return response()->json([
                         'type' => ProblemDetails::type('forbidden'),
                         'title' => 'Read-Only Impersonation Session',

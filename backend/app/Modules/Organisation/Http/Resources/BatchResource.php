@@ -32,6 +32,10 @@ class BatchResource extends JsonResource
             'scope_label' => $this->resource->scope_label,
             'home_path' => $this->resource->home_path,
             'managing_path' => $this->resource->managing_path,
+            'active_students_count' => $this->when(
+                array_key_exists('active_students_count', $this->resource->getAttributes()),
+                fn (): int => (int) $this->resource->getAttribute('active_students_count')
+            ),
             'created_at' => $this->resource->created_at?->toIso8601String(),
             'updated_at' => $this->resource->updated_at?->toIso8601String(),
         ];

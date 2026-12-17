@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace App\Modules\Students;
 
 use App\Core\Modules\Contracts\ModuleManifestContract;
+use App\Modules\Organisation\Contracts\BatchStudentCountContract;
 use App\Modules\Students\Console\Commands\EtlStudentsCommand;
 use App\Modules\Students\Console\Commands\EtlStudentsRollbackCommand;
+use App\Modules\Students\Services\BatchStudentCountService;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
@@ -69,6 +71,13 @@ class StudentsModule extends ServiceProvider implements ModuleManifestContract
                 'students.student.import',
                 'students.credentials.issue',
             ],
+            'gen_dept_coordinator' => [
+                'students.student.view',
+                'students.student.create',
+                'students.student.update',
+                'students.student.import',
+                'students.credentials.issue',
+            ],
             'tutor' => [
                 'students.student.view',
                 'students.student.create',
@@ -99,7 +108,7 @@ class StudentsModule extends ServiceProvider implements ModuleManifestContract
 
     public function register(): void
     {
-        //
+        $this->app->bind(BatchStudentCountContract::class, BatchStudentCountService::class);
     }
 
     public function boot(): void
