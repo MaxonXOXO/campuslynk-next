@@ -896,6 +896,11 @@ export function createApiClient(config: ApiClientConfig) {
           method: 'DELETE',
           ...options,
         }),
+      classroom: (id: string, options?: RequestOptions) =>
+        request<OperationResponse<operations['getVirtualClassroom']>>(`/academics/offerings/${id}/classroom`, {
+          method: 'GET',
+          ...options,
+        }),
     },
     assignments: {
       list: (

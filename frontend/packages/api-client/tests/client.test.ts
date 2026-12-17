@@ -436,6 +436,7 @@ describe('Academic Suite API Client', () => {
       createCourseOffering: () => client.academics.offerings.create,
       updateCourseOffering: () => client.academics.offerings.update,
       deleteCourseOffering: () => client.academics.offerings.delete,
+       getVirtualClassroom: () => client.academics.offerings.classroom,
       listCourseAssignments: () => client.academics.assignments.list,
       createCourseAssignment: () => client.academics.assignments.create,
       deleteCourseAssignment: () => client.academics.assignments.delete,

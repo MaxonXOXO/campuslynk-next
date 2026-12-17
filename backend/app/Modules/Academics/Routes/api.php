@@ -7,6 +7,7 @@ use App\Modules\Academics\Http\Controllers\CourseAssignmentController;
 use App\Modules\Academics\Http\Controllers\CourseController;
 use App\Modules\Academics\Http\Controllers\CourseOfferingController;
 use App\Modules\Academics\Http\Controllers\TimetableSlotController;
+use App\Modules\Academics\Http\Controllers\VirtualClassroomController;
 use App\Modules\Identity\Middleware\RequirePermission;
 use Illuminate\Support\Facades\Route;
 
@@ -41,6 +42,9 @@ Route::middleware([
     Route::delete('/academics/offerings/{id}', [CourseOfferingController::class, 'destroy'])
         ->middleware(RequirePermission::class.':academics.offerings.manage')
         ->name('api.v1.academics.offerings.destroy');
+    Route::get('/academics/offerings/{id}/classroom', [VirtualClassroomController::class, 'show'])
+        ->middleware(RequirePermission::class.':academics.offerings.view')
+        ->name('api.v1.academics.offerings.classroom');
 
     // Assignments
     Route::get('/academics/assignments', [CourseAssignmentController::class, 'index'])

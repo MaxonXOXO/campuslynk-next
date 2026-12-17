@@ -39,8 +39,9 @@ class AssessmentItemController
             'course_offering_id' => ['required', 'string', 'exists:tenant.course_offerings,id'],
             'title' => ['required', 'string', 'max:255'],
             'max_marks' => ['required', 'numeric', 'min:0'],
-            'weightage' => ['required', 'numeric', 'min:0'],
-            'conducted_at' => ['nullable', 'date'],
+            'co_weights_json' => ['nullable', 'array'],
+            'item_date' => ['nullable', 'date'],
+            'is_published' => ['sometimes', 'boolean'],
         ]);
 
         $id = (string) Str::ulid();
@@ -48,12 +49,13 @@ class AssessmentItemController
 
         DB::connection('tenant')->table('assessment_items')->insert([
             'id' => $id,
-            'assessment_component_id' => $validated['assessment_component_id'],
             'course_offering_id' => $validated['course_offering_id'],
+            'assessment_component_id' => $validated['assessment_component_id'],
             'title' => $validated['title'],
             'max_marks' => $validated['max_marks'],
-            'weightage' => $validated['weightage'],
-            'conducted_at' => $validated['conducted_at'] ?? null,
+            'co_weights_json' => isset($validated['co_weights_json']) ? json_encode($validated['co_weights_json']) : null,
+            'item_date' => $validated['item_date'] ?? null,
+            'is_published' => $validated['is_published'] ?? true,
             'created_at' => $now,
             'updated_at' => $now,
         ]);
@@ -76,13 +78,30 @@ class AssessmentItemController
         $validated = $request->validate([
             'title' => ['sometimes', 'string', 'max:255'],
             'max_marks' => ['sometimes', 'numeric', 'min:0'],
-            'weightage' => ['sometimes', 'numeric', 'min:0'],
-            'conducted_at' => ['nullable', 'date'],
+            'co_weights_json' => ['nullable', 'array'],
+            'item_date' => ['nullable', 'date'],
+            'is_published' => ['sometimes', 'boolean'],
         ]);
 
-        $validated['updated_at'] = now();
+        $updateData = [];
+        if (isset($validated['title'])) {
+            $updateData['title'] = $validated['title'];
+        }
+        if (isset($validated['max_marks'])) {
+            $updateData['max_marks'] = $validated['max_marks'];
+        }
+        if (array_key_exists('co_weights_json', $validated)) {
+            $updateData['co_weights_json'] = $validated['co_weights_json'] !== null ? json_encode($validated['co_weights_json']) : null;
+        }
+        if (array_key_exists('item_date', $validated)) {
+            $updateData['item_date'] = $validated['item_date'];
+        }
+        if (isset($validated['is_published'])) {
+            $updateData['is_published'] = $validated['is_published'];
+        }
+        $updateData['updated_at'] = now();
 
-        DB::connection('tenant')->table('assessment_items')->where('id', $id)->update($validated);
+        DB::connection('tenant')->table('assessment_items')->where('id', $id)->update($updateData);
 
         $item = DB::connection('tenant')->table('assessment_items')->where('id', $id)->first();
 

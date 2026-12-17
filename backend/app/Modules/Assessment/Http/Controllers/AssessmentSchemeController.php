@@ -34,7 +34,7 @@ class AssessmentSchemeController
             $components = DB::connection('tenant')
                 ->table('assessment_components')
                 ->whereIn('assessment_scheme_id', $schemeIds)
-                ->orderBy('weight_percentage', 'asc')
+                ->orderBy('sort_order', 'asc')
                 ->get()
                 ->groupBy('assessment_scheme_id');
         }
