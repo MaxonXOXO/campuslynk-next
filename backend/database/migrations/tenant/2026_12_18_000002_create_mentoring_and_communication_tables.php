@@ -120,52 +120,70 @@ return new class extends Migration
         );
 
         // 4. Seed Permissions
-        $permissions = [
-            ['name' => 'mentoring.diaries.view', 'module' => 'mentoring', 'description' => 'View mentoring diaries'],
-            ['name' => 'mentoring.diaries.manage', 'module' => 'mentoring', 'description' => 'Create and manage mentoring diaries'],
-            ['name' => 'mentoring.interventions.manage', 'module' => 'mentoring', 'description' => 'Manage mentoring interventions'],
-            ['name' => 'communication.notices.view', 'module' => 'communication', 'description' => 'View notices'],
-            ['name' => 'communication.notices.manage', 'module' => 'communication', 'description' => 'Create and manage notices'],
-        ];
+        if ($conn->hasTable('permissions') && $conn->hasTable('roles') && $conn->hasTable('role_permission')) {
+            $now = now();
+            $definitions = [
+                [
+                    'key' => 'mentoring.diaries.view',
+                    'name' => 'View Mentoring Diaries',
+                    'module' => 'mentoring',
+                    'description' => 'View mentoring diaries and interventions.',
+                    'roles' => ['super_admin', 'principal', 'hod', 'tutor', 'mentor', 'lecturer', 'student'],
+                ],
+                [
+                    'key' => 'mentoring.diaries.manage',
+                    'name' => 'Manage Mentoring Diaries',
+                    'module' => 'mentoring',
+                    'description' => 'Create, approve, and manage mentoring diaries.',
+                    'roles' => ['super_admin', 'principal', 'hod', 'tutor', 'mentor'],
+                ],
+                [
+                    'key' => 'mentoring.interventions.manage',
+                    'name' => 'Manage Mentoring Interventions',
+                    'module' => 'mentoring',
+                    'description' => 'Create and resolve mentoring interventions.',
+                    'roles' => ['super_admin', 'principal', 'hod', 'tutor', 'mentor'],
+                ],
+                [
+                    'key' => 'communication.notices.view',
+                    'name' => 'View Notices',
+                    'module' => 'communication',
+                    'description' => 'View published notices and circulars.',
+                    'roles' => ['super_admin', 'principal', 'hod', 'tutor', 'mentor', 'lecturer', 'student'],
+                ],
+                [
+                    'key' => 'communication.notices.manage',
+                    'name' => 'Manage Notices',
+                    'module' => 'communication',
+                    'description' => 'Publish, update, pin, and delete notices.',
+                    'roles' => ['super_admin', 'principal', 'hod'],
+                ],
+            ];
 
-        foreach ($permissions as $p) {
-            $exists = $db->table('permissions')->where('name', $p['name'])->exists();
-            if (! $exists) {
-                $db->table('permissions')->insert([
-                    'id' => (string) Str::ulid(),
-                    'name' => $p['name'],
-                    'module' => $p['module'],
-                    'description' => $p['description'],
-                    'created_at' => now(),
-                    'updated_at' => now(),
-                ]);
-            }
-        }
+            foreach ($definitions as $def) {
+                $perm = $db->table('permissions')->where('key', $def['key'])->first();
+                if ($perm === null) {
+                    $permId = (string) Str::ulid();
+                    $db->table('permissions')->insert([
+                        'id' => $permId,
+                        'key' => $def['key'],
+                        'name' => $def['name'],
+                        'module' => $def['module'],
+                        'description' => $def['description'],
+                        'created_at' => $now,
+                        'updated_at' => $now,
+                    ]);
+                } else {
+                    $permId = $perm->id;
+                }
 
-        // Assign permissions to roles
-        $rolePermissions = [
-            'super_admin' => ['mentoring.diaries.view', 'mentoring.diaries.manage', 'mentoring.interventions.manage', 'communication.notices.view', 'communication.notices.manage'],
-            'principal' => ['mentoring.diaries.view', 'mentoring.diaries.manage', 'mentoring.interventions.manage', 'communication.notices.view', 'communication.notices.manage'],
-            'hod' => ['mentoring.diaries.view', 'mentoring.diaries.manage', 'mentoring.interventions.manage', 'communication.notices.view', 'communication.notices.manage'],
-            'tutor' => ['mentoring.diaries.view', 'mentoring.diaries.manage', 'mentoring.interventions.manage', 'communication.notices.view', 'communication.notices.manage'],
-            'mentor' => ['mentoring.diaries.view', 'mentoring.diaries.manage', 'mentoring.interventions.manage', 'communication.notices.view', 'communication.notices.manage'],
-            'lecturer' => ['mentoring.diaries.view', 'mentoring.diaries.manage', 'communication.notices.view'],
-            'student' => ['mentoring.diaries.view', 'communication.notices.view'],
-        ];
-
-        foreach ($rolePermissions as $roleName => $perms) {
-            $roleId = $db->table('roles')->where('name', $roleName)->value('id');
-            if ($roleId) {
-                foreach ($perms as $permName) {
-                    $permId = $db->table('permissions')->where('name', $permName)->value('id');
-                    if ($permId) {
-                        $attached = $db->table('role_permissions')->where('role_id', $roleId)->where('permission_id', $permId)->exists();
-                        if (! $attached) {
-                            $db->table('role_permissions')->insert([
-                                'role_id' => $roleId,
-                                'permission_id' => $permId,
-                            ]);
-                        }
+                foreach ($def['roles'] as $roleKey) {
+                    $role = $db->table('roles')->where('key', $roleKey)->first();
+                    if ($role !== null) {
+                        $db->table('role_permission')->insertOrIgnore([
+                            'role_id' => $role->id,
+                            'permission_id' => $permId,
+                        ]);
                     }
                 }
             }

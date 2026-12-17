@@ -7,12 +7,16 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
 
 return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('attendance_sessions', function (Blueprint $table) {
+        $conn = Schema::connection('tenant');
+        $db = DB::connection('tenant');
+
+        $conn->create('attendance_sessions', function (Blueprint $table): void {
             $table->ulid('id')->primary();
             $table->foreignUlid('course_offering_id')->constrained('course_offerings')->cascadeOnDelete();
             $table->foreignUlid('batch_id')->constrained('batches')->cascadeOnDelete();
@@ -28,10 +32,10 @@ return new class extends Migration
             $table->index(['course_offering_id', 'session_date']);
         });
 
-        DB::statement('ALTER TABLE attendance_sessions ADD CONSTRAINT attendance_sessions_period_number_check CHECK (period_number BETWEEN 1 AND 10)');
-        DB::statement("ALTER TABLE attendance_sessions ADD CONSTRAINT attendance_sessions_status_check CHECK (status IN ('open', 'locked'))");
+        $db->statement('ALTER TABLE attendance_sessions ADD CONSTRAINT attendance_sessions_period_number_check CHECK (period_number BETWEEN 1 AND 10)');
+        $db->statement("ALTER TABLE attendance_sessions ADD CONSTRAINT attendance_sessions_status_check CHECK (status IN ('open', 'locked'))");
 
-        Schema::create('attendance_records', function (Blueprint $table) {
+        $conn->create('attendance_records', function (Blueprint $table): void {
             $table->ulid('id')->primary();
             $table->foreignUlid('attendance_session_id')->constrained('attendance_sessions')->cascadeOnDelete();
             $table->foreignUlid('student_id')->constrained('students')->cascadeOnDelete();
@@ -42,9 +46,9 @@ return new class extends Migration
             $table->unique(['attendance_session_id', 'student_id']);
         });
 
-        DB::statement("ALTER TABLE attendance_records ADD CONSTRAINT attendance_records_status_check CHECK (status IN ('present', 'absent', 'duty_leave'))");
+        $db->statement("ALTER TABLE attendance_records ADD CONSTRAINT attendance_records_status_check CHECK (status IN ('present', 'absent', 'duty_leave'))");
 
-        Schema::create('special_attendances', function (Blueprint $table) {
+        $conn->create('special_attendances', function (Blueprint $table): void {
             $table->ulid('id')->primary();
             $table->foreignUlid('student_id')->constrained('students')->cascadeOnDelete();
             $table->foreignUlid('batch_id')->constrained('batches')->cascadeOnDelete();
@@ -62,34 +66,85 @@ return new class extends Migration
             $table->index(['student_id', 'semester']);
         });
 
-        DB::statement('ALTER TABLE special_attendances ADD CONSTRAINT special_attendances_semester_check CHECK (semester BETWEEN 1 AND 6)');
-        DB::statement("ALTER TABLE special_attendances ADD CONSTRAINT special_attendances_duty_type_check CHECK (duty_type IN ('official_duty', 'ncc_nss', 'sports', 'medical_grace', 'principal_special'))");
-        DB::statement('ALTER TABLE special_attendances ADD CONSTRAINT special_attendances_credited_hours_check CHECK (credited_hours BETWEEN 1 AND 10)');
-        DB::statement("ALTER TABLE special_attendances ADD CONSTRAINT special_attendances_status_check CHECK (status IN ('approved', 'revoked'))");
+        $db->statement('ALTER TABLE special_attendances ADD CONSTRAINT special_attendances_semester_check CHECK (semester BETWEEN 1 AND 6)');
+        $db->statement("ALTER TABLE special_attendances ADD CONSTRAINT special_attendances_duty_type_check CHECK (duty_type IN ('official_duty', 'ncc_nss', 'sports', 'medical_grace', 'principal_special'))");
+        $db->statement('ALTER TABLE special_attendances ADD CONSTRAINT special_attendances_credited_hours_check CHECK (credited_hours BETWEEN 1 AND 10)');
+        $db->statement("ALTER TABLE special_attendances ADD CONSTRAINT special_attendances_status_check CHECK (status IN ('approved', 'revoked'))");
 
         AuditTrigger::attach(table: 'attendance_sessions', secretColumns: [], piiColumns: []);
         AuditTrigger::attach(table: 'attendance_records', secretColumns: [], piiColumns: []);
         AuditTrigger::attach(table: 'special_attendances', secretColumns: [], piiColumns: []);
 
-        if (Schema::hasTable('permissions')) {
-            $permissions = [
-                ['name' => 'attendance.sessions.view', 'module' => 'attendance', 'description' => 'View attendance sessions'],
-                ['name' => 'attendance.sessions.mark', 'module' => 'attendance', 'description' => 'Mark attendance sessions'],
-                ['name' => 'attendance.sessions.lock', 'module' => 'attendance', 'description' => 'Lock attendance sessions'],
-                ['name' => 'attendance.special.manage', 'module' => 'attendance', 'description' => 'Manage special attendances'],
-                ['name' => 'attendance.reports.view', 'module' => 'attendance', 'description' => 'View attendance reports and summaries'],
+        if ($conn->hasTable('permissions') && $conn->hasTable('roles') && $conn->hasTable('role_permission')) {
+            $now = now();
+            $definitions = [
+                [
+                    'key' => 'attendance.sessions.view',
+                    'name' => 'View Attendance Sessions',
+                    'description' => 'View attendance sessions and logs.',
+                    'roles' => ['super_admin', 'principal', 'hod', 'academic_coordinator', 'gen_dept_coordinator', 'tutor', 'lecturer', 'student'],
+                ],
+                [
+                    'key' => 'attendance.sessions.mark',
+                    'name' => 'Mark Attendance Sessions',
+                    'description' => 'Mark and update class attendance sessions.',
+                    'roles' => ['super_admin', 'principal', 'hod', 'academic_coordinator', 'gen_dept_coordinator', 'tutor', 'lecturer'],
+                ],
+                [
+                    'key' => 'attendance.sessions.lock',
+                    'name' => 'Lock Attendance Sessions',
+                    'description' => 'Lock attendance sessions against further edits.',
+                    'roles' => ['super_admin', 'principal', 'hod', 'academic_coordinator', 'tutor'],
+                ],
+                [
+                    'key' => 'attendance.special.manage',
+                    'name' => 'Manage Special Attendance',
+                    'description' => 'Grant and revoke special/duty attendance credits.',
+                    'roles' => ['super_admin', 'principal', 'hod', 'academic_coordinator', 'tutor'],
+                ],
+                [
+                    'key' => 'attendance.reports.view',
+                    'name' => 'View Attendance Reports',
+                    'description' => 'View attendance summaries and R21/R26 eligibility tiers.',
+                    'roles' => ['super_admin', 'principal', 'hod', 'academic_coordinator', 'gen_dept_coordinator', 'tutor', 'lecturer', 'student'],
+                ],
             ];
 
-            foreach ($permissions as $perm) {
-                DB::table('permissions')->updateOrInsert(['name' => $perm['name']], $perm + ['created_at' => now(), 'updated_at' => now()]);
+            foreach ($definitions as $def) {
+                $perm = $db->table('permissions')->where('key', $def['key'])->first();
+                if ($perm === null) {
+                    $permId = (string) Str::ulid();
+                    $db->table('permissions')->insert([
+                        'id' => $permId,
+                        'key' => $def['key'],
+                        'name' => $def['name'],
+                        'module' => 'attendance',
+                        'description' => $def['description'],
+                        'created_at' => $now,
+                        'updated_at' => $now,
+                    ]);
+                } else {
+                    $permId = $perm->id;
+                }
+
+                foreach ($def['roles'] as $roleKey) {
+                    $role = $db->table('roles')->where('key', $roleKey)->first();
+                    if ($role !== null) {
+                        $db->table('role_permission')->insertOrIgnore([
+                            'role_id' => $role->id,
+                            'permission_id' => $permId,
+                        ]);
+                    }
+                }
             }
         }
     }
 
     public function down(): void
     {
-        Schema::dropIfExists('special_attendances');
-        Schema::dropIfExists('attendance_records');
-        Schema::dropIfExists('attendance_sessions');
+        $conn = Schema::connection('tenant');
+        $conn->dropIfExists('special_attendances');
+        $conn->dropIfExists('attendance_records');
+        $conn->dropIfExists('attendance_sessions');
     }
 };
