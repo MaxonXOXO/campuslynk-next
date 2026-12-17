@@ -94,6 +94,7 @@ describe("Principal navigation and dual-role workspace switching", () => {
       "Offerings",
       "Timetable",
       "Calendar",
+      "Assessment",
       "Attendance",
       "Mentoring",
       "Notices",
@@ -111,6 +112,7 @@ describe("Principal navigation and dual-role workspace switching", () => {
       "/w/principal/academics/offerings",
       "/w/principal/academics/timetable",
       "/w/principal/academics/calendar",
+      "/w/principal/assessment",
       "/w/principal/attendance",
       "/w/principal/mentoring",
       "/w/principal/notices",
@@ -123,6 +125,7 @@ describe("Principal navigation and dual-role workspace switching", () => {
     expect(items.find((item) => item.href === "/w/principal/academics/offerings")?.group).toBe("Academics");
     expect(items.find((item) => item.href === "/w/principal/academics/timetable")?.group).toBe("Academics");
     expect(items.find((item) => item.href === "/w/principal/academics/calendar")?.group).toBe("Academics");
+    expect(items.find((item) => item.href === "/w/principal/assessment")?.group).toBe("Academics");
     expect(items.find((item) => item.href === "/w/principal/attendance")?.group).toBe("Operations");
     expect(items.find((item) => item.href === "/w/principal/mentoring")?.group).toBe("Operations");
     expect(items.find((item) => item.href === "/w/principal/notices")?.group).toBe("Operations");

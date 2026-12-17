@@ -4098,6 +4098,354 @@ paths:
       responses:
         '201':
           description: Created
+  /assessment/schemes:
+    get:
+      operationId: listAssessmentSchemes
+      summary: List assessment schemes
+      parameters:
+      - name: course_id
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: regulation_id
+        in: query
+        required: false
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Assessment schemes retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                  meta:
+                    type: object
+
+  /assessment/items:
+    get:
+      operationId: listAssessmentItems
+      summary: List assessment items
+      parameters:
+      - name: scheme_id
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: course_offering_id
+        in: query
+        required: false
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Assessment items retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                  meta:
+                    type: object
+    post:
+      operationId: createAssessmentItem
+      summary: Create an assessment item
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - assessment_scheme_id
+              - name
+              - code
+              - max_marks
+              - weightage_percentage
+              properties:
+                assessment_scheme_id:
+                  type: string
+                name:
+                  type: string
+                code:
+                  type: string
+                max_marks:
+                  type: number
+                weightage_percentage:
+                  type: number
+                is_active:
+                  type: boolean
+      responses:
+        '201':
+          description: Assessment item created successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                  meta:
+                    type: object
+
+  /assessment/items/{id}:
+    patch:
+      operationId: updateAssessmentItem
+      summary: Update an assessment item
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                code:
+                  type: string
+                max_marks:
+                  type: number
+                weightage_percentage:
+                  type: number
+                is_active:
+                  type: boolean
+      responses:
+        '200':
+          description: Assessment item updated successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                  meta:
+                    type: object
+    delete:
+      operationId: deleteAssessmentItem
+      summary: Delete an assessment item
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Assessment item deleted successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                  meta:
+                    type: object
+
+  /assessment/scores:
+    get:
+      operationId: listAssessmentScores
+      summary: List assessment scores
+      parameters:
+      - name: assessment_item_id
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: course_offering_id
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: student_id
+        in: query
+        required: false
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Assessment scores retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                  meta:
+                    type: object
+
+  /assessment/scores/bulk:
+    post:
+      operationId: bulkSaveAssessmentScores
+      summary: Bulk save assessment scores
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - assessment_item_id
+              - scores
+              properties:
+                assessment_item_id:
+                  type: string
+                scores:
+                  type: array
+                  items:
+                    type: object
+                    required:
+                    - student_id
+                    - marks_obtained
+                    properties:
+                      student_id:
+                        type: string
+                      marks_obtained:
+                        type: number
+                      is_absent:
+                        type: boolean
+                      remarks:
+                        type: string
+      responses:
+        '200':
+          description: Assessment scores saved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                  meta:
+                    type: object
+
+  /assessment/cia:
+    get:
+      operationId: listCiaSummaries
+      summary: List CIA summaries
+      parameters:
+      - name: course_offering_id
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: student_id
+        in: query
+        required: false
+        schema:
+          type: string
+      responses:
+        '200':
+          description: CIA summaries retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                  meta:
+                    type: object
+
+  /assessment/cia/calculate:
+    post:
+      operationId: calculateCourseCia
+      summary: Calculate course CIA scores
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - course_offering_id
+              properties:
+                course_offering_id:
+                  type: string
+      responses:
+        '200':
+          description: CIA calculated successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                  meta:
+                    type: object
+
+  /assessment/cia/approval:
+    post:
+      operationId: updateCiaApproval
+      summary: Update CIA approval status
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - course_offering_id
+              - status
+              properties:
+                course_offering_id:
+                  type: string
+                status:
+                  type: string
+                remarks:
+                  type: string
+      responses:
+        '200':
+          description: CIA approval status updated successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                  meta:
+                    type: object
+
+  /students/parent-overview:
+    get:
+      operationId: getParentOverview
+      summary: Get parent overview details
+      responses:
+        '200':
+          description: Parent overview retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                  meta:
+                    type: object
 components:
   securitySchemes:
     bearerAuth:

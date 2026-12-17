@@ -37,6 +37,7 @@ import {
   useSidebar,
 } from "@academic-suite/ui";
 import {
+  RiAwardLine,
   RiBuilding2Line,
   RiCalendarCheckLine,
   RiCalendarCloseLine,
@@ -91,6 +92,7 @@ const NAV_ICONS: Record<NavIconKey, React.ComponentType<{ className?: string }>>
   mentoring: RiHeartPulseLine,
   notices: RiMegaphoneLine,
   leave: RiCalendarCloseLine,
+  assessment: RiAwardLine,
 };
 
 const logoSrc =

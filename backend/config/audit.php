@@ -111,6 +111,12 @@ return [
         'api.v1.leave.staff.store',
         'api.v1.leave.staff.approve',
         'api.v1.leave.ccl.store',
+        'api.v1.assessment.items.store',
+        'api.v1.assessment.items.update',
+        'api.v1.assessment.items.destroy',
+        'api.v1.assessment.scores.bulk',
+        'api.v1.assessment.cia.calculate',
+        'api.v1.assessment.cia.approval',
     ],
 
     /*

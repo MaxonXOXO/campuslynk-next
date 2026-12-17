@@ -17,7 +17,8 @@ export type NavIconKey =
   | "attendance"
   | "mentoring"
   | "notices"
-  | "leave";
+  | "leave"
+  | "assessment";
 
 export interface WorkspaceNavItem {
   label: string;
@@ -112,6 +113,12 @@ export const WORKSPACE_NAV: Readonly<Record<WorkspaceSlug, readonly WorkspaceNav
       label: "Calendar",
       href: "/w/principal/academics/calendar",
       icon: "calendar",
+      group: "Academics",
+    },
+    {
+      label: "Assessment",
+      href: "/w/principal/assessment",
+      icon: "assessment",
       group: "Academics",
     },
     {

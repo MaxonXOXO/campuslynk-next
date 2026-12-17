@@ -447,6 +447,17 @@ describe('Academic Suite API Client', () => {
       createAcademicCalendarEvent: () => client.academics.calendar.create,
       updateAcademicCalendarEvent: () => client.academics.calendar.update,
       deleteAcademicCalendarEvent: () => client.academics.calendar.delete,
+      getParentOverview: () => client.students.parentOverview,
+      listAssessmentSchemes: () => client.assessment.schemes.list,
+      listAssessmentItems: () => client.assessment.items.list,
+      createAssessmentItem: () => client.assessment.items.create,
+      updateAssessmentItem: () => client.assessment.items.update,
+      deleteAssessmentItem: () => client.assessment.items.delete,
+      listAssessmentScores: () => client.assessment.scores.list,
+      bulkSaveAssessmentScores: () => client.assessment.scores.bulkSave,
+      listCiaSummaries: () => client.assessment.cia.list,
+      calculateCourseCia: () => client.assessment.cia.calculate,
+      updateCiaApproval: () => client.assessment.cia.approval,
     };
 
     const missingOperations: string[] = [];
@@ -779,6 +790,17 @@ describe('Academic Suite API Client', () => {
     await client.identity.auditLogs.list({ log_name: 'identity', per_page: 25 });
     await client.organisation.batches.promotionPreview('01B1');
     await client.organisation.batches.promote('01B1', { expected_current_semester: 2 });
+    await client.students.parentOverview();
+    await client.assessment.schemes.list();
+    await client.assessment.items.list();
+    await client.assessment.items.create({ assessment_scheme_id: '01S', name: 'CIA 1', code: 'C1', max_marks: 50, weightage_percentage: 20 });
+    await client.assessment.items.update('01I', { name: 'CIA 1 Updated' });
+    await client.assessment.items.delete('01I');
+    await client.assessment.scores.list();
+    await client.assessment.scores.bulkSave({ assessment_item_id: '01I', scores: [{ student_id: '01ST', marks_obtained: 45 }] });
+    await client.assessment.cia.list();
+    await client.assessment.cia.calculate({ course_offering_id: '01CO' });
+    await client.assessment.cia.approval({ course_offering_id: '01CO', status: 'approved' });
 
     expect(calls.map((c) => `${c.method} ${c.url.replace('https://api.carmelpoly.in/api/v1', '')}`)).toEqual([
       'GET /auth/capabilities',
@@ -787,6 +809,17 @@ describe('Academic Suite API Client', () => {
       'GET /audit-logs?log_name=identity&per_page=25',
       'GET /batches/01B1/promotion-preview',
       'POST /batches/01B1/promote',
+      'GET /students/parent-overview',
+      'GET /assessment/schemes',
+      'GET /assessment/items',
+      'POST /assessment/items',
+      'PATCH /assessment/items/01I',
+      'DELETE /assessment/items/01I',
+      'GET /assessment/scores',
+      'POST /assessment/scores/bulk',
+      'GET /assessment/cia',
+      'POST /assessment/cia/calculate',
+      'POST /assessment/cia/approval',
     ]);
   });
 });
