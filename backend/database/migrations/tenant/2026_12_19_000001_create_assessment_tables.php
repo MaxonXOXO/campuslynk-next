@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use App\Core\Database\AuditTrigger;
+use App\Core\Audit\AuditTrigger;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
@@ -15,14 +15,6 @@ return new class extends Migration
     {
         $conn = Schema::connection('tenant');
         $db = DB::connection('tenant');
-
-        // Add nullable assessment_scheme_id to course_offerings if not exists
-        if ($conn->hasTable('course_offerings') && ! $conn->hasColumn('course_offerings', 'assessment_scheme_id')) {
-            $conn->table('course_offerings', function (Blueprint $table) {
-                $table->char('assessment_scheme_id', 26)->nullable()->index();
-                $table->foreign('assessment_scheme_id')->references('id')->on('assessment_schemes')->nullOnDelete();
-            });
-        }
 
         // 1. assessment_schemes
         if (! $conn->hasTable('assessment_schemes')) {
@@ -43,6 +35,14 @@ return new class extends Migration
                 $table->unique(['regulation_id', 'code']);
             });
             AuditTrigger::attach(table: 'assessment_schemes', secretColumns: [], piiColumns: []);
+        }
+
+        // Add nullable assessment_scheme_id to course_offerings after assessment_schemes exists
+        if ($conn->hasTable('course_offerings') && ! $conn->hasColumn('course_offerings', 'assessment_scheme_id')) {
+            $conn->table('course_offerings', function (Blueprint $table) {
+                $table->char('assessment_scheme_id', 26)->nullable()->index();
+                $table->foreign('assessment_scheme_id')->references('id')->on('assessment_schemes')->nullOnDelete();
+            });
         }
 
         // 2. assessment_components
@@ -129,8 +129,8 @@ return new class extends Migration
 
                 $table->unique(['course_offering_id', 'student_id']);
             });
-            DB::statement("ALTER TABLE cia_summaries ADD CONSTRAINT cia_summaries_pass_status_check CHECK (pass_status IN ('pending', 'pass', 'fail_cia', 'fail_ese', 'fail_total', 'detained'))");
-            DB::statement("ALTER TABLE cia_summaries ADD CONSTRAINT cia_summaries_status_check CHECK (status IN ('draft', 'submitted', 'locked'))");
+            $db->statement("ALTER TABLE cia_summaries ADD CONSTRAINT cia_summaries_pass_status_check CHECK (pass_status IN ('pending', 'pass', 'fail_cia', 'fail_ese', 'fail_total', 'detained'))");
+            $db->statement("ALTER TABLE cia_summaries ADD CONSTRAINT cia_summaries_status_check CHECK (status IN ('draft', 'submitted', 'locked'))");
             AuditTrigger::attach(table: 'cia_summaries', secretColumns: [], piiColumns: []);
         }
 
@@ -153,8 +153,8 @@ return new class extends Migration
 
                 $table->unique(['batch_id', 'semester']);
             });
-            DB::statement("ALTER TABLE consolidated_cia_approvals ADD CONSTRAINT consolidated_cia_approvals_status_check CHECK (status IN ('draft', 'submitted', 'locked'))");
-            DB::statement('ALTER TABLE consolidated_cia_approvals ADD CONSTRAINT consolidated_cia_approvals_semester_check CHECK (semester BETWEEN 1 AND 6)');
+            $db->statement("ALTER TABLE consolidated_cia_approvals ADD CONSTRAINT consolidated_cia_approvals_status_check CHECK (status IN ('draft', 'submitted', 'locked'))");
+            $db->statement('ALTER TABLE consolidated_cia_approvals ADD CONSTRAINT consolidated_cia_approvals_semester_check CHECK (semester BETWEEN 1 AND 6)');
             AuditTrigger::attach(table: 'consolidated_cia_approvals', secretColumns: [], piiColumns: []);
         }
 
@@ -383,17 +383,93 @@ return new class extends Migration
                 }
             }
         }
+
+        if ($conn->hasTable('permissions') && $conn->hasTable('roles') && $conn->hasTable('role_permission')) {
+            $now = now();
+            $definitions = [
+                [
+                    'key' => 'assessment.schemes.view',
+                    'name' => 'View Assessment Schemes',
+                    'description' => 'View R21/R26 assessment schemes and component rules.',
+                    'roles' => ['super_admin', 'principal', 'hod', 'academic_coordinator', 'gen_dept_coordinator', 'tutor', 'lecturer', 'student'],
+                ],
+                [
+                    'key' => 'assessment.items.view',
+                    'name' => 'View Assessment Items',
+                    'description' => 'View assessment items such as tests, assignments, and labs.',
+                    'roles' => ['super_admin', 'principal', 'hod', 'academic_coordinator', 'gen_dept_coordinator', 'tutor', 'lecturer', 'student'],
+                ],
+                [
+                    'key' => 'assessment.items.manage',
+                    'name' => 'Manage Assessment Items',
+                    'description' => 'Create, update, and delete assessment items.',
+                    'roles' => ['super_admin', 'principal', 'hod', 'academic_coordinator', 'gen_dept_coordinator', 'tutor', 'lecturer'],
+                ],
+                [
+                    'key' => 'assessment.scores.view',
+                    'name' => 'View Assessment Scores',
+                    'description' => 'View student assessment marks.',
+                    'roles' => ['super_admin', 'principal', 'hod', 'academic_coordinator', 'gen_dept_coordinator', 'tutor', 'lecturer', 'student'],
+                ],
+                [
+                    'key' => 'assessment.scores.enter',
+                    'name' => 'Enter Assessment Scores',
+                    'description' => 'Enter and update student assessment scores.',
+                    'roles' => ['super_admin', 'principal', 'hod', 'academic_coordinator', 'gen_dept_coordinator', 'tutor', 'lecturer'],
+                ],
+                [
+                    'key' => 'assessment.cia.view',
+                    'name' => 'View CIA Summaries',
+                    'description' => 'View calculated CIA summaries and pass eligibility.',
+                    'roles' => ['super_admin', 'principal', 'hod', 'academic_coordinator', 'gen_dept_coordinator', 'tutor', 'lecturer', 'student'],
+                ],
+                [
+                    'key' => 'assessment.cia.calculate',
+                    'name' => 'Calculate CIA Summaries',
+                    'description' => 'Run R21/R26 CIA calculation for course offerings.',
+                    'roles' => ['super_admin', 'principal', 'hod', 'academic_coordinator', 'tutor', 'lecturer'],
+                ],
+                [
+                    'key' => 'assessment.cia.approve',
+                    'name' => 'Approve Consolidated CIA',
+                    'description' => 'Submit, lock, and approve consolidated semester CIA.',
+                    'roles' => ['super_admin', 'principal', 'hod'],
+                ],
+            ];
+
+            foreach ($definitions as $def) {
+                $perm = $db->table('permissions')->where('key', $def['key'])->first();
+                if ($perm === null) {
+                    $permId = (string) Str::ulid();
+                    $db->table('permissions')->insert([
+                        'id' => $permId,
+                        'key' => $def['key'],
+                        'name' => $def['name'],
+                        'module' => 'assessment',
+                        'description' => $def['description'],
+                        'created_at' => $now,
+                        'updated_at' => $now,
+                    ]);
+                } else {
+                    $permId = $perm->id;
+                }
+
+                foreach ($def['roles'] as $roleKey) {
+                    $role = $db->table('roles')->where('key', $roleKey)->first();
+                    if ($role !== null) {
+                        $db->table('role_permission')->insertOrIgnore([
+                            'role_id' => $role->id,
+                            'permission_id' => $permId,
+                        ]);
+                    }
+                }
+            }
+        }
     }
 
     public function down(): void
     {
         $conn = Schema::connection('tenant');
-        $conn->dropIfExists('consolidated_cia_approvals');
-        $conn->dropIfExists('cia_summaries');
-        $conn->dropIfExists('assessment_scores');
-        $conn->dropIfExists('assessment_items');
-        $conn->dropIfExists('assessment_components');
-        $conn->dropIfExists('assessment_schemes');
 
         if ($conn->hasTable('course_offerings') && $conn->hasColumn('course_offerings', 'assessment_scheme_id')) {
             $conn->table('course_offerings', function (Blueprint $table) {
@@ -401,5 +477,12 @@ return new class extends Migration
                 $table->dropColumn('assessment_scheme_id');
             });
         }
+
+        $conn->dropIfExists('consolidated_cia_approvals');
+        $conn->dropIfExists('cia_summaries');
+        $conn->dropIfExists('assessment_scores');
+        $conn->dropIfExists('assessment_items');
+        $conn->dropIfExists('assessment_components');
+        $conn->dropIfExists('assessment_schemes');
     }
 };
