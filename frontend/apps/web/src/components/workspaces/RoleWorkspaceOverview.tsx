@@ -36,7 +36,7 @@ import {
 import { DashboardGreetingHeader } from "@/components/shell/DashboardGreetingHeader";
 import { WORKSPACE_META } from "@/lib/workspaces/workspaces";
 import { WORKSPACE_NAV, type NavIconKey } from "@/lib/workspaces/navigation";
-import { createApiClient } from "@academic-suite/api-client";
+import { useApiClient } from "@/lib/auth/session-provider";
 
 const NAV_ICONS: Record<NavIconKey, React.ComponentType<{ className?: string }>> = {
   overview: RiGroupLine,
@@ -72,6 +72,7 @@ interface NoticeItem {
 }
 
 export function RoleWorkspaceOverview({ workspace }: RoleWorkspaceOverviewProps) {
+  const api = useApiClient();
   const meta = WORKSPACE_META[workspace];
   const navItems = WORKSPACE_NAV[workspace] || [];
   const quickActions = navItems.filter((item) => !item.exact);
@@ -95,16 +96,6 @@ export function RoleWorkspaceOverview({ workspace }: RoleWorkspaceOverviewProps)
 
     async function fetchDashboardData() {
       try {
-        const api = createApiClient({
-          baseUrl: "/api",
-          getAccessToken: async () => {
-            if (typeof window !== "undefined") {
-              return localStorage.getItem("academic_suite_token") || "";
-            }
-            return "";
-          },
-        });
-
         const [noticesRes, offeringsRes, leaveRes, mentoringRes, attendanceRes] =
           await Promise.allSettled([
             api.communication.notices.list().catch(() => null),
@@ -205,7 +196,7 @@ export function RoleWorkspaceOverview({ workspace }: RoleWorkspaceOverviewProps)
     return () => {
       isMounted = false;
     };
-  }, []);
+  }, [api]);
 
   return (
     <div className="space-y-6">
