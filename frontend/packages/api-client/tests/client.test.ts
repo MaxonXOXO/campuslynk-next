@@ -448,6 +448,7 @@ describe('Academic Suite API Client', () => {
       updateAcademicCalendarEvent: () => client.academics.calendar.update,
       deleteAcademicCalendarEvent: () => client.academics.calendar.delete,
       getParentOverview: () => client.students.parentOverview,
+      getStudentOverview: () => client.students.myOverview,
       listAssessmentSchemes: () => client.assessment.schemes.list,
       listAssessmentItems: () => client.assessment.items.list,
       createAssessmentItem: () => client.assessment.items.create,
@@ -791,6 +792,7 @@ describe('Academic Suite API Client', () => {
     await client.organisation.batches.promotionPreview('01B1');
     await client.organisation.batches.promote('01B1', { expected_current_semester: 2 });
     await client.students.parentOverview();
+    await client.students.myOverview();
     await client.assessment.schemes.list();
     await client.assessment.items.list();
     await client.assessment.items.create({ assessment_scheme_id: '01S', name: 'CIA 1', code: 'C1', max_marks: 50, weightage_percentage: 20 });
@@ -810,6 +812,7 @@ describe('Academic Suite API Client', () => {
       'GET /batches/01B1/promotion-preview',
       'POST /batches/01B1/promote',
       'GET /students/parent-overview',
+      'GET /students/my-overview',
       'GET /assessment/schemes',
       'GET /assessment/items',
       'POST /assessment/items',

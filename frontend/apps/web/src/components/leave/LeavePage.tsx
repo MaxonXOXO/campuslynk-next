@@ -21,9 +21,14 @@ import {
   Input,
   Label,
   Textarea,
+  PageHeader,
+  Skeleton,
 } from '@academic-suite/ui'
 import { useApiQuery, useApiMutation } from '@/lib/query/api-query'
 import { RiCalendarLine, RiCheckLine, RiCloseLine, RiAddLine } from '@remixicon/react'
+import { toast } from 'sonner'
+import { ErrorState } from '@/components/common/ErrorState'
+import { getGeneralErrorMessage } from '@/app/setup/logic/error-mapping'
 
 interface StaffLeaveItem {
   id: string;
@@ -61,16 +66,22 @@ interface StaffCclItem {
   status: string;
 }
 
-interface PaginatedResponse<T> {
-  data: { data: T[] };
-}
-
 interface CreateCclInput {
   staff_user_id: string;
   duty_date: string;
   earned_days: number;
   valid_until: string;
   reason: string;
+}
+
+function extractRows<T>(res: unknown): T[] {
+  if (!res || typeof res !== 'object') return []
+  const r = res as { data?: T[] | { data?: T[] } }
+  if (Array.isArray(r.data)) return r.data
+  if (r.data && typeof r.data === 'object' && Array.isArray((r.data as { data?: T[] }).data)) {
+    return (r.data as { data: T[] }).data
+  }
+  return []
 }
 
 export function LeavePage() {
@@ -93,19 +104,19 @@ export function LeavePage() {
   })
 
   // Queries
-  const staffLeavesQuery = useApiQuery<PaginatedResponse<StaffLeaveItem>>({
+  const staffLeavesQuery = useApiQuery<unknown>({
     queryKey: ['leave-staff'],
-    queryFn: (api) => api.request<PaginatedResponse<StaffLeaveItem>>('/leave/staff'),
+    queryFn: (api) => api.request<unknown>('/leave/staff'),
   })
 
-  const studentLeavesQuery = useApiQuery<PaginatedResponse<StudentLeaveItem>>({
+  const studentLeavesQuery = useApiQuery<unknown>({
     queryKey: ['leave-student'],
-    queryFn: (api) => api.request<PaginatedResponse<StudentLeaveItem>>('/leave/student'),
+    queryFn: (api) => api.request<unknown>('/leave/student'),
   })
 
-  const cclCreditsQuery = useApiQuery<PaginatedResponse<StaffCclItem>>({
+  const cclCreditsQuery = useApiQuery<unknown>({
     queryKey: ['leave-ccl'],
-    queryFn: (api) => api.request<PaginatedResponse<StaffCclItem>>('/leave/ccl'),
+    queryFn: (api) => api.request<unknown>('/leave/ccl'),
   })
 
   // Mutations
@@ -119,9 +130,13 @@ export function LeavePage() {
         },
       }),
     onSuccess: () => {
+      toast.success('Student leave review submitted successfully.')
       setReviewModalOpen(false)
       setSelectedStudentLeave(null)
       void studentLeavesQuery.refetch()
+    },
+    onError: (err) => {
+      toast.error(getGeneralErrorMessage(err, 'Failed to review student leave.'))
     },
   })
 
@@ -136,9 +151,13 @@ export function LeavePage() {
         },
       }),
     onSuccess: () => {
+      toast.success('Staff leave approval decision recorded successfully.')
       setApproveModalOpen(false)
       setSelectedStaffLeave(null)
       void staffLeavesQuery.refetch()
+    },
+    onError: (err) => {
+      toast.error(getGeneralErrorMessage(err, 'Failed to process staff leave approval.'))
     },
   })
 
@@ -149,6 +168,7 @@ export function LeavePage() {
         body,
       }),
     onSuccess: () => {
+      toast.success('CCL credit issued successfully.')
       setCclModalOpen(false)
       setCclForm({
         staff_user_id: '',
@@ -159,22 +179,21 @@ export function LeavePage() {
       })
       void cclCreditsQuery.refetch()
     },
+    onError: (err) => {
+      toast.error(getGeneralErrorMessage(err, 'Failed to issue CCL credit.'))
+    },
   })
 
-  const staffLeaves = staffLeavesQuery.data?.data?.data || []
-  const studentLeaves = studentLeavesQuery.data?.data?.data || []
-  const cclCredits = cclCreditsQuery.data?.data?.data || []
+  const staffLeaves = extractRows<StaffLeaveItem>(staffLeavesQuery.data)
+  const studentLeaves = extractRows<StudentLeaveItem>(studentLeavesQuery.data)
+  const cclCredits = extractRows<StaffCclItem>(cclCreditsQuery.data)
 
   return (
-    <div className="space-y-6 p-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-foreground">Leave Management</h1>
-          <p className="text-sm text-muted-foreground">
-            Stream-aware staff leave approvals, student leave reviews, and CCL credits ledger.
-          </p>
-        </div>
-      </div>
+    <div className="space-y-6">
+      <PageHeader
+        title="Leave Management"
+        description="Stream-aware staff leave approvals, student leave reviews, and CCL credits ledger."
+      />
 
       <Tabs defaultValue="staff" value={activeTab} onValueChange={(v) => setActiveTab(v ?? 'staff')} className="space-y-4">
         <TabsList>
@@ -191,7 +210,15 @@ export function LeavePage() {
               <CardDescription>Stream-aware 2-tier approval workflow for faculty and staff.</CardDescription>
             </CardHeader>
             <CardContent>
-              {staffLeaves.length === 0 ? (
+              {staffLeavesQuery.isError ? (
+                <ErrorState
+                  title="Unable to load staff leaves"
+                  message={getGeneralErrorMessage(staffLeavesQuery.error)}
+                  onRetry={() => void staffLeavesQuery.refetch()}
+                />
+              ) : staffLeavesQuery.isPending ? (
+                <Skeleton className="h-40 w-full" />
+              ) : staffLeaves.length === 0 ? (
                 <div className="p-8 text-center text-muted-foreground flex flex-col items-center justify-center gap-2">
                   <RiCalendarLine className="size-6" />
                   <p className="font-medium">No staff leave requests</p>
@@ -278,7 +305,15 @@ export function LeavePage() {
               <CardDescription>Review and manage student leave applications.</CardDescription>
             </CardHeader>
             <CardContent>
-              {studentLeaves.length === 0 ? (
+              {studentLeavesQuery.isError ? (
+                <ErrorState
+                  title="Unable to load student leaves"
+                  message={getGeneralErrorMessage(studentLeavesQuery.error)}
+                  onRetry={() => void studentLeavesQuery.refetch()}
+                />
+              ) : studentLeavesQuery.isPending ? (
+                <Skeleton className="h-40 w-full" />
+              ) : studentLeaves.length === 0 ? (
                 <div className="p-8 text-center text-muted-foreground flex flex-col items-center justify-center gap-2">
                   <RiCalendarLine className="size-6" />
                   <p className="font-medium">No student leave requests</p>
@@ -355,7 +390,15 @@ export function LeavePage() {
               </Button>
             </CardHeader>
             <CardContent>
-              {cclCredits.length === 0 ? (
+              {cclCreditsQuery.isError ? (
+                <ErrorState
+                  title="Unable to load CCL credits"
+                  message={getGeneralErrorMessage(cclCreditsQuery.error)}
+                  onRetry={() => void cclCreditsQuery.refetch()}
+                />
+              ) : cclCreditsQuery.isPending ? (
+                <Skeleton className="h-40 w-full" />
+              ) : cclCredits.length === 0 ? (
                 <div className="p-8 text-center text-muted-foreground flex flex-col items-center justify-center gap-2">
                   <RiCalendarLine className="size-6" />
                   <p className="font-medium">No CCL credits found</p>
@@ -422,6 +465,7 @@ export function LeavePage() {
           <DialogFooter className="gap-2">
             <Button
               variant="destructive"
+              disabled={studentReviewMutation.isPending}
               onClick={() =>
                 selectedStudentLeave &&
                 studentReviewMutation.mutate({
@@ -434,6 +478,7 @@ export function LeavePage() {
               <RiCloseLine className="mr-1 size-4" /> Reject
             </Button>
             <Button
+              disabled={studentReviewMutation.isPending}
               onClick={() =>
                 selectedStudentLeave &&
                 studentReviewMutation.mutate({
@@ -476,6 +521,7 @@ export function LeavePage() {
           <DialogFooter className="gap-2">
             <Button
               variant="destructive"
+              disabled={staffApproveMutation.isPending}
               onClick={() => {
                 if (!selectedStaffLeave) return
                 const actorRole = selectedStaffLeave.overall_status === 'pending_hod' ? 'hod' : selectedStaffLeave.final_approver_role
@@ -490,6 +536,7 @@ export function LeavePage() {
               Reject
             </Button>
             <Button
+              disabled={staffApproveMutation.isPending}
               onClick={() => {
                 if (!selectedStaffLeave) return
                 const actorRole = selectedStaffLeave.overall_status === 'pending_hod' ? 'hod' : selectedStaffLeave.final_approver_role
@@ -558,6 +605,7 @@ export function LeavePage() {
           </div>
           <DialogFooter>
             <Button
+              disabled={cclCreateMutation.isPending}
               onClick={() =>
                 cclCreateMutation.mutate({
                   ...cclForm,

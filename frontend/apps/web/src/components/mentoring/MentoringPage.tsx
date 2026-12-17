@@ -14,11 +14,13 @@ import {
   DialogHeader,
   DialogTitle,
   Input,
+  PageHeader,
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
+  Skeleton,
   Tabs,
   TabsContent,
   TabsList,
@@ -26,8 +28,11 @@ import {
   Textarea,
 } from "@academic-suite/ui";
 import { RiAddLine, RiBookOpenLine, RiCheckLine, RiCloseLine, RiUserHeartLine } from "@remixicon/react";
+import { toast } from "sonner";
 import { EmptyState } from "@/components/common/EmptyState";
+import { ErrorState } from "@/components/common/ErrorState";
 import { useApiMutation, useApiQuery } from "@/lib/query/api-query";
+import { getGeneralErrorMessage } from "@/app/setup/logic/error-mapping";
 
 interface Diary {
   id: string;
@@ -89,12 +94,24 @@ export function MentoringPage() {
   const [description, setDescription] = useState("");
   const [actionTaken, setActionTaken] = useState("");
 
-  const { data: diariesData, refetch: refetchDiaries } = useApiQuery<{ data: Diary[] }>({
+  const {
+    data: diariesData,
+    isPending: diariesPending,
+    isError: diariesError,
+    error: diariesErr,
+    refetch: refetchDiaries,
+  } = useApiQuery<{ data: Diary[] }>({
     queryKey: ["mentoring-diaries"],
     queryFn: (api) => api.request<{ data: Diary[] }>("/mentoring/diaries"),
   });
 
-  const { data: interventionsData, refetch: refetchInterventions } = useApiQuery<{
+  const {
+    data: interventionsData,
+    isPending: interventionsPending,
+    isError: interventionsError,
+    error: interventionsErr,
+    refetch: refetchInterventions,
+  } = useApiQuery<{
     data: Intervention[];
   }>({
     queryKey: ["mentoring-interventions"],
@@ -108,8 +125,12 @@ export function MentoringPage() {
         body,
       }),
     onSuccess: () => {
+      toast.success("Mentoring diary entry created successfully.");
       setIsDiaryModalOpen(false);
       void refetchDiaries();
+    },
+    onError: (err) => {
+      toast.error(getGeneralErrorMessage(err, "Failed to create mentoring diary entry."));
     },
   });
 
@@ -120,7 +141,11 @@ export function MentoringPage() {
         body: { approval_status: status },
       }),
     onSuccess: () => {
+      toast.success("Diary approval status updated.");
       void refetchDiaries();
+    },
+    onError: (err) => {
+      toast.error(getGeneralErrorMessage(err, "Failed to update diary approval status."));
     },
   });
 
@@ -131,8 +156,12 @@ export function MentoringPage() {
         body,
       }),
     onSuccess: () => {
+      toast.success("Student intervention logged successfully.");
       setIsInterventionModalOpen(false);
       void refetchInterventions();
+    },
+    onError: (err) => {
+      toast.error(getGeneralErrorMessage(err, "Failed to log intervention."));
     },
   });
 
@@ -143,7 +172,11 @@ export function MentoringPage() {
         body: { status },
       }),
     onSuccess: () => {
+      toast.success("Intervention status updated.");
       void refetchInterventions();
+    },
+    onError: (err) => {
+      toast.error(getGeneralErrorMessage(err, "Failed to update intervention status."));
     },
   });
 
@@ -151,25 +184,21 @@ export function MentoringPage() {
   const interventions = interventionsData?.data ?? [];
 
   return (
-    <div className="space-y-6 p-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-foreground">
-            Mentoring &amp; Interventions
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            Manage student mentoring diaries, counselling sessions, and academic interventions.
-          </p>
-        </div>
-        <div className="flex gap-2">
-          <Button onClick={() => setIsDiaryModalOpen(true)}>
-            <RiAddLine className="mr-2 size-4" /> Add Diary Entry
-          </Button>
-          <Button variant="outline" onClick={() => setIsInterventionModalOpen(true)}>
-            <RiAddLine className="mr-2 size-4" /> Log Intervention
-          </Button>
-        </div>
-      </div>
+    <div className="space-y-6">
+      <PageHeader
+        title="Mentoring &amp; Interventions"
+        description="Manage student mentoring diaries, counselling sessions, and academic interventions."
+        actions={
+          <div className="flex gap-2">
+            <Button onClick={() => setIsDiaryModalOpen(true)}>
+              <RiAddLine className="mr-2 size-4" /> Add Diary Entry
+            </Button>
+            <Button variant="outline" onClick={() => setIsInterventionModalOpen(true)}>
+              <RiAddLine className="mr-2 size-4" /> Log Intervention
+            </Button>
+          </div>
+        }
+      />
 
       <Tabs
         defaultValue="diaries"
@@ -182,7 +211,18 @@ export function MentoringPage() {
         </TabsList>
 
         <TabsContent value="diaries" className="mt-4 space-y-4">
-          {diaries.length === 0 ? (
+          {diariesError ? (
+            <ErrorState
+              title="Unable to load mentoring diaries"
+              message={getGeneralErrorMessage(diariesErr)}
+              onRetry={() => void refetchDiaries()}
+            />
+          ) : diariesPending ? (
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              <Skeleton className="h-48 w-full" />
+              <Skeleton className="h-48 w-full" />
+            </div>
+          ) : diaries.length === 0 ? (
             <EmptyState
               icon={<RiBookOpenLine className="size-6 text-muted-foreground" />}
               title="No mentoring diaries found"
@@ -248,7 +288,18 @@ export function MentoringPage() {
         </TabsContent>
 
         <TabsContent value="interventions" className="mt-4 space-y-4">
-          {interventions.length === 0 ? (
+          {interventionsError ? (
+            <ErrorState
+              title="Unable to load interventions"
+              message={getGeneralErrorMessage(interventionsErr)}
+              onRetry={() => void refetchInterventions()}
+            />
+          ) : interventionsPending ? (
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              <Skeleton className="h-48 w-full" />
+              <Skeleton className="h-48 w-full" />
+            </div>
+          ) : interventions.length === 0 ? (
             <EmptyState
               icon={<RiUserHeartLine className="size-6 text-muted-foreground" />}
               title="No active interventions"
@@ -399,6 +450,7 @@ export function MentoringPage() {
             </div>
             <Button
               className="w-full"
+              disabled={createDiaryMutation.isPending}
               onClick={() =>
                 createDiaryMutation.mutate({
                   student_id: studentId,
@@ -496,6 +548,7 @@ export function MentoringPage() {
             </div>
             <Button
               className="w-full"
+              disabled={createInterventionMutation.isPending}
               onClick={() =>
                 createInterventionMutation.mutate({
                   student_id: studentId,

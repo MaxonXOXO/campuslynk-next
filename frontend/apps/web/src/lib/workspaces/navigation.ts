@@ -159,6 +159,54 @@ export const WORKSPACE_NAV: Readonly<Record<WorkspaceSlug, readonly WorkspaceNav
       icon: "overview",
       exact: true,
     },
+    {
+      label: "Batches",
+      href: "/w/hod/batches",
+      icon: "batches",
+      group: "Academics",
+    },
+    {
+      label: "Offerings",
+      href: "/w/hod/offerings",
+      icon: "offerings",
+      group: "Academics",
+    },
+    {
+      label: "Timetable",
+      href: "/w/hod/timetable",
+      icon: "timetable",
+      group: "Academics",
+    },
+    {
+      label: "Assessment",
+      href: "/w/hod/assessment",
+      icon: "assessment",
+      group: "Academics",
+    },
+    {
+      label: "Attendance",
+      href: "/w/hod/attendance",
+      icon: "attendance",
+      group: "Operations",
+    },
+    {
+      label: "Leave",
+      href: "/w/hod/leave",
+      icon: "leave",
+      group: "Operations",
+    },
+    {
+      label: "Mentoring",
+      href: "/w/hod/mentoring",
+      icon: "mentoring",
+      group: "Operations",
+    },
+    {
+      label: "Notices",
+      href: "/w/hod/notices",
+      icon: "notices",
+      group: "Operations",
+    },
   ],
   coordinator: [
     {
@@ -166,6 +214,48 @@ export const WORKSPACE_NAV: Readonly<Record<WorkspaceSlug, readonly WorkspaceNav
       href: "/w/coordinator",
       icon: "overview",
       exact: true,
+    },
+    {
+      label: "Offerings",
+      href: "/w/coordinator/offerings",
+      icon: "offerings",
+      group: "Academics",
+    },
+    {
+      label: "Timetable",
+      href: "/w/coordinator/timetable",
+      icon: "timetable",
+      group: "Academics",
+    },
+    {
+      label: "Calendar",
+      href: "/w/coordinator/calendar",
+      icon: "calendar",
+      group: "Academics",
+    },
+    {
+      label: "Assessment",
+      href: "/w/coordinator/assessment",
+      icon: "assessment",
+      group: "Academics",
+    },
+    {
+      label: "Attendance",
+      href: "/w/coordinator/attendance",
+      icon: "attendance",
+      group: "Operations",
+    },
+    {
+      label: "Leave",
+      href: "/w/coordinator/leave",
+      icon: "leave",
+      group: "Operations",
+    },
+    {
+      label: "Notices",
+      href: "/w/coordinator/notices",
+      icon: "notices",
+      group: "Operations",
     },
   ],
   "tutor-mentor": [
@@ -175,6 +265,42 @@ export const WORKSPACE_NAV: Readonly<Record<WorkspaceSlug, readonly WorkspaceNav
       icon: "overview",
       exact: true,
     },
+    {
+      label: "Mentoring",
+      href: "/w/tutor-mentor/mentoring",
+      icon: "mentoring",
+      group: "Operations",
+    },
+    {
+      label: "Attendance",
+      href: "/w/tutor-mentor/attendance",
+      icon: "attendance",
+      group: "Operations",
+    },
+    {
+      label: "Assessment",
+      href: "/w/tutor-mentor/assessment",
+      icon: "assessment",
+      group: "Academics",
+    },
+    {
+      label: "Timetable",
+      href: "/w/tutor-mentor/timetable",
+      icon: "timetable",
+      group: "Academics",
+    },
+    {
+      label: "Leave",
+      href: "/w/tutor-mentor/leave",
+      icon: "leave",
+      group: "Operations",
+    },
+    {
+      label: "Notices",
+      href: "/w/tutor-mentor/notices",
+      icon: "notices",
+      group: "Operations",
+    },
   ],
   teaching: [
     {
@@ -183,6 +309,42 @@ export const WORKSPACE_NAV: Readonly<Record<WorkspaceSlug, readonly WorkspaceNav
       icon: "overview",
       exact: true,
     },
+    {
+      label: "Offerings",
+      href: "/w/teaching/offerings",
+      icon: "offerings",
+      group: "Academics",
+    },
+    {
+      label: "Timetable",
+      href: "/w/teaching/timetable",
+      icon: "timetable",
+      group: "Academics",
+    },
+    {
+      label: "Attendance",
+      href: "/w/teaching/attendance",
+      icon: "attendance",
+      group: "Operations",
+    },
+    {
+      label: "Assessment",
+      href: "/w/teaching/assessment",
+      icon: "assessment",
+      group: "Academics",
+    },
+    {
+      label: "Leave",
+      href: "/w/teaching/leave",
+      icon: "leave",
+      group: "Operations",
+    },
+    {
+      label: "Notices",
+      href: "/w/teaching/notices",
+      icon: "notices",
+      group: "Operations",
+    },
   ],
   student: [
     {
@@ -190,6 +352,30 @@ export const WORKSPACE_NAV: Readonly<Record<WorkspaceSlug, readonly WorkspaceNav
       href: "/w/student",
       icon: "overview",
       exact: true,
+    },
+    {
+      label: "Timetable",
+      href: "/w/student/timetable",
+      icon: "timetable",
+      group: "Academics",
+    },
+    {
+      label: "Attendance",
+      href: "/w/student/attendance",
+      icon: "attendance",
+      group: "Academics",
+    },
+    {
+      label: "Assessment",
+      href: "/w/student/assessment",
+      icon: "assessment",
+      group: "Academics",
+    },
+    {
+      label: "Notices",
+      href: "/w/student/notices",
+      icon: "notices",
+      group: "Operations",
     },
   ],
   parent: [

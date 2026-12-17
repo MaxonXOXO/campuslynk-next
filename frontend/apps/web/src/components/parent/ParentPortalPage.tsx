@@ -1,11 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { createApiClient } from "@academic-suite/api-client";
+import { useApiQuery } from "@/lib/query/api-query";
 import { EmptyState } from "@/components/common/EmptyState";
-import { Badge, Card, CardContent, CardHeader, CardTitle, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@academic-suite/ui";
-
-const api = createApiClient({ baseUrl: process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api/v1" });
+import { ErrorState } from "@/components/common/ErrorState";
+import { getGeneralErrorMessage } from "@/app/setup/logic/error-mapping";
+import { Badge, Card, CardContent, CardHeader, CardTitle, Skeleton, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@academic-suite/ui";
 
 interface StudentData {
   id: string;
@@ -63,41 +62,36 @@ interface ParentOverviewResponse {
 }
 
 export default function ParentPortalPage() {
-  const [data, setData] = useState<ParentOverviewResponse | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const { data, isPending, isError, error, refetch } = useApiQuery<ParentOverviewResponse>({
+    queryKey: ["students", "parent-overview"],
+    queryFn: (api) => api.students.parentOverview() as unknown as Promise<ParentOverviewResponse>,
+  });
 
-  useEffect(() => {
-    let active = true;
-    api.students
-      .parentOverview()
-      .then((res) => {
-        if (!active) return;
-        setData(res as unknown as ParentOverviewResponse);
-      })
-      .catch((err: unknown) => {
-        if (!active) return;
-        setError(err instanceof Error ? err.message : "Failed to load parent overview");
-      })
-      .finally(() => {
-        if (active) setIsLoading(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  if (isLoading) {
+  if (isPending) {
     return (
-      <div className="p-6">
-        <div className="text-muted-foreground">Loading parent portal overview...</div>
+      <div className="space-y-6 max-w-7xl mx-auto">
+        <Skeleton className="h-24 w-full" />
+        <Skeleton className="h-48 w-full" />
+        <Skeleton className="h-64 w-full" />
       </div>
     );
   }
 
-  if (error || !data?.data?.student) {
+  if (isError) {
     return (
-      <div className="p-6">
+      <div className="space-y-6 max-w-7xl mx-auto">
+        <ErrorState
+          title="Failed to load parent overview"
+          message={getGeneralErrorMessage(error, "Unable to load parent overview data.")}
+          onRetry={() => void refetch()}
+        />
+      </div>
+    );
+  }
+
+  if (!data?.data?.student) {
+    return (
+      <div className="space-y-6 max-w-7xl mx-auto">
         <EmptyState
           title="No Student Linked"
           description="We could not find an active student profile linked to your account. Please contact the administration or check your account linkage."
@@ -109,7 +103,7 @@ export default function ParentPortalPage() {
   const { student, attendance, cia_marks, notices } = data.data;
 
   return (
-    <div className="p-6 space-y-6 max-w-7xl mx-auto">
+    <div className="space-y-6 max-w-7xl mx-auto">
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
           <h1 className="text-3xl font-bold tracking-tight text-foreground">Parent Portal Dashboard</h1>
