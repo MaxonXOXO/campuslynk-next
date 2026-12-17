@@ -22,10 +22,11 @@ use App\Modules\Organisation\Models\Regulation;
 use App\Modules\Students\Models\BatchEnrollment;
 use App\Modules\Students\Models\Student;
 use App\Modules\Students\Models\StudentImportBatch;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Route;
 use Tests\Feature\Tenancy\TenancyTestHelper;
@@ -186,7 +187,7 @@ describe('PR W1a-3 — Counts, Coordinator Permissions, Impersonation Metadata &
             enrollStudentInBatch($ctx['meS3Batch'], 'REG-ME-1', true);
 
             $enrollmentQueries = 0;
-            DB::listen(static function ($query) use (&$enrollmentQueries): void {
+            Event::listen(QueryExecuted::class, static function (QueryExecuted $query) use (&$enrollmentQueries): void {
                 if (str_contains($query->sql, 'batch_enrollments')) {
                     $enrollmentQueries++;
                 }
@@ -464,6 +465,7 @@ describe('PR W1a-3 — Counts, Coordinator Permissions, Impersonation Metadata &
         $ctx = provisionW1a3Tenant($this, 'tenant_w1a3_p56', 'w1a3p56.test');
         try {
             [$principal, $prinToken] = makeStaffWithRole('prin@w1a3p56.test', 'Principal', 'principal', 'institution', 'i_carmel');
+            [$ceHod] = makeStaffWithRole('cehod@w1a3p56.test', 'CE HOD', 'hod', 'department', $ctx['ce']->scope_label, $ctx['ce']->id);
             [$lecturer, $lectToken] = makeStaffWithRole('lect@w1a3p56.test', 'Lecturer', 'lecturer', 'department', $ctx['ce']->scope_label, $ctx['ce']->id);
             [$staffB] = makeStaffWithRole('staffb@w1a3p56.test', 'Staff B', 'lecturer', 'department', $ctx['ce']->scope_label, $ctx['ce']->id);
             [$staffC] = makeStaffWithRole('staffc@w1a3p56.test', 'Staff C', 'lecturer', 'department', $ctx['ce']->scope_label, $ctx['ce']->id);
@@ -510,7 +512,7 @@ describe('PR W1a-3 — Counts, Coordinator Permissions, Impersonation Metadata &
 
             $replaceAction = app(ReplaceRoleAction::class);
             $sameDay = $replaceAction->execute(
-                assigner: $principal,
+                assigner: $ceHod,
                 targetUser: $staffB,
                 targetRole: $tutorRole,
                 scopeType: 'batch',
@@ -523,7 +525,7 @@ describe('PR W1a-3 — Counts, Coordinator Permissions, Impersonation Metadata &
             // Future-dated valid_from on outgoing assignment
             $sameDay['assignment']->update(['valid_from' => Carbon::now()->addDay()]);
             $future = $replaceAction->execute(
-                assigner: $principal,
+                assigner: $ceHod,
                 targetUser: $staffC,
                 targetRole: $tutorRole,
                 scopeType: 'batch',
