@@ -1241,6 +1241,43 @@ export function createApiClient(config: ApiClientConfig) {
     },
   };
 
+  const office = {
+    requests: {
+      list: (query?: Record<string, string | number | boolean>, options?: RequestOptions) =>
+        request<OperationResponse<operations['listOfficeRequests']>>('/office/requests', {
+          method: 'GET',
+          query,
+          ...options,
+        }),
+      create: (body: OperationRequestBody<operations['createOfficeRequest']>, options?: RequestOptions) =>
+        request<OperationResponse<operations['createOfficeRequest']>>('/office/requests', {
+          method: 'POST',
+          body,
+          ...options,
+        }),
+      review: (id: string, body: OperationRequestBody<operations['reviewOfficeRequest']>, options?: RequestOptions) =>
+        request<OperationResponse<operations['reviewOfficeRequest']>>(`/office/requests/${id}/review`, {
+          method: 'PATCH',
+          body,
+          ...options,
+        }),
+    },
+    settings: {
+      list: (query?: Record<string, string | number | boolean>, options?: RequestOptions) =>
+        request<OperationResponse<operations['listOfficeSettings']>>('/office/settings', {
+          method: 'GET',
+          query,
+          ...options,
+        }),
+      update: (body: OperationRequestBody<operations['updateOfficeSettings']>, options?: RequestOptions) =>
+        request<OperationResponse<operations['updateOfficeSettings']>>('/office/settings', {
+          method: 'PATCH',
+          body,
+          ...options,
+        }),
+    },
+  };
+
   return {
     config,
     request,
@@ -1256,6 +1293,7 @@ export function createApiClient(config: ApiClientConfig) {
     communication,
     leave,
     assessment,
+    office,
 
     // Top-level aliases for direct access
     users,

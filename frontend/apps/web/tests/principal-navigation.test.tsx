@@ -99,6 +99,7 @@ describe("Principal navigation and dual-role workspace switching", () => {
       "Mentoring",
       "Notices",
       "Leave",
+      "Office",
       "Governance",
     ]);
     expect(items.map((item) => item.href)).toEqual([
@@ -117,6 +118,7 @@ describe("Principal navigation and dual-role workspace switching", () => {
       "/w/principal/mentoring",
       "/w/principal/notices",
       "/w/principal/leave",
+      "/w/principal/office",
       "/w/principal/governance",
     ]);
     expect(items.find((item) => item.href === "/w/principal/programs")?.group).toBe("Academics");
@@ -130,6 +132,7 @@ describe("Principal navigation and dual-role workspace switching", () => {
     expect(items.find((item) => item.href === "/w/principal/mentoring")?.group).toBe("Operations");
     expect(items.find((item) => item.href === "/w/principal/notices")?.group).toBe("Operations");
     expect(items.find((item) => item.href === "/w/principal/leave")?.group).toBe("Operations");
+    expect(items.find((item) => item.href === "/w/principal/office")?.group).toBe("Operations");
     expect(items.find((item) => item.href === "/w/principal/governance")?.group).toBe("Academics");
     for (const item of items) {
       expect(item.href).not.toMatch(/^\/w\/super-admin/);

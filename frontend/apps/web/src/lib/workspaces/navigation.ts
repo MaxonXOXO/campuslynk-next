@@ -18,7 +18,8 @@ export type NavIconKey =
   | "mentoring"
   | "notices"
   | "leave"
-  | "assessment";
+  | "assessment"
+  | "office";
 
 export interface WorkspaceNavItem {
   label: string;
@@ -146,6 +147,12 @@ export const WORKSPACE_NAV: Readonly<Record<WorkspaceSlug, readonly WorkspaceNav
       group: "Operations",
     },
     {
+      label: "Office",
+      href: "/w/principal/office",
+      icon: "office",
+      group: "Operations",
+    },
+    {
       label: "Governance",
       href: "/w/principal/governance",
       icon: "governance",
@@ -249,6 +256,12 @@ export const WORKSPACE_NAV: Readonly<Record<WorkspaceSlug, readonly WorkspaceNav
       label: "Leave",
       href: "/w/coordinator/leave",
       icon: "leave",
+      group: "Operations",
+    },
+    {
+      label: "Office",
+      href: "/w/coordinator/office",
+      icon: "office",
       group: "Operations",
     },
     {
@@ -375,6 +388,12 @@ export const WORKSPACE_NAV: Readonly<Record<WorkspaceSlug, readonly WorkspaceNav
       label: "Notices",
       href: "/w/student/notices",
       icon: "notices",
+      group: "Operations",
+    },
+    {
+      label: "Requests",
+      href: "/w/student/office",
+      icon: "office",
       group: "Operations",
     },
   ],

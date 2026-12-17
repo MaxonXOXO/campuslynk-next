@@ -75,6 +75,13 @@ describe('Academic Suite API Client', () => {
     expect(typeof client.organisation.setup.status).toBe('function');
     expect(typeof client.organisation.setup.saveStep).toBe('function');
     expect(typeof client.organisation.setup.complete).toBe('function');
+
+    // Office group
+    expect(typeof client.office.requests.list).toBe('function');
+    expect(typeof client.office.requests.create).toBe('function');
+    expect(typeof client.office.requests.review).toBe('function');
+    expect(typeof client.office.settings.list).toBe('function');
+    expect(typeof client.office.settings.update).toBe('function');
   });
 
   it('attaches headers when token and tenant domain are provided', async () => {
@@ -460,6 +467,11 @@ describe('Academic Suite API Client', () => {
       listCiaSummaries: () => client.assessment.cia.list,
       calculateCourseCia: () => client.assessment.cia.calculate,
       updateCiaApproval: () => client.assessment.cia.approval,
+      listOfficeRequests: () => client.office.requests.list,
+      createOfficeRequest: () => client.office.requests.create,
+      reviewOfficeRequest: () => client.office.requests.review,
+      listOfficeSettings: () => client.office.settings.list,
+      updateOfficeSettings: () => client.office.settings.update,
     };
 
     const missingOperations: string[] = [];

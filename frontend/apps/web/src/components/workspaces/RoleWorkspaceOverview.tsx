@@ -25,6 +25,7 @@ import {
   RiCalendarEventLine,
   RiCalendarScheduleLine,
   RiAwardLine,
+  RiFilePaper2Line,
   RiGraduationCapLine,
   RiGroupLine,
   RiHeartPulseLine,
@@ -57,6 +58,7 @@ const NAV_ICONS: Record<NavIconKey, React.ComponentType<{ className?: string }>>
   notices: RiMegaphoneLine,
   leave: RiCalendarCloseLine,
   assessment: RiAwardLine,
+  office: RiFilePaper2Line,
 };
 
 export interface RoleWorkspaceOverviewProps {

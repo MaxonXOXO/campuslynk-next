@@ -9,6 +9,7 @@ use App\Modules\Communication\CommunicationModule;
 use App\Modules\Identity\IdentityModule;
 use App\Modules\Leave\LeaveModule;
 use App\Modules\Mentoring\MentoringModule;
+use App\Modules\Office\OfficeModule;
 use App\Modules\Organisation\OrganisationModule;
 use App\Modules\Students\StudentsModule;
 use App\Providers\AppServiceProvider;
@@ -26,4 +27,5 @@ return [
     CommunicationModule::class,
     LeaveModule::class,
     AssessmentModule::class,
+    OfficeModule::class,
 ];

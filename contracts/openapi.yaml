@@ -4484,6 +4484,92 @@ paths:
                     type: object
                   meta:
                     type: object
+  /office/requests:
+    get:
+      operationId: listOfficeRequests
+      summary: List office requests
+      responses:
+        '200':
+          description: Office requests retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                  meta:
+                    type: object
+    post:
+      operationId: createOfficeRequest
+      summary: Create office request
+      responses:
+        '201':
+          description: Office request created successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                  meta:
+                    type: object
+  /office/requests/{id}/review:
+    patch:
+      operationId: reviewOfficeRequest
+      summary: Review office request
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Office request reviewed successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                  meta:
+                    type: object
+  /office/settings:
+    get:
+      operationId: listOfficeSettings
+      summary: List office settings
+      responses:
+        '200':
+          description: Office settings retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                  meta:
+                    type: object
+    patch:
+      operationId: updateOfficeSettings
+      summary: Update office settings
+      responses:
+        '200':
+          description: Office settings updated successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                  meta:
+                    type: object
 components:
   securitySchemes:
     bearerAuth:
