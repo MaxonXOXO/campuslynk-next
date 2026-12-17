@@ -23,7 +23,7 @@ class CommunicationModule extends ServiceProvider implements ModuleManifestContr
 
     public function isCore(): bool
     {
-        return true;
+        return false;
     }
 
     /**

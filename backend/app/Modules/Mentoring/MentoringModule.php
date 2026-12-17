@@ -23,7 +23,7 @@ class MentoringModule extends ServiceProvider implements ModuleManifestContract
 
     public function isCore(): bool
     {
-        return true;
+        return false;
     }
 
     /**
