@@ -29,6 +29,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Route;
 use Tests\Feature\Tenancy\TenancyTestHelper;
+use Tests\TestCase;
 
 uses(TenancyTestHelper::class);
 
@@ -42,7 +43,7 @@ afterEach(function () {
     $this->purgeAllTenantDatabases();
 });
 
-function provisionW1a3Tenant(TenancyTestHelper $test, string $slug, string $host): array
+function provisionW1a3Tenant(TestCase $test, string $slug, string $host): array
 {
     config(['app_profile.deploy_profile' => 'cloud']);
     $tenant = $test->provisioner->provision($slug, 'W1a3 Poly', $host, 'cloud');
