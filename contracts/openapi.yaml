@@ -2,45 +2,47 @@ openapi: 3.1.0
 info:
   title: CampusLynk Academic Suite API
   version: 1.0.0
-  description: >
-    Multi-tenant SaaS & On-Premises Academic Management API (ADR-0001 through ADR-0012).
-    All responses use the standard `{ data, meta, links }` envelope or `application/problem+json` (RFC 7807).
+  description: 'Multi-tenant SaaS & On-Premises Academic Management API (ADR-0001
+    through ADR-0012). All responses use the standard `{ data, meta, links }` envelope
+    or `application/problem+json` (RFC 7807).
+
+    '
 servers:
-  - url: https://app.carmelpoly.in/api/v1
-    description: Carmel Polytechnic On-Premises Instance
-  - url: http://app.carmelpoly.localhost:8000/api/v1
-    description: Local Development
+- url: https://app.carmelpoly.in/api/v1
+  description: Carmel Polytechnic On-Premises Instance
+- url: http://app.carmelpoly.localhost:8000/api/v1
+  description: Local Development
 paths:
   /academics/courses:
     get:
       operationId: listCourses
       summary: List courses with optional filters
       parameters:
-        - name: regulation_id
-          in: query
-          required: false
-          schema:
-            type: string
-        - name: department_id
-          in: query
-          required: false
-          schema:
-            type: string
-        - name: semester
-          in: query
-          required: false
-          schema:
-            type: integer
-        - name: course_type
-          in: query
-          required: false
-          schema:
-            type: string
-        - name: active_only
-          in: query
-          required: false
-          schema:
-            type: boolean
+      - name: regulation_id
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: department_id
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: semester
+        in: query
+        required: false
+        schema:
+          type: integer
+      - name: course_type
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: active_only
+        in: query
+        required: false
+        schema:
+          type: boolean
       responses:
         '200':
           description: Courses retrieved successfully
@@ -64,7 +66,15 @@ paths:
           application/json:
             schema:
               type: object
-              required: [regulation_id, department_id, code, name, course_type, semester, credits, hours_per_week]
+              required:
+              - regulation_id
+              - department_id
+              - code
+              - name
+              - course_type
+              - semester
+              - credits
+              - hours_per_week
               properties:
                 regulation_id:
                   type: string
@@ -89,17 +99,16 @@ paths:
       responses:
         '201':
           description: Course created successfully
-
   /academics/courses/{id}:
     patch:
       operationId: updateCourse
       summary: Update a course
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
       requestBody:
         required: true
         content:
@@ -113,40 +122,39 @@ paths:
       operationId: deleteCourse
       summary: Delete a course
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
       responses:
         '200':
           description: Course deleted successfully
-
   /academics/offerings:
     get:
       operationId: listCourseOfferings
       summary: List course offerings
       parameters:
-        - name: academic_year_id
-          in: query
-          required: false
-          schema:
-            type: string
-        - name: batch_id
-          in: query
-          required: false
-          schema:
-            type: string
-        - name: semester
-          in: query
-          required: false
-          schema:
-            type: integer
-        - name: status
-          in: query
-          required: false
-          schema:
-            type: string
+      - name: academic_year_id
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: batch_id
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: semester
+        in: query
+        required: false
+        schema:
+          type: integer
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
       responses:
         '200':
           description: Course offerings retrieved successfully
@@ -159,7 +167,12 @@ paths:
           application/json:
             schema:
               type: object
-              required: [academic_year_id, batch_id, course_id, semester, status]
+              required:
+              - academic_year_id
+              - batch_id
+              - course_id
+              - semester
+              - status
               properties:
                 academic_year_id:
                   type: string
@@ -174,17 +187,16 @@ paths:
       responses:
         '201':
           description: Course offering created successfully
-
   /academics/offerings/{id}:
     patch:
       operationId: updateCourseOffering
       summary: Update a course offering
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
       requestBody:
         required: true
         content:
@@ -198,30 +210,29 @@ paths:
       operationId: deleteCourseOffering
       summary: Delete a course offering
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
       responses:
         '200':
           description: Course offering deleted successfully
-
   /academics/assignments:
     get:
       operationId: listCourseAssignments
       summary: List course assignments
       parameters:
-        - name: course_offering_id
-          in: query
-          required: false
-          schema:
-            type: string
-        - name: staff_user_id
-          in: query
-          required: false
-          schema:
-            type: string
+      - name: course_offering_id
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: staff_user_id
+        in: query
+        required: false
+        schema:
+          type: string
       responses:
         '200':
           description: Assignments retrieved successfully
@@ -234,7 +245,10 @@ paths:
           application/json:
             schema:
               type: object
-              required: [course_offering_id, staff_user_id, role]
+              required:
+              - course_offering_id
+              - staff_user_id
+              - role
               properties:
                 course_offering_id:
                   type: string
@@ -249,46 +263,44 @@ paths:
       responses:
         '201':
           description: Assignment created successfully
-
   /academics/assignments/{id}:
     delete:
       operationId: deleteCourseAssignment
       summary: Delete a course assignment
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
       responses:
         '200':
           description: Assignment deleted successfully
-
   /academics/timetable:
     get:
       operationId: listTimetableSlots
       summary: List timetable slots
       parameters:
-        - name: academic_year_id
-          in: query
-          required: false
-          schema:
-            type: string
-        - name: batch_id
-          in: query
-          required: false
-          schema:
-            type: string
-        - name: staff_user_id
-          in: query
-          required: false
-          schema:
-            type: string
-        - name: day_of_week
-          in: query
-          required: false
-          schema:
-            type: integer
+      - name: academic_year_id
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: batch_id
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: staff_user_id
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: day_of_week
+        in: query
+        required: false
+        schema:
+          type: integer
       responses:
         '200':
           description: Timetable slots retrieved successfully
@@ -301,7 +313,14 @@ paths:
           application/json:
             schema:
               type: object
-              required: [academic_year_id, batch_id, course_offering_id, day_of_week, period_number, start_time, end_time]
+              required:
+              - academic_year_id
+              - batch_id
+              - course_offering_id
+              - day_of_week
+              - period_number
+              - start_time
+              - end_time
               properties:
                 academic_year_id:
                   type: string
@@ -328,17 +347,16 @@ paths:
       responses:
         '201':
           description: Timetable slot created successfully
-
   /academics/timetable/{id}:
     patch:
       operationId: updateTimetableSlot
       summary: Update a timetable slot
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
       requestBody:
         required: true
         content:
@@ -352,35 +370,34 @@ paths:
       operationId: deleteTimetableSlot
       summary: Delete a timetable slot
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
       responses:
         '200':
           description: Timetable slot deleted successfully
-
   /academics/calendar:
     get:
       operationId: listAcademicCalendarEvents
       summary: List academic calendar events
       parameters:
-        - name: academic_year_id
-          in: query
-          required: false
-          schema:
-            type: string
-        - name: department_id
-          in: query
-          required: false
-          schema:
-            type: string
-        - name: event_type
-          in: query
-          required: false
-          schema:
-            type: string
+      - name: academic_year_id
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: department_id
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: event_type
+        in: query
+        required: false
+        schema:
+          type: string
       responses:
         '200':
           description: Calendar events retrieved successfully
@@ -393,7 +410,12 @@ paths:
           application/json:
             schema:
               type: object
-              required: [academic_year_id, title, event_type, start_date, end_date]
+              required:
+              - academic_year_id
+              - title
+              - event_type
+              - start_date
+              - end_date
               properties:
                 academic_year_id:
                   type: string
@@ -414,17 +436,16 @@ paths:
       responses:
         '201':
           description: Calendar event created successfully
-
   /academics/calendar/{id}:
     patch:
       operationId: updateAcademicCalendarEvent
       summary: Update an academic calendar event
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
       requestBody:
         required: true
         content:
@@ -438,15 +459,14 @@ paths:
       operationId: deleteAcademicCalendarEvent
       summary: Delete an academic calendar event
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
       responses:
         '200':
           description: Calendar event deleted successfully
-
   /health:
     get:
       operationId: getHealthStatus
@@ -466,17 +486,17 @@ paths:
                       status:
                         type: string
                         example: ok
-
   /meta:
     get:
       operationId: getTenantMeta
-      summary: Resolve tenant branding, active regulations (REV2021/REV2026), and auth providers
+      summary: Resolve tenant branding, active regulations (REV2021/REV2026), and
+        auth providers
       parameters:
-        - name: X-Tenant
-          in: header
-          required: false
-          schema:
-            type: string
+      - name: X-Tenant
+        in: header
+        required: false
+        schema:
+          type: string
       responses:
         '200':
           description: Tenant metadata resolved
@@ -488,7 +508,6 @@ paths:
           $ref: '#/components/responses/ProblemDetails'
         '404':
           $ref: '#/components/responses/ProblemDetails'
-
   /auth/login:
     post:
       operationId: login
@@ -500,11 +519,16 @@ paths:
           application/json:
             schema:
               type: object
-              required: [identifier, password, device_name, client]
+              required:
+              - identifier
+              - password
+              - device_name
+              - client
               properties:
                 identifier:
                   type: string
-                  description: Email address, E.164 mobile number, or registration number
+                  description: Email address, E.164 mobile number, or registration
+                    number
                   example: admin@app.carmelpoly.in
                 password:
                   type: string
@@ -516,7 +540,9 @@ paths:
                   example: Chrome Web
                 client:
                   type: string
-                  enum: [web, mobile]
+                  enum:
+                  - web
+                  - mobile
                   example: web
       responses:
         '200':
@@ -531,13 +557,12 @@ paths:
           $ref: '#/components/responses/ProblemDetails'
         '429':
           $ref: '#/components/responses/ProblemDetails'
-
   /auth/logout:
     post:
       operationId: logout
       summary: Revoke the current personal access token
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       responses:
         '200':
           description: Successfully logged out
@@ -547,20 +572,22 @@ paths:
                 $ref: '#/components/schemas/MessageEnvelope'
         '401':
           $ref: '#/components/responses/ProblemDetails'
-
   /auth/password/change:
     post:
       operationId: changePassword
       summary: Change user password and revoke all other sessions
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: object
-              required: [current_password, new_password, new_password_confirmation]
+              required:
+              - current_password
+              - new_password
+              - new_password_confirmation
               properties:
                 current_password:
                   type: string
@@ -576,7 +603,8 @@ paths:
                 revoke_other_sessions:
                   type: boolean
                   default: true
-                  description: Whether to revoke other active sessions of the user (ignored on forced first-login password change).
+                  description: Whether to revoke other active sessions of the user
+                    (ignored on forced first-login password change).
       responses:
         '200':
           description: Password changed successfully
@@ -592,13 +620,13 @@ paths:
           $ref: '#/components/responses/ProblemDetails'
         '429':
           $ref: '#/components/responses/ProblemDetails'
-
   /me:
     get:
       operationId: getCurrentUser
-      summary: Current user profile, active scoped role assignments, capabilities, and tenant meta
+      summary: Current user profile, active scoped role assignments, capabilities,
+        and tenant meta
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       responses:
         '200':
           description: Current user context
@@ -609,13 +637,18 @@ paths:
         '401':
           $ref: '#/components/responses/ProblemDetails'
         '403':
-          description: >-
-            Forbidden error (`password-change-required`). Returned when the user has `must_change_password = true` and must change their password before accessing protected endpoints.
+          description: Forbidden error (`password-change-required`). Returned when
+            the user has `must_change_password = true` and must change their password
+            before accessing protected endpoints.
           content:
             application/problem+json:
               schema:
                 type: object
-                required: [type, title, status, detail]
+                required:
+                - type
+                - title
+                - status
+                - detail
                 properties:
                   type:
                     type: string
@@ -629,14 +662,16 @@ paths:
                     example: 403
                   detail:
                     type: string
-                    example: You must change your password before accessing other features.
+                    example: You must change your password before accessing other
+                      features.
                   instance:
                     type: string
                     nullable: true
               examples:
                 passwordChangeRequired:
                   summary: Password change required
-                  description: Returned when the authenticated user must change their temporary password before accessing protected features.
+                  description: Returned when the authenticated user must change their
+                    temporary password before accessing protected features.
                   value:
                     type: https://errors.campuslynk.net/password-change-required
                     title: Password Change Required
@@ -644,9 +679,10 @@ paths:
                     detail: You must change your password before accessing other features.
     patch:
       operationId: updateCurrentUser
-      summary: Update caller self-editable profile fields (first_name and last_name only)
+      summary: Update caller self-editable profile fields (first_name and last_name
+        only)
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       requestBody:
         required: true
         content:
@@ -668,13 +704,12 @@ paths:
           $ref: '#/components/responses/ProblemDetails'
         '429':
           $ref: '#/components/responses/ProblemDetails'
-
   /me/sessions:
     get:
       operationId: listMySessions
       summary: List caller active personal access tokens with derived device labels
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       responses:
         '200':
           description: Active sessions for the authenticated user
@@ -690,9 +725,10 @@ paths:
           $ref: '#/components/responses/ProblemDetails'
     delete:
       operationId: revokeOtherSessions
-      summary: Revoke all other active sessions of the caller (excluding current and support sessions)
+      summary: Revoke all other active sessions of the caller (excluding current and
+        support sessions)
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       responses:
         '200':
           description: Other sessions revoked
@@ -706,19 +742,18 @@ paths:
           $ref: '#/components/responses/ProblemDetails'
         '429':
           $ref: '#/components/responses/ProblemDetails'
-
   /me/sessions/{id}:
     delete:
       operationId: revokeMySession
       summary: Revoke a specific active session belonging to the caller
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
       requestBody:
         required: false
         content:
@@ -745,20 +780,20 @@ paths:
           $ref: '#/components/responses/ProblemDetails'
         '429':
           $ref: '#/components/responses/ProblemDetails'
-
   /me/avatar:
     post:
       operationId: uploadMyAvatar
       summary: Upload or replace the authenticated user's profile avatar
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       requestBody:
         required: true
         content:
           multipart/form-data:
             schema:
               type: object
-              required: [avatar]
+              required:
+              - avatar
               properties:
                 avatar:
                   type: string
@@ -782,7 +817,7 @@ paths:
       operationId: deleteMyAvatar
       summary: Remove the authenticated user's profile avatar
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       responses:
         '200':
           description: Updated user profile with null avatar_url
@@ -796,19 +831,18 @@ paths:
           $ref: '#/components/responses/ProblemDetails'
         '429':
           $ref: '#/components/responses/ProblemDetails'
-
   /users/{id}/avatar:
     get:
       operationId: getUserAvatar
       summary: Serve a user's avatar thumbnail (self or authorized identity.user.view)
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
       requestBody:
         required: false
         content:
@@ -838,11 +872,11 @@ paths:
           $ref: '#/components/responses/ProblemDetails'
         '404':
           $ref: '#/components/responses/ProblemDetails'
-
   /auth/register-staff:
     post:
       operationId: registerStaff
-      summary: Public staff self-registration (rate-limited, behind tenant setting, always returns 202 to prevent enumeration)
+      summary: Public staff self-registration (rate-limited, behind tenant setting,
+        always returns 202 to prevent enumeration)
       requestBody:
         required: true
         content:
@@ -867,11 +901,11 @@ paths:
           $ref: '#/components/responses/ProblemDetails'
         '429':
           $ref: '#/components/responses/ProblemDetails'
-
   /auth/capabilities:
     get:
       operationId: getAuthCapabilities
-      summary: Public tenant-resolved authentication capabilities (rate-limited, private cache, Vary X-Tenant)
+      summary: Public tenant-resolved authentication capabilities (rate-limited, private
+        cache, Vary X-Tenant)
       responses:
         '200':
           description: Public authentication capabilities
@@ -890,13 +924,13 @@ paths:
                 $ref: '#/components/schemas/AuthCapabilitiesEnvelope'
         '429':
           $ref: '#/components/responses/ProblemDetails'
-
   /settings:
     get:
       operationId: listTenantSettings
-      summary: List whitelisted auth.* tenant settings and Sanctum token summary (Super Admin at institution scope)
+      summary: List whitelisted auth.* tenant settings and Sanctum token summary (Super
+        Admin at institution scope)
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       responses:
         '200':
           description: Whitelisted tenant settings and token summary
@@ -906,25 +940,25 @@ paths:
                 $ref: '#/components/schemas/TenantSettingsEnvelope'
         '403':
           $ref: '#/components/responses/ProblemDetails'
-
   /settings/{key}:
     put:
       operationId: updateTenantSetting
-      summary: Update a whitelisted auth.* tenant setting (reason required when enabling staff self-registration)
+      summary: Update a whitelisted auth.* tenant setting (reason required when enabling
+        staff self-registration)
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       parameters:
-        - name: key
-          in: path
-          required: true
-          schema:
-            type: string
-            enum:
-              - auth.staff_self_registration_enabled
-              - auth.staff_self_registration_daily_cap
-              - auth.rejected_resubmit_cooldown_days
-              - auth.token_lifetime_web_hours
-              - auth.token_lifetime_mobile_days
+      - name: key
+        in: path
+        required: true
+        schema:
+          type: string
+          enum:
+          - auth.staff_self_registration_enabled
+          - auth.staff_self_registration_daily_cap
+          - auth.rejected_resubmit_cooldown_days
+          - auth.token_lifetime_web_hours
+          - auth.token_lifetime_mobile_days
       requestBody:
         required: true
         content:
@@ -942,58 +976,58 @@ paths:
           $ref: '#/components/responses/ProblemDetails'
         '422':
           $ref: '#/components/responses/ProblemDetails'
-
   /audit-logs:
     get:
       operationId: listAuditLogs
-      summary: List role-scoped tenant audit logs (super_admin sees all logs; principal sees identity, organisation, and rbac)
+      summary: List role-scoped tenant audit logs (super_admin sees all logs; principal
+        sees identity, organisation, and rbac)
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       parameters:
-        - name: log_name
-          in: query
-          schema:
-            type: string
-            maxLength: 64
-        - name: event
-          in: query
-          schema:
-            type: string
-            maxLength: 128
-        - name: causer_id
-          in: query
-          schema:
-            type: string
-            minLength: 26
-            maxLength: 26
-        - name: from
-          in: query
-          schema:
-            type: string
-            format: date-time
-        - name: to
-          in: query
-          schema:
-            type: string
-            format: date-time
-        - name: search
-          in: query
-          schema:
-            type: string
-            maxLength: 120
-        - name: page
-          in: query
-          schema:
-            type: integer
-            minimum: 1
-            default: 1
-        - name: per_page
-          in: query
-          schema:
-            type: integer
-            minimum: 1
-            maximum: 100
-            default: 25
+      - name: log_name
+        in: query
+        schema:
+          type: string
+          maxLength: 64
+      - name: event
+        in: query
+        schema:
+          type: string
+          maxLength: 128
+      - name: causer_id
+        in: query
+        schema:
+          type: string
+          minLength: 26
+          maxLength: 26
+      - name: from
+        in: query
+        schema:
+          type: string
+          format: date-time
+      - name: to
+        in: query
+        schema:
+          type: string
+          format: date-time
+      - name: search
+        in: query
+        schema:
+          type: string
+          maxLength: 120
+      - name: page
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          default: 1
+      - name: per_page
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
+          default: 25
       responses:
         '200':
           description: Paginated audit log entries
@@ -1005,20 +1039,22 @@ paths:
           $ref: '#/components/responses/ProblemDetails'
         '422':
           $ref: '#/components/responses/ProblemDetails'
-
   /impersonation:
     post:
       operationId: startImpersonation
-      summary: Start an audited impersonation session (max 30 mins; read-only for academic roles)
+      summary: Start an audited impersonation session (max 30 mins; read-only for
+        academic roles)
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: object
-              required: [target_user_id, reason]
+              required:
+              - target_user_id
+              - reason
               properties:
                 target_user_id:
                   type: string
@@ -1034,13 +1070,12 @@ paths:
                 $ref: '#/components/schemas/ImpersonationTokenEnvelope'
         '403':
           $ref: '#/components/responses/ProblemDetails'
-
   /impersonation/stop:
     post:
       operationId: stopImpersonation
       summary: Stop an active impersonation session and revoke token
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       responses:
         '200':
           description: Impersonation session ended
@@ -1048,70 +1083,78 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/MessageEnvelope'
-
   /users:
     get:
       operationId: listUsers
       summary: List users with pagination and filtering
-      description: Returns users with current assignments inside the caller's authorized scopes. Institution-wide grants also include unassigned accounts.
+      description: Returns users with current assignments inside the caller's authorized
+        scopes. Institution-wide grants also include unassigned accounts.
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       parameters:
-        - name: search
-          in: query
-          required: false
-          schema:
-            type: string
-        - name: status
-          in: query
-          required: false
-          schema:
-            type: string
-            enum: [active, suspended, pending, deactivated, rejected]
-        - name: type
-          in: query
-          required: false
-          schema:
-            type: string
-            enum: [staff, student, parent]
-        - name: role_key
-          in: query
-          required: false
-          schema:
-            type: string
-        - name: department_id
-          in: query
-          required: false
-          schema:
-            type: string
-        - name: requested_department_id
-          in: query
-          required: false
-          schema:
-            type: string
-        - name: must_change_password
-          in: query
-          required: false
-          schema:
-            type: boolean
-        - name: expired_temp_password
-          in: query
-          required: false
-          schema:
-            type: boolean
-        - name: page
-          in: query
-          required: false
-          schema:
-            type: integer
-            minimum: 1
-        - name: per_page
-          in: query
-          required: false
-          schema:
-            type: integer
-            minimum: 1
-            maximum: 100
+      - name: search
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - active
+          - suspended
+          - pending
+          - deactivated
+          - rejected
+      - name: type
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - staff
+          - student
+          - parent
+      - name: role_key
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: department_id
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: requested_department_id
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: must_change_password
+        in: query
+        required: false
+        schema:
+          type: boolean
+      - name: expired_temp_password
+        in: query
+        required: false
+        schema:
+          type: boolean
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+      - name: per_page
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
       responses:
         '200':
           description: Paginated users list
@@ -1125,7 +1168,7 @@ paths:
       operationId: createUser
       summary: Create a new user in the active tenant
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       requestBody:
         required: true
         content:
@@ -1134,7 +1177,8 @@ paths:
               $ref: '#/components/schemas/CreateUserInput'
       responses:
         '201':
-          description: User created (returns one-time temporary_password and expires_at when password is omitted; Cache-Control no-store)
+          description: User created (returns one-time temporary_password and expires_at
+            when password is omitted; Cache-Control no-store)
           headers:
             Cache-Control:
               schema:
@@ -1148,20 +1192,19 @@ paths:
           $ref: '#/components/responses/ProblemDetails'
         '422':
           $ref: '#/components/responses/ProblemDetails'
-
   /users/{id}:
     get:
       operationId: getUser
       summary: Get user details and assigned roles
       description: Uses the same permission and scope predicates as the user directory.
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
       requestBody:
         required: false
         content:
@@ -1185,15 +1228,16 @@ paths:
     put:
       operationId: updateUser
       summary: Update user attributes and status
-      description: Requires user-update permission within the target user's managing scope.
+      description: Requires user-update permission within the target user's managing
+        scope.
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
       requestBody:
         required: true
         content:
@@ -1209,13 +1253,12 @@ paths:
                 $ref: '#/components/schemas/UserEnvelope'
         '403':
           $ref: '#/components/responses/ProblemDetails'
-
   /roles:
     get:
       operationId: listRoles
       summary: List assignable roles with singleton and stream metadata
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       responses:
         '200':
           description: List of roles
@@ -1225,13 +1268,12 @@ paths:
                 $ref: '#/components/schemas/RoleListEnvelope'
         '403':
           $ref: '#/components/responses/ProblemDetails'
-
   /streams:
     get:
       operationId: listStreams
       summary: List all streams with department counts
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       responses:
         '200':
           description: List of streams
@@ -1239,7 +1281,10 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [data, meta, links]
+                required:
+                - data
+                - meta
+                - links
                 properties:
                   data:
                     type: array
@@ -1247,13 +1292,15 @@ paths:
                       $ref: '#/components/schemas/Stream'
                   meta:
                     type: object
-                    required: [total]
+                    required:
+                    - total
                     properties:
                       total:
                         type: integer
                   links:
                     type: object
-                    required: [self]
+                    required:
+                    - self
                     properties:
                       self:
                         type: string
@@ -1263,7 +1310,7 @@ paths:
       operationId: createStream
       summary: Create a new stream
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       requestBody:
         required: true
         content:
@@ -1277,13 +1324,16 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [data, links]
+                required:
+                - data
+                - links
                 properties:
                   data:
                     $ref: '#/components/schemas/Stream'
                   links:
                     type: object
-                    required: [self]
+                    required:
+                    - self
                     properties:
                       self:
                         type: string
@@ -1291,19 +1341,18 @@ paths:
           $ref: '#/components/responses/ProblemDetails'
         '422':
           $ref: '#/components/responses/ProblemDetails'
-
   /streams/{id}:
     patch:
       operationId: updateStream
       summary: Update a stream name
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
       requestBody:
         required: true
         content:
@@ -1317,13 +1366,16 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [data, links]
+                required:
+                - data
+                - links
                 properties:
                   data:
                     $ref: '#/components/schemas/Stream'
                   links:
                     type: object
-                    required: [self]
+                    required:
+                    - self
                     properties:
                       self:
                         type: string
@@ -1335,13 +1387,13 @@ paths:
       operationId: deleteStream
       summary: Delete a stream
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
       requestBody:
         required: false
         content:
@@ -1358,17 +1410,21 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [data, meta]
+                required:
+                - data
+                - meta
                 properties:
                   data:
                     type: object
-                    required: [message]
+                    required:
+                    - message
                     properties:
                       message:
                         type: string
                   meta:
                     type: object
-                    required: [timestamp]
+                    required:
+                    - timestamp
                     properties:
                       timestamp:
                         type: string
@@ -1376,14 +1432,14 @@ paths:
           $ref: '#/components/responses/ProblemDetails'
         '409':
           $ref: '#/components/responses/ProblemDetails'
-
   /departments:
     get:
       operationId: listDepartments
-      summary: List institution departments with stream and academic/administrative kind
+      summary: List institution departments with stream and academic/administrative
+        kind
       description: Returns only departments inside the caller's authorized read scopes.
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       responses:
         '200':
           description: List of departments
@@ -1394,14 +1450,18 @@ paths:
       summary: Create a new institution department
       description: Requires department-management permission over the parent stream.
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: object
-              required: [name, code, stream, kind]
+              required:
+              - name
+              - code
+              - stream
+              - kind
               properties:
                 name:
                   type: string
@@ -1409,10 +1469,15 @@ paths:
                   type: string
                 stream:
                   type: string
-                  enum: [engineering, general_academics, administrative]
+                  enum:
+                  - engineering
+                  - general_academics
+                  - administrative
                 kind:
                   type: string
-                  enum: [academic, administrative]
+                  enum:
+                  - academic
+                  - administrative
                 is_active:
                   type: boolean
       responses:
@@ -1422,20 +1487,20 @@ paths:
           $ref: '#/components/responses/ProblemDetails'
         '422':
           $ref: '#/components/responses/ProblemDetails'
-
   /departments/{id}:
     get:
       operationId: getDepartment
       summary: Get department details
-      description: Uses the same permission and scope predicates as the department collection.
+      description: Uses the same permission and scope predicates as the department
+        collection.
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
       requestBody:
         required: false
         content:
@@ -1455,15 +1520,16 @@ paths:
     put:
       operationId: updateDepartment
       summary: Update department details
-      description: Requires department-management permission within the target department's managing scope.
+      description: Requires department-management permission within the target department's
+        managing scope.
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
       requestBody:
         required: true
         content:
@@ -1491,15 +1557,16 @@ paths:
     delete:
       operationId: deleteDepartment
       summary: Delete a department
-      description: Requires department-management permission within the target department's managing scope.
+      description: Requires department-management permission within the target department's
+        managing scope.
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
       requestBody:
         required: false
         content:
@@ -1516,17 +1583,21 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [data, meta]
+                required:
+                - data
+                - meta
                 properties:
                   data:
                     type: object
-                    required: [message]
+                    required:
+                    - message
                     properties:
                       message:
                         type: string
                   meta:
                     type: object
-                    required: [timestamp]
+                    required:
+                    - timestamp
                     properties:
                       timestamp:
                         type: string
@@ -1536,13 +1607,12 @@ paths:
           $ref: '#/components/responses/ProblemDetails'
         '409':
           $ref: '#/components/responses/ProblemDetails'
-
   /batches:
     get:
       operationId: listBatches
       summary: List batches visible to current user based on ltree scope hierarchy
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       responses:
         '200':
           description: Paginated batches
@@ -1554,7 +1624,7 @@ paths:
       operationId: createBatch
       summary: Create a new academic batch
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       requestBody:
         required: true
         content:
@@ -1568,19 +1638,18 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/BatchEnvelope'
-
   /batches/{id}:
     get:
       operationId: getBatch
       summary: Get batch details
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
       requestBody:
         required: false
         content:
@@ -1605,13 +1674,13 @@ paths:
       operationId: updateBatch
       summary: Update batch details
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
       requestBody:
         required: true
         content:
@@ -1623,7 +1692,9 @@ paths:
                   type: string
                 entry_type:
                   type: string
-                  enum: [regular, lateral]
+                  enum:
+                  - regular
+                  - lateral
       responses:
         '200':
           description: Batch updated
@@ -1635,19 +1706,19 @@ paths:
           $ref: '#/components/responses/ProblemDetails'
         '422':
           $ref: '#/components/responses/ProblemDetails'
-
   /batches/{id}/promotion-preview:
     get:
       operationId: previewBatchPromotion
-      summary: Preview semester promotion effects (managing department shift and assignments to archive) without mutating state
+      summary: Preview semester promotion effects (managing department shift and assignments
+        to archive) without mutating state
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
       requestBody:
         required: false
         content:
@@ -1668,19 +1739,19 @@ paths:
           $ref: '#/components/responses/ProblemDetails'
         '404':
           $ref: '#/components/responses/ProblemDetails'
-
   /batches/{id}/promote:
     post:
       operationId: promoteBatchSemester
-      summary: Promote batch to next semester and transition managing department per ADR-0005
+      summary: Promote batch to next semester and transition managing department per
+        ADR-0005
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
       requestBody:
         required: true
         content:
@@ -1700,19 +1771,19 @@ paths:
           $ref: '#/components/responses/ProblemDetails'
         '422':
           $ref: '#/components/responses/ProblemDetails'
-
   /users/{id}/unlock:
     post:
       operationId: unlockUserAccount
-      summary: Administratively clear login lockouts across all rate limiting tiers (requires identity.user.unlock, restricted to Super Admin)
+      summary: Administratively clear login lockouts across all rate limiting tiers
+        (requires identity.user.unlock, restricted to Super Admin)
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
       requestBody:
         required: false
         content:
@@ -1733,19 +1804,20 @@ paths:
           $ref: '#/components/responses/ProblemDetails'
         '404':
           $ref: '#/components/responses/ProblemDetails'
-
   /users/{id}/reset-password:
     post:
       operationId: resetUserPassword
-      summary: Administratively reset a user's password to a one-time server-generated temporary password (requires identity.user.reset_password; forbids self-reset and equal/higher authority targets)
+      summary: Administratively reset a user's password to a one-time server-generated
+        temporary password (requires identity.user.reset_password; forbids self-reset
+        and equal/higher authority targets)
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
       requestBody:
         required: false
         content:
@@ -1771,19 +1843,18 @@ paths:
           $ref: '#/components/responses/ProblemDetails'
         '404':
           $ref: '#/components/responses/ProblemDetails'
-
   /users/{id}/suspend:
     post:
       operationId: suspendUserAccount
       summary: Suspend a user account and revoke all access tokens immediately
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
       requestBody:
         required: false
         content:
@@ -1805,19 +1876,18 @@ paths:
           $ref: '#/components/responses/ProblemDetails'
         '404':
           $ref: '#/components/responses/ProblemDetails'
-
   /users/{id}/reactivate:
     post:
       operationId: reactivateUserAccount
       summary: Reactivate a previously suspended or deactivated user account
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
       requestBody:
         required: false
         content:
@@ -1840,19 +1910,18 @@ paths:
           $ref: '#/components/responses/ProblemDetails'
         '409':
           $ref: '#/components/responses/ProblemDetails'
-
   /users/{id}/approve:
     post:
       operationId: approveUserAccount
       summary: Approve a pending user account
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
       requestBody:
         required: false
         content:
@@ -1875,19 +1944,18 @@ paths:
           $ref: '#/components/responses/ProblemDetails'
         '409':
           $ref: '#/components/responses/ProblemDetails'
-
   /users/{id}/reject:
     post:
       operationId: rejectUserAccount
       summary: Reject a pending user account with reason
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
       requestBody:
         required: true
         content:
@@ -1909,19 +1977,19 @@ paths:
           $ref: '#/components/responses/ProblemDetails'
         '422':
           $ref: '#/components/responses/ProblemDetails'
-
   /users/{id}/deactivate:
     post:
       operationId: deactivateUserAccount
-      summary: Soft-deactivate a user account with reason, revoking tokens and end-dating active role assignments
+      summary: Soft-deactivate a user account with reason, revoking tokens and end-dating
+        active role assignments
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
       requestBody:
         required: true
         content:
@@ -1943,13 +2011,12 @@ paths:
           $ref: '#/components/responses/ProblemDetails'
         '422':
           $ref: '#/components/responses/ProblemDetails'
-
   /users/bulk-approve:
     post:
       operationId: bulkApproveUsers
       summary: Bulk approve pending users (per-row policy enforcement and results)
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       requestBody:
         required: true
         content:
@@ -1967,13 +2034,12 @@ paths:
           $ref: '#/components/responses/ProblemDetails'
         '422':
           $ref: '#/components/responses/ProblemDetails'
-
   /staff-imports/template:
     get:
       operationId: downloadStaffImportTemplate
       summary: Download CSV template with exact staff import headers
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       responses:
         '200':
           description: CSV template file
@@ -1983,20 +2049,21 @@ paths:
                 type: string
         '403':
           $ref: '#/components/responses/ProblemDetails'
-
   /staff-imports/preview:
     post:
       operationId: previewStaffImport
-      summary: Parse and validate an uploaded CSV/XLSX staff import into staged DB rows
+      summary: Parse and validate an uploaded CSV/XLSX staff import into staged DB
+        rows
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       requestBody:
         required: true
         content:
           multipart/form-data:
             schema:
               type: object
-              required: [file]
+              required:
+              - file
               properties:
                 file:
                   type: string
@@ -2012,19 +2079,19 @@ paths:
           $ref: '#/components/responses/ProblemDetails'
         '422':
           $ref: '#/components/responses/ProblemDetails'
-
   /staff-imports/{id}/commit:
     post:
       operationId: commitStaffImport
-      summary: Hash common temporary password once and queue background staff import commit job
+      summary: Hash common temporary password once and queue background staff import
+        commit job
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
       requestBody:
         required: true
         content:
@@ -2051,19 +2118,18 @@ paths:
           $ref: '#/components/responses/ProblemDetails'
         '422':
           $ref: '#/components/responses/ProblemDetails'
-
   /staff-imports/{id}:
     get:
       operationId: getStaffImport
       summary: Get staff import batch status and counts
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
       requestBody:
         required: false
         content:
@@ -2084,19 +2150,18 @@ paths:
           $ref: '#/components/responses/ProblemDetails'
         '404':
           $ref: '#/components/responses/ProblemDetails'
-
   /staff-imports/{id}/failed-rows:
     get:
       operationId: downloadStaffImportFailedRows
       summary: Download CSV of invalid/duplicate/failed rows from a staff import batch
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
       requestBody:
         required: false
         content:
@@ -2117,19 +2182,18 @@ paths:
           $ref: '#/components/responses/ProblemDetails'
         '404':
           $ref: '#/components/responses/ProblemDetails'
-
   /staff-imports/{id}/approve:
     post:
       operationId: approveStaffImportBatch
       summary: Approve all still-pending users created by a staff import batch
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
       requestBody:
         required: false
         content:
@@ -2150,13 +2214,13 @@ paths:
           $ref: '#/components/responses/ProblemDetails'
         '404':
           $ref: '#/components/responses/ProblemDetails'
-
   /principal/appoint:
     post:
       operationId: appointPrincipal
-      summary: Atomically appoint the initial institution Principal (existing active user or new staff user with one-time temporary password)
+      summary: Atomically appoint the initial institution Principal (existing active
+        user or new staff user with one-time temporary password)
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       requestBody:
         required: true
         content:
@@ -2181,13 +2245,13 @@ paths:
           $ref: '#/components/responses/ProblemDetails'
         '422':
           $ref: '#/components/responses/ProblemDetails'
-
   /principal/replace:
     post:
       operationId: replacePrincipal
-      summary: Atomically end the current institution Principal assignment and appoint a replacement with a recorded reason
+      summary: Atomically end the current institution Principal assignment and appoint
+        a replacement with a recorded reason
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       requestBody:
         required: true
         content:
@@ -2212,52 +2276,54 @@ paths:
           $ref: '#/components/responses/ProblemDetails'
         '422':
           $ref: '#/components/responses/ProblemDetails'
-
   /role-assignments:
     get:
       operationId: listRoleAssignments
-      summary: List role assignments with optional filtering by user, role, scope, or active status
-      description: Applies the caller's authorized managing scopes before optional filters, including when listing ended assignment history.
+      summary: List role assignments with optional filtering by user, role, scope,
+        or active status
+      description: Applies the caller's authorized managing scopes before optional
+        filters, including when listing ended assignment history.
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       parameters:
-        - name: user_id
-          in: query
-          required: false
-          schema:
-            type: string
-        - name: role_key
-          in: query
-          required: false
-          schema:
-            type: string
-        - name: scope_label
-          in: query
-          required: false
-          schema:
-            type: string
-        - name: active_only
-          in: query
-          required: false
-          schema:
-            type: boolean
-            default: true
-        - name: page
-          in: query
-          required: false
-          schema:
-            type: integer
-            minimum: 1
-        - name: per_page
-          in: query
-          required: false
-          schema:
-            type: integer
-            minimum: 1
-            maximum: 100
+      - name: user_id
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: role_key
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: scope_label
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: active_only
+        in: query
+        required: false
+        schema:
+          type: boolean
+          default: true
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+      - name: per_page
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
       responses:
         '200':
-          description: Paginated role assignments list with embedded user and assigner summaries
+          description: Paginated role assignments list with embedded user and assigner
+            summaries
           content:
             application/json:
               schema:
@@ -2266,10 +2332,14 @@ paths:
           $ref: '#/components/responses/ProblemDetails'
     post:
       operationId: createRoleAssignment
-      summary: Assign a role to a user within a specific scope subject to delegation matrix and singleton constraints
-      description: One active grantor assignment must provide role-assignment permission, the target-role delegation rule (including any recorded-order requirement), and authority over the target scope. The scope type must be allowed for the target role.
+      summary: Assign a role to a user within a specific scope subject to delegation
+        matrix and singleton constraints
+      description: One active grantor assignment must provide role-assignment permission,
+        the target-role delegation rule (including any recorded-order requirement),
+        and authority over the target scope. The scope type must be allowed for the
+        target role.
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       requestBody:
         required: true
         content:
@@ -2289,13 +2359,12 @@ paths:
           $ref: '#/components/responses/ProblemDetails'
         '422':
           $ref: '#/components/responses/ProblemDetails'
-
   /role-assignments/replace:
     post:
       operationId: replaceRoleAssignment
       summary: Atomically end the active singleton role assignment and assign a replacement
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       requestBody:
         required: true
         content:
@@ -2317,29 +2386,28 @@ paths:
           $ref: '#/components/responses/ProblemDetails'
         '422':
           $ref: '#/components/responses/ProblemDetails'
-
   /staff-picker:
     get:
       operationId: listStaffPicker
       summary: Minimal non-PII staff picker for role appointments governed by appointments.staff_pool_scope
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       parameters:
-        - name: search
-          in: query
-          required: true
-          schema:
-            type: string
-            minLength: 2
-            maxLength: 100
-        - name: per_page
-          in: query
-          required: false
-          schema:
-            type: integer
-            minimum: 1
-            maximum: 25
-            default: 15
+      - name: search
+        in: query
+        required: true
+        schema:
+          type: string
+          minLength: 2
+          maxLength: 100
+      - name: per_page
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 25
+          default: 15
       responses:
         '200':
           description: Paginated minimal staff picker candidates
@@ -2353,25 +2421,25 @@ paths:
           $ref: '#/components/responses/ProblemDetails'
         '422':
           $ref: '#/components/responses/ProblemDetails'
-
   /role-assignments/{id}:
     delete:
       operationId: deleteRoleAssignment
-      summary: Revoke an existing role assignment with an optional reason (accepted via JSON body or query parameter)
+      summary: Revoke an existing role assignment with an optional reason (accepted
+        via JSON body or query parameter)
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
-        - name: reason
-          in: query
-          required: false
-          schema:
-            type: string
-            maxLength: 500
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: reason
+        in: query
+        required: false
+        schema:
+          type: string
+          maxLength: 500
       requestBody:
         required: false
         content:
@@ -2396,19 +2464,18 @@ paths:
           $ref: '#/components/responses/ProblemDetails'
         '422':
           $ref: '#/components/responses/ProblemDetails'
-
   /programs:
     get:
       operationId: listPrograms
       summary: List academic programs
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       parameters:
-        - name: department_id
-          in: query
-          required: false
-          schema:
-            type: string
+      - name: department_id
+        in: query
+        required: false
+        schema:
+          type: string
       responses:
         '200':
           description: Programs list
@@ -2420,7 +2487,7 @@ paths:
       operationId: createProgram
       summary: Create an academic program
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       requestBody:
         required: true
         content:
@@ -2438,19 +2505,18 @@ paths:
           $ref: '#/components/responses/ProblemDetails'
         '422':
           $ref: '#/components/responses/ProblemDetails'
-
   /programs/{id}:
     get:
       operationId: getProgram
       summary: Get program details
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
       requestBody:
         required: false
         content:
@@ -2475,13 +2541,13 @@ paths:
       operationId: updateProgram
       summary: Update program details
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
       requestBody:
         required: true
         content:
@@ -2505,13 +2571,13 @@ paths:
       operationId: deleteProgram
       summary: Delete an unused program
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
       requestBody:
         required: false
         content:
@@ -2534,19 +2600,18 @@ paths:
           $ref: '#/components/responses/ProblemDetails'
         '409':
           $ref: '#/components/responses/ProblemDetails'
-
   /academic-years:
     get:
       operationId: listAcademicYears
       summary: List academic years
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       parameters:
-        - name: current_only
-          in: query
-          required: false
-          schema:
-            type: boolean
+      - name: current_only
+        in: query
+        required: false
+        schema:
+          type: boolean
       responses:
         '200':
           description: Academic years list
@@ -2558,14 +2623,17 @@ paths:
       operationId: createAcademicYear
       summary: Create an academic year
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: object
-              required: [label, start_date, end_date]
+              required:
+              - label
+              - start_date
+              - end_date
               properties:
                 label:
                   type: string
@@ -2588,19 +2656,18 @@ paths:
           $ref: '#/components/responses/ProblemDetails'
         '422':
           $ref: '#/components/responses/ProblemDetails'
-
   /academic-years/{id}:
     get:
       operationId: getAcademicYear
       summary: Get academic year details
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
       requestBody:
         required: false
         content:
@@ -2623,13 +2690,13 @@ paths:
       operationId: updateAcademicYear
       summary: Update academic year details
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
       requestBody:
         required: true
         content:
@@ -2660,13 +2727,12 @@ paths:
           $ref: '#/components/responses/ProblemDetails'
         '422':
           $ref: '#/components/responses/ProblemDetails'
-
   /regulations:
     get:
       operationId: listRegulations
       summary: List academic regulations (REV2021, REV2026)
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       responses:
         '200':
           description: Regulations list
@@ -2674,14 +2740,17 @@ paths:
       operationId: createRegulation
       summary: Create a curriculum regulation
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: object
-              required: [code, name, effective_from_year]
+              required:
+              - code
+              - name
+              - effective_from_year
               properties:
                 code:
                   type: string
@@ -2700,11 +2769,16 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [data]
+                required:
+                - data
                 properties:
                   data:
                     type: object
-                    required: [id, code, name, effective_from_year]
+                    required:
+                    - id
+                    - code
+                    - name
+                    - effective_from_year
                     properties:
                       id:
                         type: string
@@ -2721,23 +2795,21 @@ paths:
           $ref: '#/components/responses/ProblemDetails'
         '422':
           $ref: '#/components/responses/ProblemDetails'
-
   /workshop-sections:
     get:
       operationId: listWorkshopSections
       summary: List central workshop trade sections
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       responses:
         '200':
           description: Workshop sections list
-
   /governance-rules:
     get:
       operationId: listGovernanceRules
       summary: List department semester governance rules
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       responses:
         '200':
           description: Governance rules list
@@ -2749,14 +2821,18 @@ paths:
       operationId: createGovernanceRule
       summary: Create department semester governance rule
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: object
-              required: [home_department_id, managing_department_id, semester_from, semester_to]
+              required:
+              - home_department_id
+              - managing_department_id
+              - semester_from
+              - semester_to
               properties:
                 home_department_id:
                   type: string
@@ -2783,43 +2859,43 @@ paths:
           $ref: '#/components/responses/ProblemDetails'
         '422':
           $ref: '#/components/responses/ProblemDetails'
-
   /governance-rules/impact-preview:
     get:
       operationId: previewGovernanceRuleImpact
-      summary: Preview active batches and sub-batches affected by a proposed governance rule create or delete
+      summary: Preview active batches and sub-batches affected by a proposed governance
+        rule create or delete
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       parameters:
-        - name: rule_id
-          in: query
-          required: false
-          schema:
-            type: string
-        - name: home_department_id
-          in: query
-          required: false
-          schema:
-            type: string
-        - name: managing_department_id
-          in: query
-          required: false
-          schema:
-            type: string
-        - name: semester_from
-          in: query
-          required: false
-          schema:
-            type: integer
-            minimum: 1
-            maximum: 6
-        - name: semester_to
-          in: query
-          required: false
-          schema:
-            type: integer
-            minimum: 1
-            maximum: 6
+      - name: rule_id
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: home_department_id
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: managing_department_id
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: semester_from
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 6
+      - name: semester_to
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 6
       responses:
         '200':
           description: Governance impact preview
@@ -2827,22 +2903,25 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [data]
+                required:
+                - data
                 properties:
                   data:
                     type: object
                     required:
-                      - action
-                      - home_department_id
-                      - semester_from
-                      - semester_to
-                      - affected_batches_count
-                      - affected_sub_batches_count
-                      - fallback_to_home_count
+                    - action
+                    - home_department_id
+                    - semester_from
+                    - semester_to
+                    - affected_batches_count
+                    - affected_sub_batches_count
+                    - fallback_to_home_count
                     properties:
                       action:
                         type: string
-                        enum: [create, delete]
+                        enum:
+                        - create
+                        - delete
                       home_department_id:
                         type: string
                       semester_from:
@@ -2861,19 +2940,18 @@ paths:
           $ref: '#/components/responses/ProblemDetails'
         '422':
           $ref: '#/components/responses/ProblemDetails'
-
   /governance-rules/{id}:
     put:
       operationId: updateGovernanceRule
       summary: Update department semester governance rule
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
       requestBody:
         required: true
         content:
@@ -2899,13 +2977,13 @@ paths:
       operationId: deleteGovernanceRule
       summary: Delete department semester governance rule
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
       requestBody:
         required: false
         content:
@@ -2926,19 +3004,18 @@ paths:
           $ref: '#/components/responses/ProblemDetails'
         '404':
           $ref: '#/components/responses/ProblemDetails'
-
   /batches/{batchId}/sub-batches:
     get:
       operationId: listBatchSubBatches
       summary: List sub-batches for a batch
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       parameters:
-        - name: batchId
-          in: path
-          required: true
-          schema:
-            type: string
+      - name: batchId
+        in: path
+        required: true
+        schema:
+          type: string
       responses:
         '200':
           description: Sub-batches list
@@ -2954,13 +3031,13 @@ paths:
       operationId: createBatchSubBatch
       summary: Create a typed sub-batch (lab, mentoring, workshop) for a batch
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       parameters:
-        - name: batchId
-          in: path
-          required: true
-          schema:
-            type: string
+      - name: batchId
+        in: path
+        required: true
+        schema:
+          type: string
       requestBody:
         required: true
         content:
@@ -2980,19 +3057,18 @@ paths:
           $ref: '#/components/responses/ProblemDetails'
         '422':
           $ref: '#/components/responses/ProblemDetails'
-
   /sub-batches/{id}:
     get:
       operationId: getSubBatch
       summary: View sub-batch details
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
       requestBody:
         required: false
         content:
@@ -3017,13 +3093,13 @@ paths:
       operationId: updateSubBatch
       summary: Update sub-batch details
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
       requestBody:
         required: true
         content:
@@ -3047,13 +3123,13 @@ paths:
       operationId: deleteSubBatch
       summary: Delete sub-batch
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
       requestBody:
         required: false
         content:
@@ -3074,20 +3150,18 @@ paths:
           $ref: '#/components/responses/ProblemDetails'
         '404':
           $ref: '#/components/responses/ProblemDetails'
-
   /setup/status:
     get:
       operationId: getSetupStatus
       summary: Retrieve first-run setup wizard state and prerequisite counts
-      description: >-
-        Read-only reporting of persisted setup state. Each step is_completed requires
-        both a nonempty completion timestamp and its tenant setting row. A missing
-        setting returns settings_exist=false and values=null even if a historical
+      description: Read-only reporting of persisted setup state. Each step is_completed
+        requires both a nonempty completion timestamp and its tenant setting row.
+        A missing setting returns settings_exist=false and values=null even if a historical
         step timestamp remains. This operation never initializes defaults; an absent
-        signup_policy remains null until explicitly saved or initialized by a
-        successful POST /setup/complete.
+        signup_policy remains null until explicitly saved or initialized by a successful
+        POST /setup/complete.
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       responses:
         '200':
           description: Setup status resolved
@@ -3098,24 +3172,28 @@ paths:
         '401':
           $ref: '#/components/responses/ProblemDetails'
         '403':
-          description: >-
-            Forbidden error. Returned with one of three RFC 7807 problem types:
-            - `password-change-required`: User has `must_change_password = true` and must change their password first.
-            - `forbidden`: User lacks the `super_admin` role or is not scoped to `institution`.
-            - `impersonation-not-allowed`: Setup endpoints cannot be accessed during an active impersonation session.
+          description: 'Forbidden error. Returned with one of three RFC 7807 problem
+            types: - `password-change-required`: User has `must_change_password =
+            true` and must change their password first. - `forbidden`: User lacks
+            the `super_admin` role or is not scoped to `institution`. - `impersonation-not-allowed`:
+            Setup endpoints cannot be accessed during an active impersonation session.'
           content:
             application/problem+json:
               schema:
                 type: object
-                required: [type, title, status, detail]
+                required:
+                - type
+                - title
+                - status
+                - detail
                 properties:
                   type:
                     type: string
                     description: URI reference identifying the problem type
                     enum:
-                      - https://errors.campuslynk.net/password-change-required
-                      - https://errors.campuslynk.net/forbidden
-                      - https://errors.campuslynk.net/impersonation-not-allowed
+                    - https://errors.campuslynk.net/password-change-required
+                    - https://errors.campuslynk.net/forbidden
+                    - https://errors.campuslynk.net/impersonation-not-allowed
                   title:
                     type: string
                     example: Forbidden
@@ -3130,7 +3208,8 @@ paths:
               examples:
                 passwordChangeRequired:
                   summary: Password change required
-                  description: Returned when the user must change their temporary password before accessing protected features.
+                  description: Returned when the user must change their temporary
+                    password before accessing protected features.
                   value:
                     type: https://errors.campuslynk.net/password-change-required
                     title: Password Change Required
@@ -3138,7 +3217,8 @@ paths:
                     detail: You must change your password before accessing other features.
                 forbidden:
                   summary: Wrong role or non-institution scope
-                  description: Returned when the user lacks the super_admin role at institution scope.
+                  description: Returned when the user lacks the super_admin role at
+                    institution scope.
                   value:
                     type: https://errors.campuslynk.net/forbidden
                     title: Forbidden
@@ -3146,40 +3226,44 @@ paths:
                     detail: Access requires super_admin role at institution scope.
                 impersonationNotAllowed:
                   summary: Impersonation session active
-                  description: Returned when accessing setup endpoints during an impersonation session.
+                  description: Returned when accessing setup endpoints during an impersonation
+                    session.
                   value:
                     type: https://errors.campuslynk.net/impersonation-not-allowed
                     title: Forbidden
                     status: 403
-                    detail: Setup endpoints cannot be accessed during an impersonation session.
-
+                    detail: Setup endpoints cannot be accessed during an impersonation
+                      session.
   /setup/steps/{step}:
     put:
       operationId: saveSetupStep
-      summary: Save or update configuration for a specific setup step and mark it complete
-      description: >-
-        Explicitly saves the supplied configuration, preserving existing step and
-        overall completion timestamps. Saving signup_policy is optional before
+      summary: Save or update configuration for a specific setup step and mark it
+        complete
+      description: Explicitly saves the supplied configuration, preserving existing
+        step and overall completion timestamps. Saving signup_policy is optional before
         finalization; this operation remains available to choose custom preferences
         before or after setup completion.
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       parameters:
-        - name: step
-          in: path
-          required: true
-          schema:
-            type: string
-            enum: [institution_profile, calendar_basics, signup_policy]
+      - name: step
+        in: path
+        required: true
+        schema:
+          type: string
+          enum:
+          - institution_profile
+          - calendar_basics
+          - signup_policy
       requestBody:
         required: true
         content:
           application/json:
             schema:
               oneOf:
-                - $ref: '#/components/schemas/InstitutionProfileValues'
-                - $ref: '#/components/schemas/CalendarBasicsValues'
-                - $ref: '#/components/schemas/SignupPolicyValues'
+              - $ref: '#/components/schemas/InstitutionProfileValues'
+              - $ref: '#/components/schemas/CalendarBasicsValues'
+              - $ref: '#/components/schemas/SignupPolicyValues'
       responses:
         '200':
           description: Setup step saved successfully
@@ -3190,24 +3274,28 @@ paths:
         '401':
           $ref: '#/components/responses/ProblemDetails'
         '403':
-          description: >-
-            Forbidden error. Returned with one of three RFC 7807 problem types:
-            - `password-change-required`: User has `must_change_password = true` and must change their password first.
-            - `forbidden`: User lacks the `super_admin` role or is not scoped to `institution`.
-            - `impersonation-not-allowed`: Setup endpoints cannot be accessed during an active impersonation session.
+          description: 'Forbidden error. Returned with one of three RFC 7807 problem
+            types: - `password-change-required`: User has `must_change_password =
+            true` and must change their password first. - `forbidden`: User lacks
+            the `super_admin` role or is not scoped to `institution`. - `impersonation-not-allowed`:
+            Setup endpoints cannot be accessed during an active impersonation session.'
           content:
             application/problem+json:
               schema:
                 type: object
-                required: [type, title, status, detail]
+                required:
+                - type
+                - title
+                - status
+                - detail
                 properties:
                   type:
                     type: string
                     description: URI reference identifying the problem type
                     enum:
-                      - https://errors.campuslynk.net/password-change-required
-                      - https://errors.campuslynk.net/forbidden
-                      - https://errors.campuslynk.net/impersonation-not-allowed
+                    - https://errors.campuslynk.net/password-change-required
+                    - https://errors.campuslynk.net/forbidden
+                    - https://errors.campuslynk.net/impersonation-not-allowed
                   title:
                     type: string
                     example: Forbidden
@@ -3222,7 +3310,8 @@ paths:
               examples:
                 passwordChangeRequired:
                   summary: Password change required
-                  description: Returned when the user must change their temporary password before accessing protected features.
+                  description: Returned when the user must change their temporary
+                    password before accessing protected features.
                   value:
                     type: https://errors.campuslynk.net/password-change-required
                     title: Password Change Required
@@ -3230,7 +3319,8 @@ paths:
                     detail: You must change your password before accessing other features.
                 forbidden:
                   summary: Wrong role or non-institution scope
-                  description: Returned when the user lacks the super_admin role at institution scope.
+                  description: Returned when the user lacks the super_admin role at
+                    institution scope.
                   value:
                     type: https://errors.campuslynk.net/forbidden
                     title: Forbidden
@@ -3238,43 +3328,42 @@ paths:
                     detail: Access requires super_admin role at institution scope.
                 impersonationNotAllowed:
                   summary: Impersonation session active
-                  description: Returned when accessing setup endpoints during an impersonation session.
+                  description: Returned when accessing setup endpoints during an impersonation
+                    session.
                   value:
                     type: https://errors.campuslynk.net/impersonation-not-allowed
                     title: Forbidden
                     status: 403
-                    detail: Setup endpoints cannot be accessed during an impersonation session.
+                    detail: Setup endpoints cannot be accessed during an impersonation
+                      session.
         '404':
           $ref: '#/components/responses/ProblemDetails'
         '422':
           $ref: '#/components/responses/ProblemDetails'
-
   /setup/complete:
     post:
       operationId: completeSetup
       summary: Finalize first-run setup with optional sign-up policy defaults
-      description: >-
-        Requires persisted institution_profile and calendar_basics settings with
-        nonempty step completion timestamps, plus at least one stream, department,
+      description: 'Requires persisted institution_profile and calendar_basics settings
+        with nonempty step completion timestamps, plus at least one stream, department,
         and academic year. An explicit signup_policy save is not required. Inside
         one tenant transaction, relevant setting and prerequisite rows are locked,
-        all prerequisites are checked, and an absent policy is created with
-        student_self_registration_enabled=false, parent_self_registration_enabled=false,
-        and approval_mode=manual. Existing policy values and row timestamps are
-        preserved; only a missing policy step completion timestamp is supplied.
-        Default creation is attributed to the completing administrator in the tenant
-        activity log as signup_policy.defaults_initialized with source=setup_completion,
-        distinguishing it from an explicit save. Finalization and initialization are
-        atomic: failed completion leaves no newly created policy or completion markers.
-        Repeated or losing concurrent completion requests return 409 setup-already-completed.
+        all prerequisites are checked, and an absent policy is created with student_self_registration_enabled=false,
+        parent_self_registration_enabled=false, and approval_mode=manual. Existing
+        policy values and row timestamps are preserved; only a missing policy step
+        completion timestamp is supplied. Default creation is attributed to the completing
+        administrator in the tenant activity log as signup_policy.defaults_initialized
+        with source=setup_completion, distinguishing it from an explicit save. Finalization
+        and initialization are atomic: failed completion leaves no newly created policy
+        or completion markers. Repeated or losing concurrent completion requests return
+        409 setup-already-completed.'
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       responses:
         '200':
-          description: >-
-            Setup successfully finalized. The response includes persisted policy
-            values (defaults if previously absent), its nonempty completion timestamp,
-            settings_exist=true, and is_completed=true.
+          description: Setup successfully finalized. The response includes persisted
+            policy values (defaults if previously absent), its nonempty completion
+            timestamp, settings_exist=true, and is_completed=true.
           content:
             application/json:
               schema:
@@ -3282,24 +3371,28 @@ paths:
         '401':
           $ref: '#/components/responses/ProblemDetails'
         '403':
-          description: >-
-            Forbidden error. Returned with one of three RFC 7807 problem types:
-            - `password-change-required`: User has `must_change_password = true` and must change their password first.
-            - `forbidden`: User lacks the `super_admin` role or is not scoped to `institution`.
-            - `impersonation-not-allowed`: Setup endpoints cannot be accessed during an active impersonation session.
+          description: 'Forbidden error. Returned with one of three RFC 7807 problem
+            types: - `password-change-required`: User has `must_change_password =
+            true` and must change their password first. - `forbidden`: User lacks
+            the `super_admin` role or is not scoped to `institution`. - `impersonation-not-allowed`:
+            Setup endpoints cannot be accessed during an active impersonation session.'
           content:
             application/problem+json:
               schema:
                 type: object
-                required: [type, title, status, detail]
+                required:
+                - type
+                - title
+                - status
+                - detail
                 properties:
                   type:
                     type: string
                     description: URI reference identifying the problem type
                     enum:
-                      - https://errors.campuslynk.net/password-change-required
-                      - https://errors.campuslynk.net/forbidden
-                      - https://errors.campuslynk.net/impersonation-not-allowed
+                    - https://errors.campuslynk.net/password-change-required
+                    - https://errors.campuslynk.net/forbidden
+                    - https://errors.campuslynk.net/impersonation-not-allowed
                   title:
                     type: string
                     example: Forbidden
@@ -3314,7 +3407,8 @@ paths:
               examples:
                 passwordChangeRequired:
                   summary: Password change required
-                  description: Returned when the user must change their temporary password before accessing protected features.
+                  description: Returned when the user must change their temporary
+                    password before accessing protected features.
                   value:
                     type: https://errors.campuslynk.net/password-change-required
                     title: Password Change Required
@@ -3322,7 +3416,8 @@ paths:
                     detail: You must change your password before accessing other features.
                 forbidden:
                   summary: Wrong role or non-institution scope
-                  description: Returned when the user lacks the super_admin role at institution scope.
+                  description: Returned when the user lacks the super_admin role at
+                    institution scope.
                   value:
                     type: https://errors.campuslynk.net/forbidden
                     title: Forbidden
@@ -3330,33 +3425,33 @@ paths:
                     detail: Access requires super_admin role at institution scope.
                 impersonationNotAllowed:
                   summary: Impersonation session active
-                  description: Returned when accessing setup endpoints during an impersonation session.
+                  description: Returned when accessing setup endpoints during an impersonation
+                    session.
                   value:
                     type: https://errors.campuslynk.net/impersonation-not-allowed
                     title: Forbidden
                     status: 403
-                    detail: Setup endpoints cannot be accessed during an impersonation session.
+                    detail: Setup endpoints cannot be accessed during an impersonation
+                      session.
         '409':
           $ref: '#/components/responses/ProblemDetails'
-          description: >-
-            Setup was already finalized, including by a winning concurrent request.
-            Returns the setup-already-completed problem type without changing policy
-            values or existing completion timestamps.
+          description: Setup was already finalized, including by a winning concurrent
+            request. Returns the setup-already-completed problem type without changing
+            policy values or existing completion timestamps.
         '422':
           $ref: '#/components/responses/ProblemDetails'
-          description: >-
-            Required profile/calendar settings or their completion timestamps, or a
-            stream, department, or academic year, are missing. Returns the
-            setup-prerequisites-missing problem type with errors.missing listing the
-            unmet prerequisites. An unsaved signup_policy is not a missing prerequisite.
-            No defaults or completion markers are persisted on failure.
-
+          description: Required profile/calendar settings or their completion timestamps,
+            or a stream, department, or academic year, are missing. Returns the setup-prerequisites-missing
+            problem type with errors.missing listing the unmet prerequisites. An unsaved
+            signup_policy is not a missing prerequisite. No defaults or completion
+            markers are persisted on failure.
   /setup/unlock:
     post:
       operationId: unlockSetupSections
-      summary: Unlock one or more completed setup sections with an audited reason (Super Admin at institution scope)
+      summary: Unlock one or more completed setup sections with an audited reason
+        (Super Admin at institution scope)
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       requestBody:
         required: true
         content:
@@ -3378,13 +3473,13 @@ paths:
           $ref: '#/components/responses/ProblemDetails'
         '422':
           $ref: '#/components/responses/ProblemDetails'
-
   /setup/lock:
     post:
       operationId: lockSetupSections
-      summary: Manually re-lock unlocked setup sections (Super Admin at institution scope)
+      summary: Manually re-lock unlocked setup sections (Super Admin at institution
+        scope)
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       requestBody:
         required: false
         content:
@@ -3406,28 +3501,28 @@ paths:
           $ref: '#/components/responses/ProblemDetails'
         '422':
           $ref: '#/components/responses/ProblemDetails'
-
   /students:
     get:
-      tags: [Students]
+      tags:
+      - Students
       operationId: listStudents
       summary: List active students in a batch
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       parameters:
-        - name: batch_id
-          in: query
-          required: true
-          schema:
-            type: string
-        - name: search
-          in: query
-          schema:
-            type: string
-        - name: per_page
-          in: query
-          schema:
-            type: integer
+      - name: batch_id
+        in: query
+        required: true
+        schema:
+          type: string
+      - name: search
+        in: query
+        schema:
+          type: string
+      - name: per_page
+        in: query
+        schema:
+          type: integer
       responses:
         '200':
           description: Paginated student list
@@ -3440,11 +3535,12 @@ paths:
         '403':
           $ref: '#/components/responses/ProblemDetails'
     post:
-      tags: [Students]
+      tags:
+      - Students
       operationId: createStudent
       summary: Create a single student directly
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       requestBody:
         required: true
         content:
@@ -3466,20 +3562,20 @@ paths:
           $ref: '#/components/responses/ProblemDetails'
         '422':
           $ref: '#/components/responses/ProblemDetails'
-
   /students/{student}:
     get:
-      tags: [Students]
+      tags:
+      - Students
       operationId: getStudent
       summary: Get student profile
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       parameters:
-        - name: student
-          in: path
-          required: true
-          schema:
-            type: string
+      - name: student
+        in: path
+        required: true
+        schema:
+          type: string
       responses:
         '200':
           description: Student details
@@ -3494,17 +3590,18 @@ paths:
         '404':
           $ref: '#/components/responses/ProblemDetails'
     patch:
-      tags: [Students]
+      tags:
+      - Students
       operationId: updateStudent
       summary: Update student profile and identifiers
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       parameters:
-        - name: student
-          in: path
-          required: true
-          schema:
-            type: string
+      - name: student
+        in: path
+        required: true
+        schema:
+          type: string
       requestBody:
         required: true
         content:
@@ -3526,20 +3623,20 @@ paths:
           $ref: '#/components/responses/ProblemDetails'
         '422':
           $ref: '#/components/responses/ProblemDetails'
-
   /students/{student}/reset-credentials:
     post:
-      tags: [Students]
+      tags:
+      - Students
       operationId: resetStudentCredentials
       summary: Reset temporary credentials for a student
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       parameters:
-        - name: student
-          in: path
-          required: true
-          schema:
-            type: string
+      - name: student
+        in: path
+        required: true
+        schema:
+          type: string
       responses:
         '200':
           description: One-time temporary credentials
@@ -3551,20 +3648,20 @@ paths:
           $ref: '#/components/responses/ProblemDetails'
         '403':
           $ref: '#/components/responses/ProblemDetails'
-
   /student-imports:
     get:
-      tags: [Students]
+      tags:
+      - Students
       operationId: listStudentImports
       summary: List student import batches for an academic batch
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       parameters:
-        - name: batch_id
-          in: query
-          required: true
-          schema:
-            type: string
+      - name: batch_id
+        in: query
+        required: true
+        schema:
+          type: string
       responses:
         '200':
           description: List of student import batches for the target academic batch
@@ -3572,7 +3669,10 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [data, meta, links]
+                required:
+                - data
+                - meta
+                - links
                 properties:
                   data:
                     type: array
@@ -3597,14 +3697,14 @@ paths:
           $ref: '#/components/responses/ProblemDetails'
         '404':
           $ref: '#/components/responses/ProblemDetails'
-
   /student-imports/template:
     get:
-      tags: [Students]
+      tags:
+      - Students
       operationId: downloadStudentImportTemplate
       summary: Download CSV template for bulk student import
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       responses:
         '200':
           description: CSV template
@@ -3612,21 +3712,23 @@ paths:
             text/csv:
               schema:
                 type: string
-
   /student-imports/preview:
     post:
-      tags: [Students]
+      tags:
+      - Students
       operationId: previewStudentImport
       summary: Upload and preview bulk student import with per-row validation
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       requestBody:
         required: true
         content:
           multipart/form-data:
             schema:
               type: object
-              required: [batch_id, file]
+              required:
+              - batch_id
+              - file
               properties:
                 batch_id:
                   type: string
@@ -3646,25 +3748,25 @@ paths:
           $ref: '#/components/responses/ProblemDetails'
         '422':
           $ref: '#/components/responses/ProblemDetails'
-
   /student-imports/{id}/commit:
     post:
-      tags: [Students]
+      tags:
+      - Students
       operationId: commitStudentImport
       summary: Queue a previewed student import batch for background commit
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
-        - name: Idempotency-Key
-          in: header
-          required: false
-          schema:
-            type: string
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: Idempotency-Key
+        in: header
+        required: false
+        schema:
+          type: string
       responses:
         '202':
           description: Import batch queued
@@ -3678,20 +3780,20 @@ paths:
           $ref: '#/components/responses/ProblemDetails'
         '409':
           $ref: '#/components/responses/ProblemDetails'
-
   /student-imports/{id}:
     get:
-      tags: [Students]
+      tags:
+      - Students
       operationId: getStudentImport
       summary: Get student import batch status and row preview
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
       requestBody:
         required: false
         content:
@@ -3712,20 +3814,21 @@ paths:
           $ref: '#/components/responses/ProblemDetails'
         '403':
           $ref: '#/components/responses/ProblemDetails'
-
   /student-imports/{id}/issue-credentials:
     post:
-      tags: [Students]
+      tags:
+      - Students
       operationId: issueStudentBatchCredentials
-      summary: Generate and return one-time temporary credentials for never-logged-in students in a batch
+      summary: Generate and return one-time temporary credentials for never-logged-in
+        students in a batch
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
       requestBody:
         required: false
         content:
@@ -3740,7 +3843,8 @@ paths:
                   minimum: 24
                   maximum: 336
                   nullable: true
-                  description: Optional custom temporary password lifetime in hours (24-336); defaults to tenant setting or 48h.
+                  description: Optional custom temporary password lifetime in hours
+                    (24-336); defaults to tenant setting or 48h.
       responses:
         '200':
           description: One-time printable credentials sheet payload
@@ -3754,27 +3858,272 @@ paths:
           $ref: '#/components/responses/ProblemDetails'
         '409':
           $ref: '#/components/responses/ProblemDetails'
-
+  /attendance/sessions:
+    get:
+      operationId: listAttendanceSessions
+      summary: List attendance sessions
+      responses:
+        '200':
+          description: Success
+    post:
+      operationId: saveAttendanceSession
+      summary: Save attendance session
+      responses:
+        '201':
+          description: Created
+  /attendance/sessions/{id}:
+    get:
+      operationId: getAttendanceSession
+      summary: Get attendance session
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Success
+  /attendance/sessions/{id}/lock:
+    post:
+      operationId: lockAttendanceSession
+      summary: Lock attendance session
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Success
+  /attendance/summary:
+    get:
+      operationId: getAttendanceSummary
+      summary: Get attendance summary
+      responses:
+        '200':
+          description: Success
+  /attendance/special:
+    get:
+      operationId: listSpecialAttendances
+      summary: List special attendances
+      responses:
+        '200':
+          description: Success
+    post:
+      operationId: createSpecialAttendance
+      summary: Create special attendance
+      responses:
+        '201':
+          description: Created
+  /attendance/special/{id}:
+    delete:
+      operationId: revokeSpecialAttendance
+      summary: Revoke special attendance
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Success
+  /mentoring/diaries:
+    get:
+      operationId: listMentoringDiaries
+      summary: List mentoring diaries
+      responses:
+        '200':
+          description: Success
+    post:
+      operationId: createMentoringDiary
+      summary: Create mentoring diary
+      responses:
+        '201':
+          description: Created
+  /mentoring/diaries/{id}:
+    delete:
+      operationId: deleteMentoringDiary
+      summary: Delete mentoring diary
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Success
+  /mentoring/diaries/{id}/approval:
+    patch:
+      operationId: reviewMentoringDiary
+      summary: Review mentoring diary
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Success
+  /mentoring/interventions:
+    get:
+      operationId: listMentoringInterventions
+      summary: List mentoring interventions
+      responses:
+        '200':
+          description: Success
+    post:
+      operationId: createMentoringIntervention
+      summary: Create mentoring intervention
+      responses:
+        '201':
+          description: Created
+  /mentoring/interventions/{id}:
+    patch:
+      operationId: updateMentoringIntervention
+      summary: Update mentoring intervention
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Success
+  /communication/notices:
+    get:
+      operationId: listNotices
+      summary: List notices
+      responses:
+        '200':
+          description: Success
+    post:
+      operationId: createNotice
+      summary: Create notice
+      responses:
+        '201':
+          description: Created
+  /communication/notices/{id}:
+    patch:
+      operationId: updateNotice
+      summary: Update notice
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Success
+    delete:
+      operationId: deleteNotice
+      summary: Delete notice
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Success
+  /leave/student:
+    get:
+      operationId: listStudentLeaves
+      summary: List student leaves
+      responses:
+        '200':
+          description: Success
+    post:
+      operationId: createStudentLeave
+      summary: Create student leave
+      responses:
+        '201':
+          description: Created
+  /leave/student/{id}/review:
+    patch:
+      operationId: reviewStudentLeave
+      summary: Review student leave
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Success
+  /leave/staff:
+    get:
+      operationId: listStaffLeaves
+      summary: List staff leaves
+      responses:
+        '200':
+          description: Success
+    post:
+      operationId: createStaffLeave
+      summary: Create staff leave
+      responses:
+        '201':
+          description: Created
+  /leave/staff/{id}/approve:
+    post:
+      operationId: approveStaffLeave
+      summary: Approve staff leave
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Success
+  /leave/ccl:
+    get:
+      operationId: listStaffCclCredits
+      summary: List staff ccl credits
+      responses:
+        '200':
+          description: Success
+    post:
+      operationId: createStaffCclCredit
+      summary: Create staff ccl credit
+      responses:
+        '201':
+          description: Created
 components:
   securitySchemes:
     bearerAuth:
       type: http
       scheme: bearer
       bearerFormat: Sanctum
-
   responses:
     ProblemDetails:
-      description: >-
-        RFC 7807 Problem Details error response. For 403 Forbidden on authenticated routes behind `EnsurePasswordNotMustChange`, returns problem type `password-change-required` when `must_change_password = true`, or `forbidden` when role/permission checks fail.
+      description: RFC 7807 Problem Details error response. For 403 Forbidden on authenticated
+        routes behind `EnsurePasswordNotMustChange`, returns problem type `password-change-required`
+        when `must_change_password = true`, or `forbidden` when role/permission checks
+        fail.
       content:
         application/problem+json:
           schema:
             type: object
-            required: [type, title, status, detail]
+            required:
+            - type
+            - title
+            - status
+            - detail
             properties:
               type:
                 type: string
-                description: URI reference identifying the problem type (non-dereferenceable identifier)
+                description: URI reference identifying the problem type (non-dereferenceable
+                  identifier)
                 example: about:blank
               title:
                 type: string
@@ -3788,26 +4137,30 @@ components:
               instance:
                 type: string
                 nullable: true
-
     SetupForbiddenProblemDetails:
-      description: >-
-        Forbidden response for setup wizard operations. Returned with one of three RFC 7807 problem types:
-        - `password-change-required`: User has `must_change_password = true` and must change their password first.
-        - `forbidden`: User lacks the `super_admin` role or is not assigned at institution scope.
-        - `impersonation-not-allowed`: Setup endpoints cannot be accessed during an active impersonation session.
+      description: 'Forbidden response for setup wizard operations. Returned with
+        one of three RFC 7807 problem types: - `password-change-required`: User has
+        `must_change_password = true` and must change their password first. - `forbidden`:
+        User lacks the `super_admin` role or is not assigned at institution scope.
+        - `impersonation-not-allowed`: Setup endpoints cannot be accessed during an
+        active impersonation session.'
       content:
         application/problem+json:
           schema:
             type: object
-            required: [type, title, status, detail]
+            required:
+            - type
+            - title
+            - status
+            - detail
             properties:
               type:
                 type: string
                 description: URI reference identifying the problem type
                 enum:
-                  - https://errors.campuslynk.net/password-change-required
-                  - https://errors.campuslynk.net/forbidden
-                  - https://errors.campuslynk.net/impersonation-not-allowed
+                - https://errors.campuslynk.net/password-change-required
+                - https://errors.campuslynk.net/forbidden
+                - https://errors.campuslynk.net/impersonation-not-allowed
               title:
                 type: string
                 example: Forbidden
@@ -3822,7 +4175,8 @@ components:
           examples:
             passwordChangeRequired:
               summary: Password change required
-              description: Returned when the user must change their temporary password before accessing protected features.
+              description: Returned when the user must change their temporary password
+                before accessing protected features.
               value:
                 type: https://errors.campuslynk.net/password-change-required
                 title: Password Change Required
@@ -3830,7 +4184,8 @@ components:
                 detail: You must change your password before accessing other features.
             forbidden:
               summary: Wrong role or non-institution scope
-              description: Returned when the user lacks the super_admin role at institution scope.
+              description: Returned when the user lacks the super_admin role at institution
+                scope.
               value:
                 type: https://errors.campuslynk.net/forbidden
                 title: Forbidden
@@ -3838,21 +4193,26 @@ components:
                 detail: Access requires super_admin role at institution scope.
             impersonationNotAllowed:
               summary: Impersonation session active
-              description: Returned when accessing setup endpoints during an impersonation session.
+              description: Returned when accessing setup endpoints during an impersonation
+                session.
               value:
                 type: https://errors.campuslynk.net/impersonation-not-allowed
                 title: Forbidden
                 status: 403
-                detail: Setup endpoints cannot be accessed during an impersonation session.
-
+                detail: Setup endpoints cannot be accessed during an impersonation
+                  session.
   schemas:
     AuthCapabilitiesEnvelope:
       type: object
-      required: [data, meta, links]
+      required:
+      - data
+      - meta
+      - links
       properties:
         data:
           type: object
-          required: [staff_self_registration_enabled]
+          required:
+          - staff_self_registration_enabled
           properties:
             staff_self_registration_enabled:
               type: boolean
@@ -3862,10 +4222,11 @@ components:
         links:
           type: object
           additionalProperties: true
-
     TenantSettingItem:
       type: object
-      required: [value, is_default]
+      required:
+      - value
+      - is_default
       properties:
         value:
           type: object
@@ -3876,14 +4237,18 @@ components:
           type: string
           format: date-time
           nullable: true
-
     TenantSettingsEnvelope:
       type: object
-      required: [data, meta, links]
+      required:
+      - data
+      - meta
+      - links
       properties:
         data:
           type: object
-          required: [settings, token_summary]
+          required:
+          - settings
+          - token_summary
           properties:
             settings:
               type: object
@@ -3891,7 +4256,9 @@ components:
                 $ref: '#/components/schemas/TenantSettingItem'
             token_summary:
               type: object
-              required: [active_tokens_count, active_users_with_tokens_count]
+              required:
+              - active_tokens_count
+              - active_users_with_tokens_count
               properties:
                 active_tokens_count:
                   type: integer
@@ -3903,10 +4270,10 @@ components:
         links:
           type: object
           additionalProperties: true
-
     UpdateTenantSettingInput:
       type: object
-      required: [value]
+      required:
+      - value
       properties:
         value:
           type: object
@@ -3915,14 +4282,19 @@ components:
           type: string
           maxLength: 500
           nullable: true
-
     UpdateTenantSettingEnvelope:
       type: object
-      required: [data, meta, links]
+      required:
+      - data
+      - meta
+      - links
       properties:
         data:
           type: object
-          required: [key, value, is_default]
+          required:
+          - key
+          - value
+          - is_default
           properties:
             key:
               type: string
@@ -3941,10 +4313,12 @@ components:
         links:
           type: object
           additionalProperties: true
-
     AuditLogEntry:
       type: object
-      required: [id, description, properties]
+      required:
+      - id
+      - description
+      - properties
       properties:
         id:
           type: string
@@ -3987,10 +4361,12 @@ components:
           type: string
           format: date-time
           nullable: true
-
     PaginatedAuditLogsEnvelope:
       type: object
-      required: [data, meta, links]
+      required:
+      - data
+      - meta
+      - links
       properties:
         data:
           type: array
@@ -4001,10 +4377,14 @@ components:
         links:
           type: object
           additionalProperties: true
-
     Stream:
       type: object
-      required: [id, code, name, scope_label, departments_count]
+      required:
+      - id
+      - code
+      - name
+      - scope_label
+      - departments_count
       properties:
         id:
           type: string
@@ -4029,10 +4409,11 @@ components:
           type: string
           format: date-time
           nullable: true
-
     CreateStreamRequest:
       type: object
-      required: [code, name]
+      required:
+      - code
+      - name
       properties:
         code:
           type: string
@@ -4040,10 +4421,10 @@ components:
         name:
           type: string
           example: Aided Stream
-
     UpdateStreamRequest:
       type: object
-      required: [name]
+      required:
+      - name
       properties:
         name:
           type: string
@@ -4051,14 +4432,22 @@ components:
         code:
           type: string
           description: Stream code is immutable; sending a modified code returns 422
-
     TenantMetaEnvelope:
       type: object
-      required: [data, meta, links]
+      required:
+      - data
+      - meta
+      - links
       properties:
         data:
           type: object
-          required: [id, slug, name, academic_profile, regulations, auth_providers]
+          required:
+          - id
+          - slug
+          - name
+          - academic_profile
+          - regulations
+          - auth_providers
           properties:
             id:
               type: string
@@ -4068,12 +4457,16 @@ components:
               type: string
             academic_profile:
               type: string
-              enum: [polytechnic, engineering]
+              enum:
+              - polytechnic
+              - engineering
             regulations:
               type: array
               items:
                 type: string
-              example: ["REV2021", "REV2026"]
+              example:
+              - REV2021
+              - REV2026
             auth_providers:
               type: object
               properties:
@@ -4101,10 +4494,13 @@ components:
           properties:
             self:
               type: string
-
     PaginationMeta:
       type: object
-      required: [current_page, last_page, per_page, total]
+      required:
+      - current_page
+      - last_page
+      - per_page
+      - total
       properties:
         current_page:
           type: integer
@@ -4114,10 +4510,14 @@ components:
           type: integer
         total:
           type: integer
-
     UserAssignmentSummary:
       type: object
-      required: [id, role_key, role_name, scope_type, scope_label]
+      required:
+      - id
+      - role_key
+      - role_name
+      - scope_type
+      - scope_label
       properties:
         id:
           type: string
@@ -4129,10 +4529,15 @@ components:
           type: string
         scope_label:
           type: string
-
     CurrentUserAssignment:
       type: object
-      required: [id, role_key, role_name, scope_type, scope_label, is_singleton]
+      required:
+      - id
+      - role_key
+      - role_name
+      - scope_type
+      - scope_label
+      - is_singleton
       properties:
         id:
           type: string
@@ -4154,20 +4559,27 @@ components:
           type: string
           format: date-time
           nullable: true
-
     ReasonRequiredInput:
       type: object
-      required: [reason]
+      required:
+      - reason
       properties:
         reason:
           type: string
           minLength: 5
           maxLength: 500
           example: No longer employed at institution
-
     UserAbilities:
       type: object
-      required: [update, suspend, reactivate, deactivate, reset_password, unlock, approve, reject]
+      required:
+      - update
+      - suspend
+      - reactivate
+      - deactivate
+      - reset_password
+      - unlock
+      - approve
+      - reject
       properties:
         update:
           type: boolean
@@ -4185,7 +4597,6 @@ components:
           type: boolean
         reject:
           type: boolean
-
     StaffProfileSchema:
       type: object
       properties:
@@ -4201,10 +4612,11 @@ components:
         import_batch_id:
           type: string
           nullable: true
-
     RegisterStaffInput:
       type: object
-      required: [name, password]
+      required:
+      - name
+      - password
       properties:
         name:
           type: string
@@ -4232,10 +4644,10 @@ components:
         website:
           type: string
           nullable: true
-
     BulkApproveUsersInput:
       type: object
-      required: [user_ids]
+      required:
+      - user_ids
       properties:
         user_ids:
           type: array
@@ -4243,32 +4655,44 @@ components:
           maxItems: 100
           items:
             type: string
-
     BulkApproveEnvelope:
       type: object
-      required: [data, meta, links]
+      required:
+      - data
+      - meta
+      - links
       properties:
         data:
           type: object
-          required: [results, summary]
+          required:
+          - results
+          - summary
           properties:
             results:
               type: array
               items:
                 type: object
-                required: [user_id, status]
+                required:
+                - user_id
+                - status
                 properties:
                   user_id:
                     type: string
                   status:
                     type: string
-                    enum: [approved, skipped, forbidden, not_found]
+                    enum:
+                    - approved
+                    - skipped
+                    - forbidden
+                    - not_found
                   message:
                     type: string
                     nullable: true
             summary:
               type: object
-              required: [approved, failed]
+              required:
+              - approved
+              - failed
               properties:
                 approved:
                   type: integer
@@ -4280,10 +4704,10 @@ components:
         links:
           type: object
           additionalProperties: true
-
     CommitStaffImportInput:
       type: object
-      required: [common_password]
+      required:
+      - common_password
       properties:
         common_password:
           type: string
@@ -4293,10 +4717,20 @@ components:
         idempotency_key:
           type: string
           nullable: true
-
     StaffImportBatchSchema:
       type: object
-      required: [id, filename, status, auto_approve, total_rows, valid_rows, duplicate_rows, invalid_rows, created_count, skipped_duplicate_count, failed_count]
+      required:
+      - id
+      - filename
+      - status
+      - auto_approve
+      - total_rows
+      - valid_rows
+      - duplicate_rows
+      - invalid_rows
+      - created_count
+      - skipped_duplicate_count
+      - failed_count
       properties:
         id:
           type: string
@@ -4304,7 +4738,12 @@ components:
           type: string
         status:
           type: string
-          enum: [previewed, queued, processing, completed, failed]
+          enum:
+          - previewed
+          - queued
+          - processing
+          - completed
+          - failed
         auto_approve:
           type: boolean
         total_rows:
@@ -4333,10 +4772,12 @@ components:
           type: string
           format: date-time
           nullable: true
-
     StaffImportBatchEnvelope:
       type: object
-      required: [data, meta, links]
+      required:
+      - data
+      - meta
+      - links
       properties:
         data:
           $ref: '#/components/schemas/StaffImportBatchSchema'
@@ -4346,14 +4787,18 @@ components:
         links:
           type: object
           additionalProperties: true
-
     StaffImportPreviewEnvelope:
       type: object
-      required: [data, meta, links]
+      required:
+      - data
+      - meta
+      - links
       properties:
         data:
           type: object
-          required: [batch, rows_preview]
+          required:
+          - batch
+          - rows_preview
           properties:
             batch:
               $ref: '#/components/schemas/StaffImportBatchSchema'
@@ -4361,13 +4806,20 @@ components:
               type: array
               items:
                 type: object
-                required: [row_number, status, payload, errors]
+                required:
+                - row_number
+                - status
+                - payload
+                - errors
                 properties:
                   row_number:
                     type: integer
                   status:
                     type: string
-                    enum: [valid, duplicate, invalid]
+                    enum:
+                    - valid
+                    - duplicate
+                    - invalid
                   payload:
                     type: object
                     additionalProperties: true
@@ -4381,10 +4833,17 @@ components:
         links:
           type: object
           additionalProperties: true
-
     UserSchema:
       type: object
-      required: [id, type, name, status, must_change_password, is_locked, assignments, abilities]
+      required:
+      - id
+      - type
+      - name
+      - status
+      - must_change_password
+      - is_locked
+      - assignments
+      - abilities
       properties:
         id:
           type: string
@@ -4392,7 +4851,10 @@ components:
           example: 01HZX876543210ABCDEFGHJKMN
         type:
           type: string
-          enum: [staff, student, parent]
+          enum:
+          - staff
+          - student
+          - parent
         name:
           type: string
           example: John Doe
@@ -4413,14 +4875,19 @@ components:
         mobile:
           type: string
           nullable: true
-          example: "+919876543210"
+          example: '+919876543210'
         registration_number:
           type: string
           nullable: true
           example: REG-2026-001
         status:
           type: string
-          enum: [active, suspended, pending, deactivated, rejected]
+          enum:
+          - active
+          - suspended
+          - pending
+          - deactivated
+          - rejected
         status_reason:
           type: string
           nullable: true
@@ -4469,14 +4936,21 @@ components:
           type: string
           format: date-time
           nullable: true
-
     LoginSuccessEnvelope:
       type: object
-      required: [data, meta, links]
+      required:
+      - data
+      - meta
+      - links
       properties:
         data:
           type: object
-          required: [token, token_type, expires_at, must_change_password, user]
+          required:
+          - token
+          - token_type
+          - expires_at
+          - must_change_password
+          - user
           properties:
             token:
               type: string
@@ -4502,7 +4976,6 @@ components:
           properties:
             self:
               type: string
-
     UpdateMeInput:
       type: object
       additionalProperties: false
@@ -4515,10 +4988,13 @@ components:
           type: string
           nullable: true
           maxLength: 100
-
     MySessionItem:
       type: object
-      required: [id, device_label, is_current, is_support_session]
+      required:
+      - id
+      - device_label
+      - is_current
+      - is_support_session
       properties:
         id:
           type: string
@@ -4540,10 +5016,12 @@ components:
           type: string
           format: date-time
           nullable: true
-
     MySessionsEnvelope:
       type: object
-      required: [data, meta, links]
+      required:
+      - data
+      - meta
+      - links
       properties:
         data:
           type: array
@@ -4560,14 +5038,17 @@ components:
           properties:
             self:
               type: string
-
     RevokeSessionEnvelope:
       type: object
-      required: [data, meta, links]
+      required:
+      - data
+      - meta
+      - links
       properties:
         data:
           type: object
-          required: [revoked]
+          required:
+          - revoked
           properties:
             revoked:
               type: boolean
@@ -4582,14 +5063,17 @@ components:
           properties:
             self:
               type: string
-
     RevokeOtherSessionsEnvelope:
       type: object
-      required: [data, meta, links]
+      required:
+      - data
+      - meta
+      - links
       properties:
         data:
           type: object
-          required: [revoked_count]
+          required:
+          - revoked_count
           properties:
             revoked_count:
               type: integer
@@ -4604,20 +5088,32 @@ components:
           properties:
             self:
               type: string
-
     CurrentUserEnvelope:
       type: object
-      required: [data, meta, links]
+      required:
+      - data
+      - meta
+      - links
       properties:
         data:
           type: object
-          required: [id, type, name, status, must_change_password, assignments, capabilities]
+          required:
+          - id
+          - type
+          - name
+          - status
+          - must_change_password
+          - assignments
+          - capabilities
           properties:
             id:
               type: string
             type:
               type: string
-              enum: [staff, student, parent]
+              enum:
+              - staff
+              - student
+              - parent
             name:
               type: string
             first_name:
@@ -4640,7 +5136,10 @@ components:
               nullable: true
             status:
               type: string
-              enum: [active, suspended, pending]
+              enum:
+              - active
+              - suspended
+              - pending
             must_change_password:
               type: boolean
             last_login_at:
@@ -4649,7 +5148,8 @@ components:
               nullable: true
             assignments:
               type: array
-              description: Active time-valid scoped role assignments for the current user
+              description: Active time-valid scoped role assignments for the current
+                user
               items:
                 $ref: '#/components/schemas/CurrentUserAssignment'
             capabilities:
@@ -4660,8 +5160,14 @@ components:
             impersonation:
               type: object
               nullable: true
-              description: Active read-only impersonation session metadata, or null when not impersonating
-              required: [active, session_id, expires_at, read_only, impersonator]
+              description: Active read-only impersonation session metadata, or null
+                when not impersonating
+              required:
+              - active
+              - session_id
+              - expires_at
+              - read_only
+              - impersonator
               properties:
                 active:
                   type: boolean
@@ -4674,7 +5180,8 @@ components:
                   type: boolean
                 impersonator:
                   type: object
-                  required: [name]
+                  required:
+                  - name
                   properties:
                     name:
                       type: string
@@ -4689,14 +5196,17 @@ components:
           properties:
             self:
               type: string
-
     MessageEnvelope:
       type: object
-      required: [data, meta, links]
+      required:
+      - data
+      - meta
+      - links
       properties:
         data:
           type: object
-          required: [message]
+          required:
+          - message
           properties:
             message:
               type: string
@@ -4711,14 +5221,21 @@ components:
           properties:
             self:
               type: string
-
     ImpersonationTokenEnvelope:
       type: object
-      required: [data, meta, links]
+      required:
+      - data
+      - meta
+      - links
       properties:
         data:
           type: object
-          required: [token, expires_at, impersonator_id, target_user, is_read_only]
+          required:
+          - token
+          - expires_at
+          - impersonator_id
+          - target_user
+          - is_read_only
           properties:
             token:
               type: string
@@ -4742,14 +5259,18 @@ components:
           properties:
             self:
               type: string
-
     CreateUserInput:
       type: object
-      required: [type, name]
+      required:
+      - type
+      - name
       properties:
         type:
           type: string
-          enum: [staff, student, parent]
+          enum:
+          - staff
+          - student
+          - parent
         name:
           type: string
         email:
@@ -4766,26 +5287,30 @@ components:
           type: string
           format: password
           nullable: true
-          description: Optional; when omitted, the server generates a one-time temporary password returned once in the 201 response.
+          description: Optional; when omitted, the server generates a one-time temporary
+            password returned once in the 201 response.
         must_change_password:
           type: boolean
-
     CreateUserEnvelope:
       type: object
-      required: [data, meta, links]
+      required:
+      - data
+      - meta
+      - links
       properties:
         data:
           allOf:
-            - $ref: '#/components/schemas/UserSchema'
-            - type: object
-              properties:
-                temporary_password:
-                  type: string
-                  description: Server-generated one-time temporary password (present only on creation when password was omitted; never returned again).
-                expires_at:
-                  type: string
-                  format: date-time
-                  description: Expiration timestamp of the one-time temporary password.
+          - $ref: '#/components/schemas/UserSchema'
+          - type: object
+            properties:
+              temporary_password:
+                type: string
+                description: Server-generated one-time temporary password (present
+                  only on creation when password was omitted; never returned again).
+              expires_at:
+                type: string
+                format: date-time
+                description: Expiration timestamp of the one-time temporary password.
         meta:
           type: object
           properties:
@@ -4797,20 +5322,27 @@ components:
           properties:
             self:
               type: string
-
     ResetPasswordEnvelope:
       type: object
-      required: [data, meta, links]
+      required:
+      - data
+      - meta
+      - links
       properties:
         data:
           type: object
-          required: [user_id, temporary_password, expires_at, must_change_password]
+          required:
+          - user_id
+          - temporary_password
+          - expires_at
+          - must_change_password
           properties:
             user_id:
               type: string
             temporary_password:
               type: string
-              description: Newly generated one-time temporary password (never returned again).
+              description: Newly generated one-time temporary password (never returned
+                again).
             expires_at:
               type: string
               format: date-time
@@ -4827,10 +5359,12 @@ components:
           properties:
             self:
               type: string
-
     PaginatedUsersEnvelope:
       type: object
-      required: [data, meta, links]
+      required:
+      - data
+      - meta
+      - links
       properties:
         data:
           type: array
@@ -4843,10 +5377,16 @@ components:
           properties:
             self:
               type: string
-
     RoleSummary:
       type: object
-      required: [id, key, name, scope_type, stream, is_singleton, permissions]
+      required:
+      - id
+      - key
+      - name
+      - scope_type
+      - stream
+      - is_singleton
+      - permissions
       properties:
         id:
           type: string
@@ -4864,10 +5404,11 @@ components:
           type: array
           items:
             type: string
-
     RoleListEnvelope:
       type: object
-      required: [data, meta]
+      required:
+      - data
+      - meta
       properties:
         data:
           type: array
@@ -4875,14 +5416,15 @@ components:
             $ref: '#/components/schemas/RoleSummary'
         meta:
           type: object
-          required: [total]
+          required:
+          - total
           properties:
             total:
               type: integer
-
     PrincipalNewUserInput:
       type: object
-      required: [name]
+      required:
+      - name
       properties:
         name:
           type: string
@@ -4896,7 +5438,6 @@ components:
         registration_number:
           type: string
           nullable: true
-
     AppointPrincipalInput:
       type: object
       properties:
@@ -4912,10 +5453,10 @@ components:
         reason:
           type: string
           nullable: true
-
     ReplacePrincipalInput:
       type: object
-      required: [reason]
+      required:
+      - reason
       properties:
         user_id:
           type: string
@@ -4930,14 +5471,18 @@ components:
         order_record:
           type: string
           nullable: true
-
     PrincipalActionEnvelope:
       type: object
-      required: [data, meta, links]
+      required:
+      - data
+      - meta
+      - links
       properties:
         data:
           type: object
-          required: [assignment, previous_assignment_id]
+          required:
+          - assignment
+          - previous_assignment_id
           properties:
             assignment:
               $ref: '#/components/schemas/RoleAssignmentSchema'
@@ -4961,7 +5506,6 @@ components:
           properties:
             self:
               type: string
-
     UpdateUserInput:
       type: object
       properties:
@@ -4979,13 +5523,18 @@ components:
           nullable: true
         status:
           type: string
-          enum: [active, suspended, pending]
+          enum:
+          - active
+          - suspended
+          - pending
         must_change_password:
           type: boolean
-
     UserEnvelope:
       type: object
-      required: [data, meta, links]
+      required:
+      - data
+      - meta
+      - links
       properties:
         data:
           $ref: '#/components/schemas/UserSchema'
@@ -5000,10 +5549,13 @@ components:
           properties:
             self:
               type: string
-
     AssignRoleInput:
       type: object
-      required: [user_id, role_key, scope_type, scope_label]
+      required:
+      - user_id
+      - role_key
+      - scope_type
+      - scope_label
       properties:
         user_id:
           type: string
@@ -5011,7 +5563,13 @@ components:
           type: string
         scope_type:
           type: string
-          enum: [institution, stream, department, managing_department, batch, own]
+          enum:
+          - institution
+          - stream
+          - department
+          - managing_department
+          - batch
+          - own
         scope_label:
           type: string
         valid_from:
@@ -5024,10 +5582,14 @@ components:
         order_record:
           type: string
           nullable: true
-
     ReplaceRoleInput:
       type: object
-      required: [user_id, role_key, scope_type, scope_label, reason]
+      required:
+      - user_id
+      - role_key
+      - scope_type
+      - scope_label
+      - reason
       properties:
         user_id:
           type: string
@@ -5035,7 +5597,15 @@ components:
           type: string
         scope_type:
           type: string
-          enum: [institution, stream, department, batch, sub_batch, course_offering, workshop_section, own]
+          enum:
+          - institution
+          - stream
+          - department
+          - batch
+          - sub_batch
+          - course_offering
+          - workshop_section
+          - own
         scope_label:
           type: string
         scope_id:
@@ -5048,10 +5618,13 @@ components:
         order_record:
           type: string
           nullable: true
-
     StaffPickerDepartment:
       type: object
-      required: [id, code, name, scope_label]
+      required:
+      - id
+      - code
+      - name
+      - scope_label
       properties:
         id:
           type: string
@@ -5061,10 +5634,13 @@ components:
           type: string
         scope_label:
           type: string
-
     StaffPickerItem:
       type: object
-      required: [id, name, department, designations]
+      required:
+      - id
+      - name
+      - department
+      - designations
       properties:
         id:
           type: string
@@ -5072,16 +5648,18 @@ components:
           type: string
         department:
           allOf:
-            - $ref: '#/components/schemas/StaffPickerDepartment'
+          - $ref: '#/components/schemas/StaffPickerDepartment'
           nullable: true
         designations:
           type: array
           items:
             type: string
-
     StaffPickerEnvelope:
       type: object
-      required: [data, meta, links]
+      required:
+      - data
+      - meta
+      - links
       properties:
         data:
           type: array
@@ -5089,7 +5667,12 @@ components:
             $ref: '#/components/schemas/StaffPickerItem'
         meta:
           type: object
-          required: [current_page, last_page, per_page, total, pool_scope]
+          required:
+          - current_page
+          - last_page
+          - per_page
+          - total
+          - pool_scope
           properties:
             current_page:
               type: integer
@@ -5101,7 +5684,9 @@ components:
               type: integer
             pool_scope:
               type: string
-              enum: [department, institution]
+              enum:
+              - department
+              - institution
             timestamp:
               type: string
               format: date-time
@@ -5110,10 +5695,11 @@ components:
           properties:
             self:
               type: string
-
     RoleAssignmentUserSummary:
       type: object
-      required: [id, name]
+      required:
+      - id
+      - name
       properties:
         id:
           type: string
@@ -5126,19 +5712,27 @@ components:
         mobile:
           type: string
           nullable: true
-
     RoleAssignmentActorSummary:
       type: object
-      required: [id, name]
+      required:
+      - id
+      - name
       properties:
         id:
           type: string
         name:
           type: string
-
     RoleAssignmentSchema:
       type: object
-      required: [id, user_id, role_id, role_key, scope_type, scope_label, is_singleton, is_active]
+      required:
+      - id
+      - user_id
+      - role_id
+      - role_key
+      - scope_type
+      - scope_label
+      - is_singleton
+      - is_active
       properties:
         id:
           type: string
@@ -5179,10 +5773,11 @@ components:
         assigned_by:
           $ref: '#/components/schemas/RoleAssignmentActorSummary'
           nullable: true
-
     RoleAssignmentEnvelope:
       type: object
-      required: [data, meta]
+      required:
+      - data
+      - meta
       properties:
         data:
           $ref: '#/components/schemas/RoleAssignmentSchema'
@@ -5197,10 +5792,12 @@ components:
           properties:
             self:
               type: string
-
     PaginatedRoleAssignmentsEnvelope:
       type: object
-      required: [data, meta, links]
+      required:
+      - data
+      - meta
+      - links
       properties:
         data:
           type: array
@@ -5213,10 +5810,14 @@ components:
           properties:
             self:
               type: string
-
     CreateBatchInput:
       type: object
-      required: [program_id, home_department_id, academic_year_id, regulation_id, name]
+      required:
+      - program_id
+      - home_department_id
+      - academic_year_id
+      - regulation_id
+      - name
       properties:
         program_id:
           type: string
@@ -5230,28 +5831,45 @@ components:
           type: string
         entry_type:
           type: string
-          enum: [regular, lateral]
+          enum:
+          - regular
+          - lateral
         current_semester:
           type: integer
           minimum: 1
           maximum: 10
-
     PromoteBatchInput:
       type: object
-      required: [expected_current_semester]
+      required:
+      - expected_current_semester
       properties:
         expected_current_semester:
           type: integer
           minimum: 1
           maximum: 6
-
     BatchEnvelope:
       type: object
-      required: [data, meta, links]
+      required:
+      - data
+      - meta
+      - links
       properties:
         data:
           type: object
-          required: [id, name, program_id, home_department_id, managing_department_id, academic_year_id, regulation_id, entry_type, current_semester, status, scope_label, home_path, managing_path]
+          required:
+          - id
+          - name
+          - program_id
+          - home_department_id
+          - managing_department_id
+          - academic_year_id
+          - regulation_id
+          - entry_type
+          - current_semester
+          - status
+          - scope_label
+          - home_path
+          - managing_path
           properties:
             id:
               type: string
@@ -5290,11 +5908,12 @@ components:
           properties:
             self:
               type: string
-
     InstitutionProfileValues:
       type: object
       description: Tenant institution profile and contact settings.
-      required: [name, short_code]
+      required:
+      - name
+      - short_code
       additionalProperties: false
       properties:
         name:
@@ -5357,26 +5976,32 @@ components:
         website:
           type: string
           format: uri
-
     CalendarBasicsPeriod:
       type: object
       description: Single period timing interval definition.
-      required: [index, start, end]
+      required:
+      - index
+      - start
+      - end
       additionalProperties: false
       properties:
         index:
           type: integer
         start:
           type: string
-          pattern: '^(?:[01]\d|2[0-3]):[0-5]\d$'
+          pattern: ^(?:[01]\d|2[0-3]):[0-5]\d$
         end:
           type: string
-          pattern: '^(?:[01]\d|2[0-3]):[0-5]\d$'
-
+          pattern: ^(?:[01]\d|2[0-3]):[0-5]\d$
     CalendarBasicsValues:
       type: object
-      description: Tenant academic calendar basics including instructional days, daily periods, period timings, and day order format.
-      required: [working_days, periods_per_day, periods, day_order_format]
+      description: Tenant academic calendar basics including instructional days, daily
+        periods, period timings, and day order format.
+      required:
+      - working_days
+      - periods_per_day
+      - periods
+      - day_order_format
       additionalProperties: false
       properties:
         working_days:
@@ -5391,23 +6016,28 @@ components:
           maximum: 12
         periods:
           type: array
-          description: Ordered array of period timing definitions ({index, start, end})
+          description: Ordered array of period timing definitions ({index, start,
+            end})
           items:
             $ref: '#/components/schemas/CalendarBasicsPeriod'
         day_order_format:
           type: string
           description: Day order cycle numbering representation
-          enum: [roman, numeric, alpha]
-
+          enum:
+          - roman
+          - numeric
+          - alpha
     SignupPolicyValues:
       type: object
-      description: >-
-        Persisted configuration for student and parent self-registration and approval
-        mode. Inert until registration queue ships. An explicit setup save is optional:
-        successful setup completion initializes an absent policy using the defaults
-        below, while preserving any existing custom configuration. Default annotations
-        do not initialize settings during reads.
-      required: [student_self_registration_enabled, parent_self_registration_enabled, approval_mode]
+      description: 'Persisted configuration for student and parent self-registration
+        and approval mode. Inert until registration queue ships. An explicit setup
+        save is optional: successful setup completion initializes an absent policy
+        using the defaults below, while preserving any existing custom configuration.
+        Default annotations do not initialize settings during reads.'
+      required:
+      - student_self_registration_enabled
+      - parent_self_registration_enabled
+      - approval_mode
       additionalProperties: false
       properties:
         student_self_registration_enabled:
@@ -5418,24 +6048,29 @@ components:
           default: false
         approval_mode:
           type: string
-          enum: [manual, auto]
+          enum:
+          - manual
+          - auto
           default: manual
-
     UnlockSetupSectionsInput:
       type: object
-      required: [sections, reason]
+      required:
+      - sections
+      - reason
       properties:
         sections:
           type: array
           minItems: 1
           items:
             type: string
-            enum: [institution_profile, calendar_basics, signup_policy]
+            enum:
+            - institution_profile
+            - calendar_basics
+            - signup_policy
         reason:
           type: string
           minLength: 5
           maxLength: 500
-
     LockSetupSectionsInput:
       type: object
       properties:
@@ -5444,11 +6079,16 @@ components:
           minItems: 1
           items:
             type: string
-            enum: [institution_profile, calendar_basics, signup_policy]
-
+            enum:
+            - institution_profile
+            - calendar_basics
+            - signup_policy
     UnlockedSectionInfo:
       type: object
-      required: [unlocked_by_user_id, unlocked_at, reason]
+      required:
+      - unlocked_by_user_id
+      - unlocked_at
+      - reason
       additionalProperties: false
       properties:
         unlocked_by_user_id:
@@ -5458,15 +6098,23 @@ components:
           format: date-time
         reason:
           type: string
-
     SetupStatusEnvelope:
       type: object
-      required: [data, meta, links]
+      required:
+      - data
+      - meta
+      - links
       additionalProperties: false
       properties:
         data:
           type: object
-          required: [completed_at, is_completed, is_locked, unlocked_sections, steps, prerequisites]
+          required:
+          - completed_at
+          - is_completed
+          - is_locked
+          - unlocked_sections
+          - steps
+          - prerequisites
           additionalProperties: false
           properties:
             completed_at:
@@ -5483,12 +6131,19 @@ components:
                 $ref: '#/components/schemas/UnlockedSectionInfo'
             steps:
               type: object
-              required: [institution_profile, calendar_basics, signup_policy]
+              required:
+              - institution_profile
+              - calendar_basics
+              - signup_policy
               additionalProperties: false
               properties:
                 institution_profile:
                   type: object
-                  required: [completed_at, is_completed, settings_exist, values]
+                  required:
+                  - completed_at
+                  - is_completed
+                  - settings_exist
+                  - values
                   additionalProperties: false
                   properties:
                     completed_at:
@@ -5497,16 +6152,21 @@ components:
                       nullable: true
                     is_completed:
                       type: boolean
-                      description: True only when a nonempty step completion timestamp and the institution_profile setting row both exist.
+                      description: True only when a nonempty step completion timestamp
+                        and the institution_profile setting row both exist.
                     settings_exist:
                       type: boolean
                     values:
                       oneOf:
-                        - $ref: '#/components/schemas/InstitutionProfileValues'
-                        - type: 'null'
+                      - $ref: '#/components/schemas/InstitutionProfileValues'
+                      - type: 'null'
                 calendar_basics:
                   type: object
-                  required: [completed_at, is_completed, settings_exist, values]
+                  required:
+                  - completed_at
+                  - is_completed
+                  - settings_exist
+                  - values
                   additionalProperties: false
                   properties:
                     completed_at:
@@ -5515,16 +6175,21 @@ components:
                       nullable: true
                     is_completed:
                       type: boolean
-                      description: True only when a nonempty step completion timestamp and the calendar_basics setting row both exist.
+                      description: True only when a nonempty step completion timestamp
+                        and the calendar_basics setting row both exist.
                     settings_exist:
                       type: boolean
                     values:
                       oneOf:
-                        - $ref: '#/components/schemas/CalendarBasicsValues'
-                        - type: 'null'
+                      - $ref: '#/components/schemas/CalendarBasicsValues'
+                      - type: 'null'
                 signup_policy:
                   type: object
-                  required: [completed_at, is_completed, settings_exist, values]
+                  required:
+                  - completed_at
+                  - is_completed
+                  - settings_exist
+                  - values
                   additionalProperties: false
                   properties:
                     completed_at:
@@ -5533,17 +6198,23 @@ components:
                       nullable: true
                     is_completed:
                       type: boolean
-                      description: True only when a nonempty step completion timestamp and the signup_policy setting row both exist, including automatic initialization during finalization.
+                      description: True only when a nonempty step completion timestamp
+                        and the signup_policy setting row both exist, including automatic
+                        initialization during finalization.
                     settings_exist:
                       type: boolean
                     values:
-                      description: Persisted values only; null until explicitly saved or initialized during successful setup completion.
+                      description: Persisted values only; null until explicitly saved
+                        or initialized during successful setup completion.
                       oneOf:
-                        - $ref: '#/components/schemas/SignupPolicyValues'
-                        - type: 'null'
+                      - $ref: '#/components/schemas/SignupPolicyValues'
+                      - type: 'null'
             prerequisites:
               type: object
-              required: [streams_count, departments_count, academic_years_count]
+              required:
+              - streams_count
+              - departments_count
+              - academic_years_count
               additionalProperties: false
               properties:
                 streams_count:
@@ -5565,10 +6236,22 @@ components:
           properties:
             self:
               type: string
-
     Batch:
       type: object
-      required: [id, name, program_id, home_department_id, managing_department_id, academic_year_id, regulation_id, entry_type, current_semester, status, scope_label, home_path, managing_path]
+      required:
+      - id
+      - name
+      - program_id
+      - home_department_id
+      - managing_department_id
+      - academic_year_id
+      - regulation_id
+      - entry_type
+      - current_semester
+      - status
+      - scope_label
+      - home_path
+      - managing_path
       properties:
         id:
           type: string
@@ -5586,12 +6269,17 @@ components:
           type: string
         entry_type:
           type: string
-          enum: [regular, lateral]
+          enum:
+          - regular
+          - lateral
         current_semester:
           type: integer
         status:
           type: string
-          enum: [active, archived, graduated]
+          enum:
+          - active
+          - archived
+          - graduated
         scope_label:
           type: string
         home_path:
@@ -5600,7 +6288,8 @@ components:
           type: string
         active_students_count:
           type: integer
-          description: Active student enrollment count (returned on GET /batches list only)
+          description: Active student enrollment count (returned on GET /batches list
+            only)
         created_at:
           type: string
           format: date-time
@@ -5609,10 +6298,12 @@ components:
           type: string
           format: date-time
           nullable: true
-
     BatchListEnvelope:
       type: object
-      required: [data, meta, links]
+      required:
+      - data
+      - meta
+      - links
       properties:
         data:
           type: array
@@ -5620,7 +6311,11 @@ components:
             $ref: '#/components/schemas/Batch'
         meta:
           type: object
-          required: [current_page, last_page, per_page, total]
+          required:
+          - current_page
+          - last_page
+          - per_page
+          - total
           properties:
             current_page:
               type: integer
@@ -5635,10 +6330,13 @@ components:
           properties:
             self:
               type: string
-
     PromotionPreviewDepartment:
       type: object
-      required: [id, code, name, managing_path]
+      required:
+      - id
+      - code
+      - name
+      - managing_path
       properties:
         id:
           type: string
@@ -5648,10 +6346,13 @@ components:
           type: string
         managing_path:
           type: string
-
     PromotionPreviewAssignment:
       type: object
-      required: [id, user_id, user_name, role_key]
+      required:
+      - id
+      - user_id
+      - user_name
+      - role_key
       properties:
         id:
           type: string
@@ -5661,10 +6362,21 @@ components:
           type: string
         role_key:
           type: string
-
     PromotionPreview:
       type: object
-      required: [batch_id, batch_name, status, current_semester, next_semester, can_promote, reason, current_managing_department, projected_managing_department, governance_transfers, sub_batches_count, assignments_to_archive]
+      required:
+      - batch_id
+      - batch_name
+      - status
+      - current_semester
+      - next_semester
+      - can_promote
+      - reason
+      - current_managing_department
+      - projected_managing_department
+      - governance_transfers
+      - sub_batches_count
+      - assignments_to_archive
       properties:
         batch_id:
           type: string
@@ -5686,8 +6398,8 @@ components:
           $ref: '#/components/schemas/PromotionPreviewDepartment'
         projected_managing_department:
           oneOf:
-            - $ref: '#/components/schemas/PromotionPreviewDepartment'
-            - type: 'null'
+          - $ref: '#/components/schemas/PromotionPreviewDepartment'
+          - type: 'null'
         governance_transfers:
           type: boolean
         sub_batches_count:
@@ -5696,10 +6408,12 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/PromotionPreviewAssignment'
-
     PromotionPreviewEnvelope:
       type: object
-      required: [data, meta, links]
+      required:
+      - data
+      - meta
+      - links
       properties:
         data:
           $ref: '#/components/schemas/PromotionPreview'
@@ -5714,10 +6428,15 @@ components:
           properties:
             self:
               type: string
-
     Program:
       type: object
-      required: [id, department_id, code, name, duration_semesters, scope_label]
+      required:
+      - id
+      - department_id
+      - code
+      - name
+      - duration_semesters
+      - scope_label
       properties:
         id:
           type: string
@@ -5731,10 +6450,12 @@ components:
           type: integer
         scope_label:
           type: string
-
     CreateProgramInput:
       type: object
-      required: [department_id, code, name]
+      required:
+      - department_id
+      - code
+      - name
       properties:
         department_id:
           type: string
@@ -5746,7 +6467,6 @@ components:
           type: integer
           minimum: 1
           maximum: 12
-
     UpdateProgramInput:
       type: object
       properties:
@@ -5756,10 +6476,11 @@ components:
           type: integer
           minimum: 1
           maximum: 12
-
     ProgramEnvelope:
       type: object
-      required: [data, links]
+      required:
+      - data
+      - links
       properties:
         data:
           $ref: '#/components/schemas/Program'
@@ -5768,10 +6489,12 @@ components:
           properties:
             self:
               type: string
-
     ProgramListEnvelope:
       type: object
-      required: [data, meta, links]
+      required:
+      - data
+      - meta
+      - links
       properties:
         data:
           type: array
@@ -5779,7 +6502,8 @@ components:
             $ref: '#/components/schemas/Program'
         meta:
           type: object
-          required: [total]
+          required:
+          - total
           properties:
             total:
               type: integer
@@ -5788,10 +6512,14 @@ components:
           properties:
             self:
               type: string
-
     AcademicYear:
       type: object
-      required: [id, label, start_date, end_date, is_current]
+      required:
+      - id
+      - label
+      - start_date
+      - end_date
+      - is_current
       properties:
         id:
           type: string
@@ -5805,10 +6533,11 @@ components:
           format: date
         is_current:
           type: boolean
-
     AcademicYearEnvelope:
       type: object
-      required: [data, links]
+      required:
+      - data
+      - links
       properties:
         data:
           $ref: '#/components/schemas/AcademicYear'
@@ -5817,10 +6546,12 @@ components:
           properties:
             self:
               type: string
-
     AcademicYearListEnvelope:
       type: object
-      required: [data, meta, links]
+      required:
+      - data
+      - meta
+      - links
       properties:
         data:
           type: array
@@ -5828,7 +6559,8 @@ components:
             $ref: '#/components/schemas/AcademicYear'
         meta:
           type: object
-          required: [total]
+          required:
+          - total
           properties:
             total:
               type: integer
@@ -5837,10 +6569,18 @@ components:
           properties:
             self:
               type: string
-
     GovernanceRule:
       type: object
-      required: [id, home_department_id, home_department_code, semester_from, semester_to, managing_department_id, managing_department_code, affected_batches_count, affected_sub_batches_count]
+      required:
+      - id
+      - home_department_id
+      - home_department_code
+      - semester_from
+      - semester_to
+      - managing_department_id
+      - managing_department_code
+      - affected_batches_count
+      - affected_sub_batches_count
       properties:
         id:
           type: string
@@ -5860,7 +6600,6 @@ components:
           type: integer
         affected_sub_batches_count:
           type: integer
-
     UpdateGovernanceRuleInput:
       type: object
       properties:
@@ -5874,10 +6613,12 @@ components:
           type: integer
           minimum: 1
           maximum: 8
-
     GovernanceRuleListEnvelope:
       type: object
-      required: [data, meta, links]
+      required:
+      - data
+      - meta
+      - links
       properties:
         data:
           type: array
@@ -5885,7 +6626,8 @@ components:
             $ref: '#/components/schemas/GovernanceRule'
         meta:
           type: object
-          required: [total]
+          required:
+          - total
           properties:
             total:
               type: integer
@@ -5894,14 +6636,21 @@ components:
           properties:
             self:
               type: string
-
     GovernanceRuleUpdateEnvelope:
       type: object
-      required: [data, meta, links]
+      required:
+      - data
+      - meta
+      - links
       properties:
         data:
           type: object
-          required: [id, home_department_id, semester_from, semester_to, managing_department_id]
+          required:
+          - id
+          - home_department_id
+          - semester_from
+          - semester_to
+          - managing_department_id
           properties:
             id:
               type: string
@@ -5926,10 +6675,17 @@ components:
           properties:
             self:
               type: string
-
     SubBatch:
       type: object
-      required: [id, batch_id, kind, name, course_offering_id, scope_label, home_path, managing_path]
+      required:
+      - id
+      - batch_id
+      - kind
+      - name
+      - course_offering_id
+      - scope_label
+      - home_path
+      - managing_path
       properties:
         id:
           type: string
@@ -5937,7 +6693,10 @@ components:
           type: string
         kind:
           type: string
-          enum: [lab, mentoring, workshop]
+          enum:
+          - lab
+          - mentoring
+          - workshop
         name:
           type: string
         course_offering_id:
@@ -5949,37 +6708,45 @@ components:
           type: string
         managing_path:
           type: string
-
     CreateSubBatchInput:
       type: object
-      required: [kind, name]
+      required:
+      - kind
+      - name
       properties:
         kind:
           type: string
-          enum: [lab, mentoring, workshop]
+          enum:
+          - lab
+          - mentoring
+          - workshop
         name:
           type: string
         course_offering_id:
           type: string
           maxLength: 26
           nullable: true
-
     UpdateSubBatchInput:
       type: object
       properties:
         kind:
           type: string
-          enum: [lab, mentoring, workshop]
+          enum:
+          - lab
+          - mentoring
+          - workshop
         name:
           type: string
         course_offering_id:
           type: string
           maxLength: 26
           nullable: true
-
     SubBatchEnvelope:
       type: object
-      required: [data, meta, links]
+      required:
+      - data
+      - meta
+      - links
       properties:
         data:
           $ref: '#/components/schemas/SubBatch'
@@ -5994,10 +6761,12 @@ components:
           properties:
             self:
               type: string
-
     SubBatchListEnvelope:
       type: object
-      required: [data, meta, links]
+      required:
+      - data
+      - meta
+      - links
       properties:
         data:
           type: array
@@ -6005,7 +6774,8 @@ components:
             $ref: '#/components/schemas/SubBatch'
         meta:
           type: object
-          required: [total]
+          required:
+          - total
           properties:
             total:
               type: integer
@@ -6014,14 +6784,16 @@ components:
           properties:
             self:
               type: string
-
     SubBatchDeleteEnvelope:
       type: object
-      required: [data, meta]
+      required:
+      - data
+      - meta
       properties:
         data:
           type: object
-          required: [message]
+          required:
+          - message
           properties:
             message:
               type: string
@@ -6031,10 +6803,16 @@ components:
             timestamp:
               type: string
               format: date-time
-
     Student:
       type: object
-      required: [id, user_id, home_department_id, admission_number, registration_number, admission_year, admission_type]
+      required:
+      - id
+      - user_id
+      - home_department_id
+      - admission_number
+      - registration_number
+      - admission_year
+      - admission_type
       properties:
         id:
           type: string
@@ -6059,7 +6837,9 @@ components:
           type: integer
         admission_type:
           type: string
-          enum: [regular, let]
+          enum:
+          - regular
+          - let
         quota:
           type: string
           nullable: true
@@ -6092,10 +6872,12 @@ components:
           type: string
           format: date-time
           nullable: true
-
     CreateStudentRequest:
       type: object
-      required: [batch_id, name, admission_number]
+      required:
+      - batch_id
+      - name
+      - admission_number
       properties:
         batch_id:
           type: string
@@ -6144,7 +6926,6 @@ components:
         guardian_mobile:
           type: string
           nullable: true
-
     UpdateStudentRequest:
       type: object
       properties:
@@ -6185,10 +6966,11 @@ components:
         guardian_mobile:
           type: string
           nullable: true
-
     StudentEnvelope:
       type: object
-      required: [data, meta]
+      required:
+      - data
+      - meta
       properties:
         data:
           $ref: '#/components/schemas/Student'
@@ -6207,10 +6989,12 @@ components:
           properties:
             self:
               type: string
-
     StudentListEnvelope:
       type: object
-      required: [data, meta, links]
+      required:
+      - data
+      - meta
+      - links
       properties:
         data:
           type: array
@@ -6232,10 +7016,18 @@ components:
           properties:
             self:
               type: string
-
     StudentImportBatch:
       type: object
-      required: [id, batch_id, filename, status, total_rows, valid_rows, warning_rows, invalid_rows, duplicate_rows]
+      required:
+      - id
+      - batch_id
+      - filename
+      - status
+      - total_rows
+      - valid_rows
+      - warning_rows
+      - invalid_rows
+      - duplicate_rows
       properties:
         id:
           type: string
@@ -6267,7 +7059,11 @@ components:
           type: integer
         credentials_status:
           type: string
-          enum: [not_issued, in_progress, partial, issued]
+          enum:
+          - not_issued
+          - in_progress
+          - partial
+          - issued
         credentials_issuing_at:
           type: string
           format: date-time
@@ -6293,10 +7089,11 @@ components:
         completed_at:
           type: string
           nullable: true
-
     StudentImportBatchEnvelope:
       type: object
-      required: [data, meta]
+      required:
+      - data
+      - meta
       properties:
         data:
           $ref: '#/components/schemas/StudentImportBatch'
@@ -6306,14 +7103,17 @@ components:
             timestamp:
               type: string
               format: date-time
-
     StudentImportPreviewEnvelope:
       type: object
-      required: [data, meta]
+      required:
+      - data
+      - meta
       properties:
         data:
           type: object
-          required: [batch, rows_preview]
+          required:
+          - batch
+          - rows_preview
           properties:
             batch:
               $ref: '#/components/schemas/StudentImportBatch'
@@ -6327,14 +7127,20 @@ components:
             timestamp:
               type: string
               format: date-time
-
     SingleCredentialEnvelope:
       type: object
-      required: [data, meta]
+      required:
+      - data
+      - meta
       properties:
         data:
           type: object
-          required: [student_id, admission_number, registration_number, temporary_password, expires_at]
+          required:
+          - student_id
+          - admission_number
+          - registration_number
+          - temporary_password
+          - expires_at
           properties:
             student_id:
               type: string
@@ -6352,14 +7158,22 @@ components:
             timestamp:
               type: string
               format: date-time
-
     BatchCredentialsEnvelope:
       type: object
-      required: [data, meta]
+      required:
+      - data
+      - meta
       properties:
         data:
           type: object
-          required: [import_batch_id, issued_count, skipped_already_logged_in, failed_count, is_partial, credentials, failed_students]
+          required:
+          - import_batch_id
+          - issued_count
+          - skipped_already_logged_in
+          - failed_count
+          - is_partial
+          - credentials
+          - failed_students
           properties:
             import_batch_id:
               type: string
@@ -6375,7 +7189,13 @@ components:
               type: array
               items:
                 type: object
-                required: [student_id, name, admission_number, registration_number, temporary_password, expires_at]
+                required:
+                - student_id
+                - name
+                - admission_number
+                - registration_number
+                - temporary_password
+                - expires_at
                 properties:
                   student_id:
                     type: string
@@ -6393,7 +7213,11 @@ components:
               type: array
               items:
                 type: object
-                required: [student_id, admission_number, registration_number, reason]
+                required:
+                - student_id
+                - admission_number
+                - registration_number
+                - reason
                 properties:
                   student_id:
                     type: string
