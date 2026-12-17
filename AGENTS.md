@@ -1,206 +1,80 @@
-# Rules for AI Agents (Engineering Architecture & Quality Standard)
+# Rules for AI Agents — Rapid Rebuild Mode (1–2 Month Target)
 
-> Authoritative engineering standard for CampusLynk Academic Suite. All AI agents, contributors, and automated pipelines must follow these non-negotiable rules.
+> **Mode:** High-velocity solo-developer + multi-agent build for CampusLynk Academic Suite.
+> **Previous strict standard archived at:** `docs/AGENTS.strict-archive.md` (restore for Phase 2 hardening).
+> **Core principle:** Protect the few architectural invariants that are expensive to fix later (tenancy, ULIDs, module boundaries, API client). Defer heavy test/contract ceremony until the core product is working end-to-end.
 
-Never merge pull requests, never push to main, no bypasses or force pushes to
-main. Open the PR, report the check results, and stop. The owner merges.
-
----
-
-## 1. Core Architecture & Non-Negotiables
-
-- **Module Isolation & Encapsulation (ADR-0007)**:
-  - `App\Modules\<A>` must **never** directly import or reference `App\Modules\<B>\Models`, `Actions`, `Http\Controllers`, `Http\Requests`, or `Policies`.
-  - Modules communicate **exclusively** via:
-    1. **Domain Events** (`App\Modules\<A>\Events\*` dispatched via Laravel event bus).
-    2. **Contracts & Interfaces** (`App\Modules\<A>\Contracts\*` or `App\Core\Contracts\*`).
-  - Cross-module encapsulation is strictly enforced at CI level via Pest architecture tests in `tests/Architecture/ModuleBoundaryTest.php`.
-
-- **Clean Action Pipeline (ADR-0006)**:
-  - Controller -> Action -> Model.
-  - Controllers are strictly thin HTTP adapters: validate input via `FormRequest`, invoke an Action, and return an Eloquent `JsonResource`.
-  - Controllers must **never** contain domain logic and must **never** execute raw database queries, `DB::statement`, `DB::insert`, `DB::update`, `DB::delete`, or `DB::raw`. All writes go through an Action.
-  - Every Action in `App\Modules\*\Actions` must be declared `final class` and implement a single public `execute(...)` method.
-
-- **Strict Typing & Core Integrity**:
-  - Every single PHP file in `app/Core` and `app/Modules` must declare `declare(strict_types=1);` as its very first statement.
-  - Do **not** modify `app/Core` without an approved Architectural Decision Record (ADR) documented in `docs/adr/`.
-  - Validate all JSONB data and tenant settings against schemas in `contracts/json-schemas/` using `App\Core\Validation\JsonSchemaValidator`.
+Never merge pull requests, never push to `main`, no bypasses or force pushes to `main`. Open the PR, report what was verified, and stop. The owner merges.
 
 ---
 
-## 2. Tenancy & Database Rules
+## 1. Non-Negotiable Invariants (Never Break These)
 
-- **Database-per-Tenant Isolation (ADR-0001, ADR-0002, ADR-0003, ADR-0010)**:
-  - Every tenant owns an isolated PostgreSQL database. The application executes queries solely within the resolved tenant context.
-  - Every Eloquent model in `App\Modules\*` (excluding Platform landlord models using `App\Core\Tenancy\Models\LandlordModel`) must use:
-    - `App\Core\Tenancy\Concerns\UsesTenantConnection`
-    - `Illuminate\Database\Eloquent\Concerns\HasUlids`
-  - All primary keys and foreign keys must use ULIDs (char(26)).
-  - Background landlord tasks must implement `App\Core\Tenancy\Contracts\LandlordJobContract`.
+These are cheap to follow now and catastrophic to fix later:
 
-- **PgBouncer & Runtime Safety (ADR-0011, ADR-0012)**:
-  - PgBouncer operates in transaction pooling mode (`pool_mode=transaction`).
-  - Enable PDO emulated prepares (`PDO::ATTR_EMULATE_PREPARES => true`) on landlord and tenant database drivers (ADR-0009, ADR-0010) to avoid cross-connection prepared-statement (`DEALLOCATE`) state leaks under transaction pooling.
-  - Application worker runtime (`FrankenPHP` / Laravel Octane) executes with state resetters between requests.
-  - Unprivileged application role (`landlord_app`) enforces least privilege; owner operations run via separate migrations.
-
-- **Migration Discipline**:
-  - Migrations must support zero-downtime execution following the `expand → migrate → contract` rollback pattern.
-  - Every migration must execute cleanly on a fresh tenant database and support rolling back cleanly without data loss.
-
-- **Test Suite Isolation & Dev Tenant Protection**:
-  - The Pest test suite **never** runs against the development `landlord` database or touches non-test tenant databases (`tenant_<slug>`) or roles (`tenant_<slug>_u`).
-  - `backend/phpunit.xml` configures an isolated landlord database (`LANDLORD_DB_DATABASE=landlord_test`, `ADMIN_DB_DATABASE=landlord_test`) and a reserved tenant prefix (`TENANT_DB_PREFIX=tenant_test_`).
-  - `TenancyTestHelper` aborts with a `RuntimeException` unless `APP_ENV=testing`, landlord/admin connections point to `landlord_test`, and `tenancy.db_prefix` is `tenant_test_`. Its teardown and startup sweep only drop databases and roles matching `tenant_test_%`.
-  - To provision the local development tenant once (surviving all future `composer test` / `composer check` runs):
-    ```bash
-    cd backend
-    php artisan landlord:migrate
-    php artisan tenants:create "Dev College" dev localhost --admin-name="Dev Admin" --admin-email=admin@dev.test
-    ```
+- **Database-per-Tenant Isolation**:
+  - Every tenant model in `App\Modules\*` MUST use `App\Core\Tenancy\Concerns\UsesTenantConnection` and `Illuminate\Database\Eloquent\Concerns\HasUlids` (ULIDs `char(26)` for all PKs/FKs).
+  - Never run tests or scripts against the dev `landlord` DB or non-test `tenant_<slug>` DBs.
+- **Module Boundaries**:
+  - `App\Modules\<A>` must **not** directly import `App\Modules\<B>\Models` or `Controllers`. Share data across modules via `Contracts/*`, `Events/*`, or lightweight read-only query contracts.
+- **Strict PHP Typing**:
+  - Every PHP file in `app/Core` and `app/Modules` starts with `declare(strict_types=1);`.
+  - Do **not** modify `app/Core` unless explicitly requested.
+- **Scoped RBAC**:
+  - Permissions follow `<module>.<resource>.<action>`.
+  - Protect routes with `auth:sanctum` and `permission:<module>.<resource>.<action>`.
+  - Scoped models use `HasScopedVisibility` / `visibleTo`.
+- **Frontend Discipline**:
+  - Use components from `@academic-suite/ui` (do not duplicate UI primitives in `apps/web/src/components/ui/`).
+  - Use semantic design tokens (`bg-primary`, `text-muted-foreground`), never hardcoded hex/rgb colors.
+  - Never use raw `fetch()` or `axios` in pages/components; call the API through `@academic-suite/api-client`.
 
 ---
 
-## 3. Scoped RBAC & PostgreSQL ltree (ADR-0004, ADR-0005, ADR-0013, ADR-0014)
+## 2. Speed Rules (What Is Relaxed for Rapid Build)
 
-- **Permission Canonical Format**:
-  - Permissions strictly follow the format: `<module>.<resource>.<action>` (e.g., `identity.user.create`, `organisation.batch.view`).
-  - Synchronize permissions across modules using `php artisan permissions:sync`.
-  - Validate scope labels via `App\Core\Authorization\ScopeLabelValidator::validateScopeLabel(...)`.
+To ship the complete core product in **6–8 weeks**, AI agents MUST NOT waste turns on premature ceremony:
 
-- **Managing vs. Home Path Scoping (ADR-0005, ADR-0014)**:
-  - Governance and write operations (`.create`, `.update`, `.delete`, `.manage`, `.promote_semester`) match **only** `managing_department` (`managing_path`).
-  - Read and directory operations (`.view`, `.view_own`, `.audit_report`, `.export`) match **either** `managing_department` **or** `home_department` (`home_path`).
-  - Scoped models implement `App\Core\Contracts\ScopedResource`, use `App\Core\Concerns\HasScopedVisibility`, and expose the `visibleTo` Eloquent query scope for PostgreSQL `ltree` matching.
-
-- **Resilient Role Scoping (ADR-0014)**:
-  - Role assignments store atomic `scope_label` values without static full paths.
-  - Batch semester promotion dynamically recomputes `managing_path` with zero mutating writes to `role_assignments`.
-
-- **Singleton Exclusion & Concurrency (ADR-0013)**:
-  - Singleton roles (`principal`, `hod`) are constrained to exactly one active assignment per scope using PostgreSQL `btree_gist` exclusion constraints.
-  - Never bypass the database exclusion constraint; handle concurrent assignment conflicts with 409 Conflict Problem Details.
-
-- **Audited Impersonation (ADR-0004)**:
-  - Impersonation sessions expire in 30 minutes.
-  - Middleware `impersonation:read_only` strictly blocks all mutating verbs (`POST`, `PUT`, `PATCH`, `DELETE`) with 403 RFC 7807 Problem Details.
-  - Security audit commands run under `without_impersonation` context to ensure raw actor provenance.
+- **Pragmatic Controller / Action Split**:
+  - Complex domain workflows (attendance marking/sync, R21/R26 mark calculation, CIA consolidation, leave approval, batch promotion) MUST live in `final class` Actions with `execute(...)`.
+  - Simple CRUD (standard list/show/create/update/delete) may be implemented concisely in controllers with inline `$request->validate(...)` and standard JSON responses—do **not** create 5 separate boilerplate files for trivial CRUD unless needed.
+- **Tests Deferred to Hardening Phase**:
+  - Do **not** block feature PRs on writing exhaustive Pest feature, RBAC matrix, cross-tenant, or Playwright E2E suites.
+  - **Exception:** Pure calculation engines (especially **R21/R26 Assessment & CIA math**) MUST have fast unit tests against golden fixtures.
+  - Verify your changes with a quick sanity check (`php artisan route:list`, `pnpm --filter web typecheck`, or targeted smoke test) and move on.
+- **Batch OpenAPI & Client Sync**:
+  - Do **not** hand-edit `contracts/openapi.yaml` for every tiny WIP commit. Update the OpenAPI spec and run `pnpm --filter @academic-suite/api-client generate` **once per module slice** (when endpoints stabilize) so frontend + backend stay typed without per-PR friction.
+- **No Premature Hardening or Gold-Plating**:
+  - Do not write new ADRs, audit trigger backfills, partition managers, offline PWA sync engines, or CI pipeline refactors unless explicitly asked.
+  - Ship **working vertical slices** (Migration → Backend API → Frontend UI) first.
 
 ---
 
-## 4. Module Creation Recipe
+## 3. Multi-Agent Parallelism Strategy
 
-When building a new domain module (e.g., `Attendance`, `Assessment`, `Leave`):
+When building multiple modules or full-stack features:
 
-1. **Scaffold with Generator**:
-   ```bash
-   php artisan make:module <ModuleName>
-   ```
-   *Validates StudlyCase name, generates canonical directory structure, module manifest, route stub, test stub, and documentation.*
-
-2. **Declare Manifest**:
-   - Implement `App\Core\Modules\Contracts\ModuleManifestContract`.
-   - Define `slug()`, `name()`, `isCore()`, `permissions()`, and optional tenant `seeders()`.
-   - Core modules are always enabled; non-core modules are gated by `module:{slug}` middleware.
-   - Run `php artisan permissions:sync` to register new permissions.
-
-3. **Database & Models**:
-   - Place migrations in `app/Modules/<Name>/Database/Migrations/`.
-   - Use ULID primary keys and `UsesTenantConnection`.
-
-4. **Actions & Endpoints**:
-   - Write `final class` Actions implementing `execute(...)`.
-   - Create FormRequests and JSON Resources.
-   - Register routes in `app/Modules/<Name>/Routes/api.php` under `api/v1` with `auth:sanctum`, `permission:<module>.<resource>.<action>`, and `module:{slug}`.
-
-5. **OpenAPI Sync & Client Generation**:
-   - Add new endpoints to `contracts/openapi.yaml`.
-   - Run `composer contract` to verify 1:1 route synchronization.
-   - Run `pnpm --filter @academic-suite/api-client generate` and commit updated TypeScript clients.
+1. **Vertical Slice First**: For any new module, define the DB schema + API endpoints + TypeScript types first so backend and frontend can be built in parallel.
+2. **Parallel Independent Modules**: Once `Academics` (courses, offerings, timetable) is in place, `Attendance`, `Assessment`, `Mentoring`, `Leave`, and `Communication` are independent and should be built in parallel across separate branches/agents.
+3. **Skip Low-Value Legacy Features**: Do not blindly port all 588 legacy routes. Only build what is in the active phase plan; defer niche legacy features (biometric face/geofence, online mock test engine, NBA/OBE surveys, AI QP generator, offline PWA) until after core cutover.
 
 ---
 
-## 5. Frontend Rules
+## 4. Fast Definition of Done (Rapid Mode)
 
-- **Strict Monorepo Discipline (ADR-0008)**:
-  - Apps: `frontend/apps/web/` (Next.js application).
-  - Packages:
-    - `@academic-suite/ui` (`frontend/packages/ui/`): Authoritative UI component library.
-    - `@academic-suite/core` (`frontend/packages/core/`): Shared business logic and utilities.
-    - `@academic-suite/api-client` (`frontend/packages/api-client/`): Strongly typed OpenAPI API client.
-    - `@academic-suite/config` (`frontend/packages/config/`): ESLint, TypeScript, and Tailwind configurations.
-
-- **Component & Styling Constraints**:
-  - UI components come **only** from `@academic-suite/ui`.
-  - **Never** create local UI components in `apps/web/src/components/ui/`.
-  - **Never** hardcode CSS color literals (hex `#fff`, `rgb()`, or raw Tailwind colors). Always use semantic design tokens (`bg-primary`, `text-muted-foreground`).
-  - Bilingual typography safety: Provide full `Malayalam` font fallbacks (Noto Sans Malayalam) preventing layout shifts.
-
-- **API Integration (ADR-0009)**:
-  - **Never** use raw `fetch()` or `axios` for backend API communication.
-  - Always consume typed methods via `@academic-suite/api-client` (e.g., `apiClient.batches.list()`, `apiClient.auth.login()`).
-  - Errors are parsed transparently into typed `ApiError` instances containing RFC 7807 `ProblemDetails`.
+A feature/module slice is **Done** when:
+1. Migrations run cleanly on a fresh tenant DB (`php artisan tenants:migrate`).
+2. Backend endpoints work with `auth:sanctum` + `permission:*` middleware and `declare(strict_types=1);`.
+3. `@academic-suite/api-client` is updated for the slice and `pnpm --filter web typecheck` passes.
+4. Frontend UI is wired up end-to-end using `@academic-suite/ui` tokens/components.
+5. (For Assessment/Calculation logic only) Unit tests pass for the math rules.
 
 ---
 
-## 6. ADR Architecture Mapping
+## 5. Quick Commands
 
-| ADR | Title in `docs/adr/` | Filename | Authoritative Section in AGENTS.md |
-| :--- | :--- | :--- | :--- |
-| **ADR-0001** | PostgreSQL with one database per college | `0001-postgresql-database-per-tenant.md` | §2 Tenancy & Database Rules |
-| **ADR-0002** | API versioning, compatibility and long-running work | `0002-api-versioning-and-compatibility.md` | §4 Module Creation Recipe & §6 OpenAPI Sync |
-| **ADR-0003** | Student, staff and parent authentication | `0003-parent-and-student-authentication.md` | §2 Tenancy & Database Rules & §3 Scoped RBAC |
-| **ADR-0004** | Super Admin (college IT head) above Principal | `0004-super-admin-vs-principal.md` | §3 Scoped RBAC & PostgreSQL ltree |
-| **ADR-0005** | Scope tree with home and managing department | `0005-scope-model-home-and-managing-department.md` | §3 Scoped RBAC & PostgreSQL ltree |
-| **ADR-0006** | Data-driven regulation & assessment engine (REV2021 & REV2026) | `0006-regulation-driven-assessment-engine.md` | §1 Core Architecture & Clean Action Pipeline |
-| **ADR-0007** | Configurable approval chains, notifications, and external AI boundary | `0007-configurable-approval-chains-and-notifications.md` | §1 Core Architecture (Domain Events & Contracts) |
-| **ADR-0008** | On-prem public reachability and TLS | `0008-onprem-public-reachability-and-tls.md` | §2 Tenancy & Database Rules |
-| **ADR-0009** | PgBouncer Pool Mode for Multi-Tenant Architecture | `0009-pgbouncer-pool-mode.md` | §2 Tenancy & Database Rules |
-| **ADR-0010** | Tenancy Core Implementation Mechanism | `0010-tenancy-mechanism.md` | §2 Tenancy & Database Rules |
-| **ADR-0011** | Token Lifetimes, Login Throttling, and Credential Policies | `0011-token-lifetimes-and-login-throttling.md` | §2 Tenancy & Database Rules |
-| **ADR-0012** | Separation of Tenant Database Owner Role and Runtime DML Role | `0012-owner-vs-runtime-role.md` | §2 Tenancy & Database Rules |
-| **ADR-0013** | Scope Labels and Deterministic Hierarchy in PostgreSQL LTree | `0013-scope-labels-in-ltree-hierarchy.md` | §3 Scoped RBAC & PostgreSQL ltree |
-| **ADR-0014** | Scope Tree ltree Labels, Dual Paths, and Resilient Role Scoping | `0014-scope-tree-ltree-labels-and-dual-paths.md` | §3 Scoped RBAC & PostgreSQL ltree |
-| **ADR-0015** | Tenant-Defined Streams, Open Regulations and Hardened Settings | `0015-tenant-defined-streams-and-open-regulations.md` | §1 Core Architecture & §2 Tenancy Rules |
-| **ADR-0016** | First-Run Setup State, Settings Schemas, and Wizard Lifecycle | `0016-first-run-setup-state.md` | §1 Core Architecture & §2 Tenancy Rules |
-| **ADR-0017** | People, role assignments, workspaces and audit | `0017-people-roles-workspaces-audit.md` | §3 Scoped RBAC & PostgreSQL ltree |
-| **ADR-0018** | File Storage and Multi-Profile Adapters | `0018-file-storage-and-multi-profile-adapters.md` | §1 Core Architecture & §2 Tenancy Rules |
-
-### Open Conflicts (ADR-0017 vs ADR-0004/0005)
-- **`admin` role**: kept vs dropped across ADR-0004/0005 and ADR-0017.
-- **Sub-batch terminology**: `"section"` vs `"sub_batch"`.
-- **General department coordinator role key**: single `gen_dept_coordinator` vs split role keys.
-
----
-
-## 7. Quality Gates & Definition of Done
-
-No pull request or feature branch may be merged unless all checks pass cleanly without warnings or skipped tests.
-
-### Backend Verification (`backend/`)
-- **Lint**: `composer lint` (Laravel Pint --test)
-- **Static Analysis**: `composer analyse` (Larastan Level 8)
-- **Contract Drift Gate**: `composer contract` (OpenAPI 1:1 synchronization test)
-- **Unit & Feature Tests**: `composer test` (Pest 3)
-- **Full Backend Check**: `composer check` (Runs lint + analyse + test)
-
-### Frontend Verification (`frontend/`)
-- **Generate API Client**: `pnpm --filter @academic-suite/api-client generate`
-- **Lint**: `pnpm run lint` (ESLint across monorepo + discipline check)
-- **Typecheck**: `pnpm run typecheck` (tsc strict across all packages and apps)
-- **Unit Tests**: `pnpm run test` (Vitest unit tests)
-- **Full Frontend Check**: `pnpm run check` (Runs lint + typecheck + test)
-
-### Feature Acceptance Criteria:
-Every new endpoint or feature requires:
-1. `final` Action class with `execute(...)` method.
-2. Dedicated `FormRequest` with complete validation rules.
-3. Explicit `permission:<module>.<resource>.<action>` middleware.
-4. Eloquent `JsonResource` following `{ data, meta, links }` envelope.
-5. Pest feature tests covering:
-   - Successful execution (200 / 201).
-   - Unauthorized role rejection (403).
-   - Cross-tenant isolation verification.
-6. Synchronized OpenAPI spec in `contracts/openapi.yaml`.
-7. Generated and committed `@academic-suite/api-client` types.
+- **Scaffold module**: `php artisan make:module <ModuleName>`
+- **Sync permissions**: `php artisan permissions:sync`
+- **Backend lint (optional fast check)**: `cd backend && composer lint`
+- **Frontend API client**: `cd frontend && pnpm --filter @academic-suite/api-client generate`
+- **Frontend typecheck**: `cd frontend && pnpm --filter web typecheck`
