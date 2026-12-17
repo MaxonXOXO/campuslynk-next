@@ -819,6 +819,163 @@ export function createApiClient(config: ApiClientConfig) {
     },
   };
 
+  const academics = {
+    courses: {
+      list: (
+        query?: {
+          regulation_id?: string;
+          department_id?: string;
+          semester?: number;
+          course_type?: string;
+          active_only?: boolean;
+        },
+        options?: RequestOptions,
+      ) =>
+        request<OperationResponse<operations['listCourses']>>('/academics/courses', {
+          method: 'GET',
+          query,
+          ...options,
+        }),
+      create: (body: OperationRequestBody<operations['createCourse']>, options?: RequestOptions) =>
+        request<OperationResponse<operations['createCourse']>>('/academics/courses', {
+          method: 'POST',
+          body,
+          ...options,
+        }),
+      update: (id: string, body: OperationRequestBody<operations['updateCourse']>, options?: RequestOptions) =>
+        request<OperationResponse<operations['updateCourse']>>(`/academics/courses/${id}`, {
+          method: 'PATCH',
+          body,
+          ...options,
+        }),
+      delete: (id: string, options?: RequestOptions) =>
+        request<OperationResponse<operations['deleteCourse']>>(`/academics/courses/${id}`, {
+          method: 'DELETE',
+          ...options,
+        }),
+    },
+    offerings: {
+      list: (
+        query?: {
+          academic_year_id?: string;
+          batch_id?: string;
+          semester?: number;
+          status?: string;
+        },
+        options?: RequestOptions,
+      ) =>
+        request<OperationResponse<operations['listCourseOfferings']>>('/academics/offerings', {
+          method: 'GET',
+          query,
+          ...options,
+        }),
+      create: (body: OperationRequestBody<operations['createCourseOffering']>, options?: RequestOptions) =>
+        request<OperationResponse<operations['createCourseOffering']>>('/academics/offerings', {
+          method: 'POST',
+          body,
+          ...options,
+        }),
+      update: (id: string, body: OperationRequestBody<operations['updateCourseOffering']>, options?: RequestOptions) =>
+        request<OperationResponse<operations['updateCourseOffering']>>(`/academics/offerings/${id}`, {
+          method: 'PATCH',
+          body,
+          ...options,
+        }),
+      delete: (id: string, options?: RequestOptions) =>
+        request<OperationResponse<operations['deleteCourseOffering']>>(`/academics/offerings/${id}`, {
+          method: 'DELETE',
+          ...options,
+        }),
+    },
+    assignments: {
+      list: (
+        query?: { course_offering_id?: string; staff_user_id?: string },
+        options?: RequestOptions,
+      ) =>
+        request<OperationResponse<operations['listCourseAssignments']>>('/academics/assignments', {
+          method: 'GET',
+          query,
+          ...options,
+        }),
+      create: (body: OperationRequestBody<operations['createCourseAssignment']>, options?: RequestOptions) =>
+        request<OperationResponse<operations['createCourseAssignment']>>('/academics/assignments', {
+          method: 'POST',
+          body,
+          ...options,
+        }),
+      delete: (id: string, options?: RequestOptions) =>
+        request<OperationResponse<operations['deleteCourseAssignment']>>(`/academics/assignments/${id}`, {
+          method: 'DELETE',
+          ...options,
+        }),
+    },
+    timetable: {
+      list: (
+        query?: {
+          academic_year_id?: string;
+          batch_id?: string;
+          staff_user_id?: string;
+          day_of_week?: number;
+        },
+        options?: RequestOptions,
+      ) =>
+        request<OperationResponse<operations['listTimetableSlots']>>('/academics/timetable', {
+          method: 'GET',
+          query,
+          ...options,
+        }),
+      create: (body: OperationRequestBody<operations['createTimetableSlot']>, options?: RequestOptions) =>
+        request<OperationResponse<operations['createTimetableSlot']>>('/academics/timetable', {
+          method: 'POST',
+          body,
+          ...options,
+        }),
+      update: (id: string, body: OperationRequestBody<operations['updateTimetableSlot']>, options?: RequestOptions) =>
+        request<OperationResponse<operations['updateTimetableSlot']>>(`/academics/timetable/${id}`, {
+          method: 'PATCH',
+          body,
+          ...options,
+        }),
+      delete: (id: string, options?: RequestOptions) =>
+        request<OperationResponse<operations['deleteTimetableSlot']>>(`/academics/timetable/${id}`, {
+          method: 'DELETE',
+          ...options,
+        }),
+    },
+    calendar: {
+      list: (
+        query?: { academic_year_id?: string; department_id?: string; event_type?: string },
+        options?: RequestOptions,
+      ) =>
+        request<OperationResponse<operations['listAcademicCalendarEvents']>>('/academics/calendar', {
+          method: 'GET',
+          query,
+          ...options,
+        }),
+      create: (body: OperationRequestBody<operations['createAcademicCalendarEvent']>, options?: RequestOptions) =>
+        request<OperationResponse<operations['createAcademicCalendarEvent']>>('/academics/calendar', {
+          method: 'POST',
+          body,
+          ...options,
+        }),
+      update: (
+        id: string,
+        body: OperationRequestBody<operations['updateAcademicCalendarEvent']>,
+        options?: RequestOptions,
+      ) =>
+        request<OperationResponse<operations['updateAcademicCalendarEvent']>>(`/academics/calendar/${id}`, {
+          method: 'PATCH',
+          body,
+          ...options,
+        }),
+      delete: (id: string, options?: RequestOptions) =>
+        request<OperationResponse<operations['deleteAcademicCalendarEvent']>>(`/academics/calendar/${id}`, {
+          method: 'DELETE',
+          ...options,
+        }),
+    },
+  };
+
   return {
     config,
     request,
@@ -828,6 +985,7 @@ export function createApiClient(config: ApiClientConfig) {
     identity,
     organisation,
     students,
+    academics,
 
     // Top-level aliases for direct access
     users,

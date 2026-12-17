@@ -9,7 +9,11 @@ export type NavIconKey =
   | "governance"
   | "users"
   | "setup"
-  | "audit";
+  | "audit"
+  | "courses"
+  | "offerings"
+  | "timetable"
+  | "calendar";
 
 export interface WorkspaceNavItem {
   label: string;
@@ -80,6 +84,30 @@ export const WORKSPACE_NAV: Readonly<Record<WorkspaceSlug, readonly WorkspaceNav
       label: "Batches",
       href: "/w/principal/batches",
       icon: "batches",
+      group: "Academics",
+    },
+    {
+      label: "Courses",
+      href: "/w/principal/academics/courses",
+      icon: "courses",
+      group: "Academics",
+    },
+    {
+      label: "Offerings",
+      href: "/w/principal/academics/offerings",
+      icon: "offerings",
+      group: "Academics",
+    },
+    {
+      label: "Timetable",
+      href: "/w/principal/academics/timetable",
+      icon: "timetable",
+      group: "Academics",
+    },
+    {
+      label: "Calendar",
+      href: "/w/principal/academics/calendar",
+      icon: "calendar",
       group: "Academics",
     },
     {

@@ -38,6 +38,8 @@ import {
 } from "@academic-suite/ui";
 import {
   RiBuilding2Line,
+  RiCalendarEventLine,
+  RiCalendarScheduleLine,
   RiDashboardLine,
   RiGraduationCapLine,
   RiGroupLine,
@@ -48,8 +50,10 @@ import {
   RiSettings4Line,
   RiShieldUserLine,
   RiSideBarLine,
+  RiStackLine,
   RiUser3Line,
   RiUserSettingsLine,
+  RiBookOpenLine,
 } from "@remixicon/react";
 import { getProfileInitials } from "@/lib/profile/initials";
 import { resolveUserAvatarSrc } from "@/lib/profile/avatar";
@@ -75,6 +79,10 @@ const NAV_ICONS: Record<NavIconKey, React.ComponentType<{ className?: string }>>
   users: RiUserSettingsLine,
   setup: RiSettings4Line,
   audit: RiHistoryLine,
+  courses: RiBookOpenLine,
+  offerings: RiStackLine,
+  timetable: RiCalendarScheduleLine,
+  calendar: RiCalendarEventLine,
 };
 
 const logoSrc =

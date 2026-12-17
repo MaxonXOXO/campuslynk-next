@@ -11,6 +11,442 @@ servers:
   - url: http://app.carmelpoly.localhost:8000/api/v1
     description: Local Development
 paths:
+  /academics/courses:
+    get:
+      operationId: listCourses
+      summary: List courses with optional filters
+      parameters:
+        - name: regulation_id
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: department_id
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: semester
+          in: query
+          required: false
+          schema:
+            type: integer
+        - name: course_type
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: active_only
+          in: query
+          required: false
+          schema:
+            type: boolean
+      responses:
+        '200':
+          description: Courses retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                  meta:
+                    type: object
+    post:
+      operationId: createCourse
+      summary: Create a new course
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [regulation_id, department_id, code, name, course_type, semester, credits, hours_per_week]
+              properties:
+                regulation_id:
+                  type: string
+                department_id:
+                  type: string
+                code:
+                  type: string
+                name:
+                  type: string
+                short_name:
+                  type: string
+                course_type:
+                  type: string
+                semester:
+                  type: integer
+                credits:
+                  type: number
+                hours_per_week:
+                  type: integer
+                is_active:
+                  type: boolean
+      responses:
+        '201':
+          description: Course created successfully
+
+  /academics/courses/{id}:
+    patch:
+      operationId: updateCourse
+      summary: Update a course
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Course updated successfully
+    delete:
+      operationId: deleteCourse
+      summary: Delete a course
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Course deleted successfully
+
+  /academics/offerings:
+    get:
+      operationId: listCourseOfferings
+      summary: List course offerings
+      parameters:
+        - name: academic_year_id
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: batch_id
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: semester
+          in: query
+          required: false
+          schema:
+            type: integer
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Course offerings retrieved successfully
+    post:
+      operationId: createCourseOffering
+      summary: Create a course offering
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [academic_year_id, batch_id, course_id, semester, status]
+              properties:
+                academic_year_id:
+                  type: string
+                batch_id:
+                  type: string
+                course_id:
+                  type: string
+                semester:
+                  type: integer
+                status:
+                  type: string
+      responses:
+        '201':
+          description: Course offering created successfully
+
+  /academics/offerings/{id}:
+    patch:
+      operationId: updateCourseOffering
+      summary: Update a course offering
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Course offering updated successfully
+    delete:
+      operationId: deleteCourseOffering
+      summary: Delete a course offering
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Course offering deleted successfully
+
+  /academics/assignments:
+    get:
+      operationId: listCourseAssignments
+      summary: List course assignments
+      parameters:
+        - name: course_offering_id
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: staff_user_id
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Assignments retrieved successfully
+    post:
+      operationId: createCourseAssignment
+      summary: Create a course assignment
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [course_offering_id, staff_user_id, role]
+              properties:
+                course_offering_id:
+                  type: string
+                staff_user_id:
+                  type: string
+                sub_batch_id:
+                  type: string
+                role:
+                  type: string
+                is_active:
+                  type: boolean
+      responses:
+        '201':
+          description: Assignment created successfully
+
+  /academics/assignments/{id}:
+    delete:
+      operationId: deleteCourseAssignment
+      summary: Delete a course assignment
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Assignment deleted successfully
+
+  /academics/timetable:
+    get:
+      operationId: listTimetableSlots
+      summary: List timetable slots
+      parameters:
+        - name: academic_year_id
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: batch_id
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: staff_user_id
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: day_of_week
+          in: query
+          required: false
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Timetable slots retrieved successfully
+    post:
+      operationId: createTimetableSlot
+      summary: Create a timetable slot
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [academic_year_id, batch_id, course_offering_id, day_of_week, period_number, start_time, end_time]
+              properties:
+                academic_year_id:
+                  type: string
+                batch_id:
+                  type: string
+                sub_batch_id:
+                  type: string
+                course_offering_id:
+                  type: string
+                staff_user_id:
+                  type: string
+                day_of_week:
+                  type: integer
+                period_number:
+                  type: integer
+                start_time:
+                  type: string
+                end_time:
+                  type: string
+                room:
+                  type: string
+                is_active:
+                  type: boolean
+      responses:
+        '201':
+          description: Timetable slot created successfully
+
+  /academics/timetable/{id}:
+    patch:
+      operationId: updateTimetableSlot
+      summary: Update a timetable slot
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Timetable slot updated successfully
+    delete:
+      operationId: deleteTimetableSlot
+      summary: Delete a timetable slot
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Timetable slot deleted successfully
+
+  /academics/calendar:
+    get:
+      operationId: listAcademicCalendarEvents
+      summary: List academic calendar events
+      parameters:
+        - name: academic_year_id
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: department_id
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: event_type
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Calendar events retrieved successfully
+    post:
+      operationId: createAcademicCalendarEvent
+      summary: Create an academic calendar event
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [academic_year_id, title, event_type, start_date, end_date]
+              properties:
+                academic_year_id:
+                  type: string
+                department_id:
+                  type: string
+                title:
+                  type: string
+                event_type:
+                  type: string
+                start_date:
+                  type: string
+                  format: date
+                end_date:
+                  type: string
+                  format: date
+                description:
+                  type: string
+      responses:
+        '201':
+          description: Calendar event created successfully
+
+  /academics/calendar/{id}:
+    patch:
+      operationId: updateAcademicCalendarEvent
+      summary: Update an academic calendar event
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Calendar event updated successfully
+    delete:
+      operationId: deleteAcademicCalendarEvent
+      summary: Delete an academic calendar event
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Calendar event deleted successfully
+
   /health:
     get:
       operationId: getHealthStatus
