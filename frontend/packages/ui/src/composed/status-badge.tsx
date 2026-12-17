@@ -5,7 +5,7 @@ import { cn } from "cn";
 export type SemanticStatus = "success" | "warning" | "danger" | "info" | "neutral";
 
 const statusBadgeVariants = cva(
-  "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium transition-colors select-none",
+  "inline-flex h-5 items-center gap-1.5 rounded-full border px-2 py-0 text-[11px] leading-none font-medium transition-colors select-none",
   {
     variants: {
       status: {

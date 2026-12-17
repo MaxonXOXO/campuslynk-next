@@ -4446,6 +4446,22 @@ paths:
                     type: object
                   meta:
                     type: object
+  /students/my-overview:
+    get:
+      operationId: getStudentOverview
+      summary: Get student portal overview details
+      responses:
+        '200':
+          description: Student overview retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                  meta:
+                    type: object
 components:
   securitySchemes:
     bearerAuth:

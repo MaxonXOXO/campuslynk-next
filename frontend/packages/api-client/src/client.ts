@@ -772,6 +772,11 @@ export function createApiClient(config: ApiClientConfig) {
         method: 'GET',
         ...options,
       }),
+    myOverview: (options?: RequestOptions) =>
+      request<OperationResponse<operations['getStudentOverview']>>('/students/my-overview', {
+        method: 'GET',
+        ...options,
+      }),
     imports: {
       list: (batchId: string, options?: RequestOptions) => {
         const qs = new URLSearchParams({ batch_id: batchId });

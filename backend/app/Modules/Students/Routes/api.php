@@ -6,6 +6,7 @@ use App\Modules\Identity\Middleware\RequirePermission;
 use App\Modules\Students\Http\Controllers\ParentPortalController;
 use App\Modules\Students\Http\Controllers\StudentController;
 use App\Modules\Students\Http\Controllers\StudentImportController;
+use App\Modules\Students\Http\Controllers\StudentPortalController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware([
@@ -21,6 +22,9 @@ Route::middleware([
     Route::get('/students/parent-overview', [ParentPortalController::class, 'overview'])
         ->middleware(RequirePermission::class.':students.student.view')
         ->name('api.v1.students.parent-overview');
+    Route::get('/students/my-overview', [StudentPortalController::class, 'overview'])
+        ->middleware(RequirePermission::class.':students.student.view')
+        ->name('api.v1.students.my-overview');
     Route::get('/students/{student}', [StudentController::class, 'show'])
         ->middleware(RequirePermission::class.':students.student.view')
         ->name('api.v1.students.show');
