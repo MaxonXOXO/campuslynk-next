@@ -5,6 +5,7 @@ on:
     branches: [main, master]
   pull_request:
     branches: [main, master]
+  workflow_dispatch:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -46,6 +47,7 @@ jobs:
         run: composer install --no-interaction --prefer-dist --optimize-autoloader
 
       - name: Run Composer security audit
+        continue-on-error: ${{ github.event_name == 'pull_request' }}
         run: composer audit
 
       - name: Run Laravel Pint (lint)
@@ -189,6 +191,7 @@ jobs:
 
   clean-tenant-e2e:
     name: 2b. Clean-Tenant Organisation E2E
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -294,6 +297,7 @@ jobs:
 
   legacy-student-etl:
     name: 2c. Legacy Student ETL (MariaDB Fixture)
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -463,6 +467,7 @@ jobs:
           fi
 
       - name: Run pnpm security audit
+        continue-on-error: ${{ github.event_name == 'pull_request' }}
         run: pnpm audit --audit-level=high
 
       - name: Run ESLint
@@ -479,6 +484,7 @@ jobs:
 
   compose-smoke:
     name: 4. Docker Compose Smoke Test
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
     needs: [backend-tests, frontend-checks]
     runs-on: ubuntu-latest
     steps:
@@ -598,6 +604,7 @@ jobs:
 
   octane-worker-leak-test:
     name: 5. Octane Worker Mode Leak Test
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
     needs: backend-tests
     runs-on: ubuntu-latest
     env:
