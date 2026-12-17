@@ -156,11 +156,11 @@ function enrollStudentInBatch(Batch $batch, string $regNo, bool $active = true):
 
     $student = Student::create([
         'user_id' => $user->id,
+        'home_department_id' => $batch->home_department_id,
         'admission_number' => "ADM-{$regNo}",
         'registration_number' => $regNo,
         'admission_type' => 'regular',
         'admission_year' => 2026,
-        'academic_status' => 'active',
     ]);
 
     BatchEnrollment::create([
@@ -212,7 +212,7 @@ describe('PR W1a-3 — Counts, Coordinator Permissions, Impersonation Metadata &
 
             expect($showRes->json('data'))->not->toHaveKey('active_students_count');
         } finally {
-            $this->tenantContext->clear();
+            $this->tenantContext->forget();
         }
     });
 
@@ -273,6 +273,7 @@ describe('PR W1a-3 — Counts, Coordinator Permissions, Impersonation Metadata &
                 ->assertStatus(403);
 
             // Branch HOD can view S1 (home_path) but is refused on all S1 mutations
+            $this->app['auth']->forgetGuards();
             $this->withHeaders(['Authorization' => "Bearer {$ceHodToken}", 'X-Tenant' => 'tenant_w1a3_gen'])
                 ->getJson("http://w1a3gen.test/api/v1/students?batch_id={$ctx['ceS1Batch']->id}")
                 ->assertStatus(200);
@@ -291,7 +292,7 @@ describe('PR W1a-3 — Counts, Coordinator Permissions, Impersonation Metadata &
                 ->postJson("http://w1a3gen.test/api/v1/students/{$s1StudentId}/reset-credentials")
                 ->assertStatus(403);
         } finally {
-            $this->tenantContext->clear();
+            $this->tenantContext->forget();
         }
     });
 
@@ -308,6 +309,7 @@ describe('PR W1a-3 — Counts, Coordinator Permissions, Impersonation Metadata &
                 ->assertJsonPath('data.impersonation', null);
 
             // Start impersonation
+            $this->app['auth']->forgetGuards();
             $start = $this->withHeaders(['Authorization' => "Bearer {$adminToken}", 'X-Tenant' => 'tenant_w1a3_imp'])
                 ->postJson('http://w1a3imp.test/api/v1/impersonation', [
                     'user_id' => $hod->id,
@@ -318,8 +320,10 @@ describe('PR W1a-3 — Counts, Coordinator Permissions, Impersonation Metadata &
                 ->assertStatus(201);
 
             $impToken = $start->json('data.token');
+            $this->app['auth']->forgetGuards();
             $sessionId = $start->json('data.session_id');
 
+            $this->app['auth']->forgetGuards();
             $me = $this->withHeaders(['Authorization' => "Bearer {$impToken}", 'X-Tenant' => 'tenant_w1a3_imp'])
                 ->getJson('http://w1a3imp.test/api/v1/me')
                 ->assertStatus(200);
@@ -340,6 +344,7 @@ describe('PR W1a-3 — Counts, Coordinator Permissions, Impersonation Metadata &
                 ->assertStatus(200);
 
             // 2. Expired session stop succeeds idempotently (never 401/500)
+            $this->app['auth']->forgetGuards();
             $startExp = $this->withHeaders(['Authorization' => "Bearer {$adminToken}", 'X-Tenant' => 'tenant_w1a3_imp'])
                 ->postJson('http://w1a3imp.test/api/v1/impersonation', [
                     'user_id' => $hod->id,
@@ -351,11 +356,13 @@ describe('PR W1a-3 — Counts, Coordinator Permissions, Impersonation Metadata &
             ImpersonationSession::whereKey($startExp->json('data.session_id'))
                 ->update(['expires_at' => Carbon::now()->subMinute()]);
 
+            $this->app['auth']->forgetGuards();
             $this->withHeaders(['Authorization' => "Bearer {$expToken}", 'X-Tenant' => 'tenant_w1a3_imp'])
                 ->postJson('http://w1a3imp.test/api/v1/impersonation/stop')
                 ->assertStatus(200);
 
             // 3. Revoked session stop succeeds idempotently (never 401/500)
+            $this->app['auth']->forgetGuards();
             $startRev = $this->withHeaders(['Authorization' => "Bearer {$adminToken}", 'X-Tenant' => 'tenant_w1a3_imp'])
                 ->postJson('http://w1a3imp.test/api/v1/impersonation', [
                     'user_id' => $hod->id,
@@ -367,11 +374,12 @@ describe('PR W1a-3 — Counts, Coordinator Permissions, Impersonation Metadata &
             ImpersonationSession::whereKey($startRev->json('data.session_id'))
                 ->update(['ended_at' => Carbon::now()->subSeconds(5), 'ended_by' => 'revoked']);
 
+            $this->app['auth']->forgetGuards();
             $this->withHeaders(['Authorization' => "Bearer {$revToken}", 'X-Tenant' => 'tenant_w1a3_imp'])
                 ->postJson('http://w1a3imp.test/api/v1/impersonation/stop')
                 ->assertStatus(200);
         } finally {
-            $this->tenantContext->clear();
+            $this->tenantContext->forget();
         }
     });
 
@@ -403,6 +411,7 @@ describe('PR W1a-3 — Counts, Coordinator Permissions, Impersonation Metadata &
                 ])
                 ->assertStatus(201);
             $impToken = $start->json('data.token');
+            $this->app['auth']->forgetGuards();
 
             // Credentials issuance (direct + audit.bypass_transaction import route)
             $this->withHeaders(['Authorization' => "Bearer {$impToken}", 'X-Tenant' => 'tenant_w1a3_dd'])
@@ -447,7 +456,7 @@ describe('PR W1a-3 — Counts, Coordinator Permissions, Impersonation Metadata &
                 ->postJson('http://w1a3dd.test/api/v1/_w1a3_unopted_mutation')
                 ->assertStatus(403);
         } finally {
-            $this->tenantContext->clear();
+            $this->tenantContext->forget();
         }
     });
 
@@ -478,6 +487,7 @@ describe('PR W1a-3 — Counts, Coordinator Permissions, Impersonation Metadata &
                 ->assertStatus(403);
 
             $prinToken = $principal->createToken('p')->plainTextToken;
+            $this->app['auth']->forgetGuards();
             $this->withHeaders(['Authorization' => "Bearer {$prinToken}", 'X-Tenant' => 'tenant_w1a3_p56'])
                 ->getJson('http://w1a3p56.test/api/v1/_test_pipe_valid')
                 ->assertStatus(200);
@@ -523,7 +533,7 @@ describe('PR W1a-3 — Counts, Coordinator Permissions, Impersonation Metadata &
             );
             expect($future['assignment']->is_active)->toBeTrue();
         } finally {
-            $this->tenantContext->clear();
+            $this->tenantContext->forget();
         }
     });
 });
