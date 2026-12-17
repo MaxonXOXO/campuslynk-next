@@ -76,7 +76,6 @@ class AssessmentModule extends ServiceProvider implements ModuleManifestContract
         ];
 
         return [
-            'super_admin' => $all,
             'principal' => $all,
             'hod' => $all,
             'academic_coordinator' => $all,
