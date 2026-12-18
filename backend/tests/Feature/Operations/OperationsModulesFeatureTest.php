@@ -66,7 +66,7 @@ beforeEach(function () {
     ]);
     RoleAssignment::create([
         'user_id' => $this->lecturer->id,
-        'role_id' => Role::where('key', 'lecturer')->firstOrFail()->id,
+        'role_id' => Role::where('key', 'tutor')->firstOrFail()->id,
         'scope_type' => 'department',
         'scope_label' => 'd_ce',
         'valid_from' => Carbon::now()->subDay(),

@@ -70,7 +70,7 @@ class VirtualClassroomController
             $assignments = $tenantConn->table('course_assignments')
                 ->leftJoin('users', 'course_assignments.staff_user_id', '=', 'users.id')
                 ->where('course_assignments.course_offering_id', $id)
-                ->where('course_assignments.is_active', true)
+                ->whereRaw('course_assignments.is_active IS TRUE')
                 ->select([
                     'course_assignments.id',
                     'course_assignments.staff_user_id',
@@ -136,7 +136,7 @@ class VirtualClassroomController
 
             $studentQuery = $tenantConn->table('batch_enrollments')
                 ->where('batch_enrollments.batch_id', $batchId)
-                ->where('batch_enrollments.is_active', true);
+                ->whereRaw('batch_enrollments.is_active IS TRUE');
 
             if ($schemaConn->hasTable('students')) {
                 $studentQuery->leftJoin('students', 'batch_enrollments.student_id', '=', 'students.id');
@@ -233,7 +233,7 @@ class VirtualClassroomController
         if ($schemaConn->hasTable('timetable_slots')) {
             $rawSlots = $tenantConn->table('timetable_slots')
                 ->where('course_offering_id', $id)
-                ->where('is_active', true)
+                ->whereRaw('is_active IS TRUE')
                 ->orderBy('day_of_week')
                 ->orderBy('period_number')
                 ->get();

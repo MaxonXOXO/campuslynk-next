@@ -23,7 +23,7 @@ Route::middleware([
         ->middleware(RequirePermission::class.':students.student.view')
         ->name('api.v1.students.parent-overview');
     Route::get('/students/my-overview', [StudentPortalController::class, 'overview'])
-        ->middleware(RequirePermission::class.':students.student.view')
+        ->middleware(RequirePermission::class.':students.self.view')
         ->name('api.v1.students.my-overview');
     Route::get('/students/{student}', [StudentController::class, 'show'])
         ->middleware(RequirePermission::class.':students.student.view')

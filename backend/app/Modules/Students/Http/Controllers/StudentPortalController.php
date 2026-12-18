@@ -24,7 +24,7 @@ class StudentPortalController
             $student = $tenantDb->table('students')->where('user_id', $user->id)->first();
             if ($student === null) {
                 // Fallback for testing/dev if user_id doesn't match directly
-                $student = $tenantDb->table('students')->where('status', 'active')->first();
+                $student = $tenantDb->table('students')->first();
             }
         }
 
@@ -48,19 +48,32 @@ class StudentPortalController
         if ($hasSchema->hasTable('batch_enrollments') && $hasSchema->hasTable('batches')) {
             $enrollment = $tenantDb->table('batch_enrollments')
                 ->join('batches', 'batch_enrollments.batch_id', '=', 'batches.id')
+                ->leftJoin('academic_years', 'batches.academic_year_id', '=', 'academic_years.id')
                 ->where('batch_enrollments.student_id', $student->id)
-                ->where('batch_enrollments.status', 'active')
-                ->select('batches.id as batch_id', 'batches.name as batch_name', 'batches.semester', 'batches.academic_year')
+                ->whereRaw('batch_enrollments.is_active IS TRUE')
+                ->select(
+                    'batches.id as batch_id',
+                    'batches.name as batch_name',
+                    'batches.current_semester as semester',
+                    'academic_years.label as academic_year'
+                )
                 ->first();
         }
+
+        $userRow = isset($student->user_id) && $hasSchema->hasTable('users')
+            ? $tenantDb->table('users')->where('id', $student->user_id)->first()
+            : null;
+
+        $fallbackFullName = trim(($student->first_name ?? '').' '.($student->last_name ?? ''));
+        $fullName = $userRow !== null && isset($userRow->name) ? (string) $userRow->name : $fallbackFullName;
 
         $studentData = [
             'id' => $student->id,
             'admission_number' => $student->admission_number ?? $student->reg_no ?? null,
             'first_name' => $student->first_name ?? '',
             'last_name' => $student->last_name ?? '',
-            'full_name' => trim(($student->first_name ?? '').' '.($student->last_name ?? '')),
-            'email' => $student->email ?? null,
+            'full_name' => $fullName,
+            'email' => $userRow->email ?? ($student->email ?? null),
             'phone' => $student->phone ?? null,
             'batch' => $enrollment ? [
                 'id' => $enrollment->batch_id,
@@ -86,7 +99,7 @@ class StudentPortalController
                 ->count();
 
             $records = $tenantDb->table('attendance_records')
-                ->join('attendance_sessions', 'attendance_records.session_id', '=', 'attendance_sessions.id')
+                ->join('attendance_sessions', 'attendance_records.attendance_session_id', '=', 'attendance_sessions.id')
                 ->where('attendance_sessions.batch_id', $enrollment->batch_id)
                 ->where('attendance_records.student_id', $student->id)
                 ->select('attendance_records.status')
@@ -101,7 +114,7 @@ class StudentPortalController
                 $specialHours = $tenantDb->table('special_attendances')
                     ->where('student_id', $student->id)
                     ->where('status', 'approved')
-                    ->sum('hours');
+                    ->sum('credited_hours');
             }
 
             $percentage = $totalSessions > 0 ? round(($effectivePresent / max($totalSessions, 1)) * 100, 2) : 100.0;
