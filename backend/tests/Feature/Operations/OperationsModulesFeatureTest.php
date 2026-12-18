@@ -19,6 +19,7 @@ use App\Modules\Organisation\Models\Regulation;
 use App\Modules\Students\Models\Student;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Cache;
 use Tests\Feature\Tenancy\TenancyTestHelper;
 
 uses(TenancyTestHelper::class);
@@ -267,6 +268,9 @@ it('tests mentoring, communication, leave and office modules end-to-end with lic
     License::where('tenant_id', $this->tenant->id)->update([
         'modules' => ['academics', 'attendance', 'mentoring', 'communication', 'leave', 'assessment'], // removed 'office'
     ]);
+    Cache::flush();
+    $this->tenant->refresh();
+    $this->tenantContext->setTenant($this->tenant);
 
     $this->actingAs($this->principal, 'sanctum')
         ->getJson('http://e2eops.test/api/v1/office/requests')

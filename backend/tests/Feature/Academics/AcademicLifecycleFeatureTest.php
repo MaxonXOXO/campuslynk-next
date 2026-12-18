@@ -236,6 +236,8 @@ test('academic lifecycle e2e flow across courses offerings attendance and assess
     $this->actingAs($this->principal, 'sanctum')->getJson("http://e2eacad.test/api/v1/assessment/schemes?regulation_id={$this->regulationId}&course_type=theory")
         ->assertStatus(200);
 
+    $this->tenantContext->setTenant($this->tenant);
+
     $component = DB::connection('tenant')->table('assessment_components')->first();
     if ($component === null) {
         $schemeId = (string) Str::ulid();
