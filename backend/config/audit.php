@@ -117,6 +117,9 @@ return [
         'api.v1.assessment.scores.bulk',
         'api.v1.assessment.cia.calculate',
         'api.v1.assessment.cia.approval',
+        'api.v1.office.requests.store',
+        'api.v1.office.requests.review',
+        'api.v1.office.settings.update',
     ],
 
     /*
