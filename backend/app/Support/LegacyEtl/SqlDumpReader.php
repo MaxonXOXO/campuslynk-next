@@ -31,9 +31,17 @@ final class SqlDumpReader
 
             while (($line = fgets($handle)) !== false) {
                 if ($currentTable === null) {
-                    if (preg_match('/^CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?`([^`]+)`\s*\(/i', $line, $match) === 1) {
-                        $currentTable = $match[1];
-                        $tables[$currentTable] = [];
+                    if (preg_match('/^CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?`([^`]+)`\s*\((.*)$/i', $line, $match) === 1) {
+                        $table = $match[1];
+                        $tables[$table] = [];
+                        $tail = (string) $match[2];
+
+                        if (trim($tail) === '') {
+                            $currentTable = $table;
+                        } else {
+                            $closed = $this->extractColumnsFromInlineCreate($tail, $tables[$table]);
+                            $currentTable = $closed ? null : $table;
+                        }
                     }
 
                     continue;
@@ -335,6 +343,87 @@ final class SqlDumpReader
         }
 
         return $values;
+    }
+
+    /**
+     * Extract inline column definitions from a CREATE TABLE tail; returns true when the closing paren was reached.
+     *
+     * @param  list<string>  $columns
+     */
+    private function extractColumnsFromInlineCreate(string $tail, array &$columns): bool
+    {
+        $depth = 1;
+        $inQuote = false;
+        $escape = false;
+        $segment = '';
+        $len = strlen($tail);
+
+        for ($i = 0; $i < $len; $i++) {
+            $ch = $tail[$i];
+
+            if ($inQuote) {
+                $segment .= $ch;
+                if ($escape) {
+                    $escape = false;
+                } elseif ($ch === '\\') {
+                    $escape = true;
+                } elseif ($ch === "'") {
+                    $inQuote = false;
+                }
+
+                continue;
+            }
+
+            if ($ch === "'") {
+                $inQuote = true;
+                $segment .= $ch;
+
+                continue;
+            }
+
+            if ($ch === '(') {
+                $depth++;
+                $segment .= $ch;
+
+                continue;
+            }
+
+            if ($ch === ')') {
+                $depth--;
+                if ($depth === 0) {
+                    $this->appendInlineColumn($segment, $columns);
+
+                    return true;
+                }
+                $segment .= $ch;
+
+                continue;
+            }
+
+            if ($ch === ',' && $depth === 1) {
+                $this->appendInlineColumn($segment, $columns);
+                $segment = '';
+
+                continue;
+            }
+
+            $segment .= $ch;
+        }
+
+        $this->appendInlineColumn($segment, $columns);
+
+        return false;
+    }
+
+    /**
+     * @param  list<string>  $columns
+     */
+    private function appendInlineColumn(string $segment, array &$columns): void
+    {
+        $trimmed = trim($segment);
+        if ($trimmed !== '' && preg_match('/^`([^`]+)`\s+/i', $trimmed, $colMatch) === 1) {
+            $columns[] = $colMatch[1];
+        }
     }
 
     /**

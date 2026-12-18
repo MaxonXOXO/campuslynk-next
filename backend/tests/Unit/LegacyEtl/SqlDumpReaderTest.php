@@ -57,6 +57,33 @@ SQL;
     }
 });
 
+test('SqlDumpReader parses single-line CREATE TABLE definitions with precision decimals', function () {
+    $sql = <<<'SQL'
+CREATE TABLE `class_management` (`classroom_id` varchar(50), `branch` varchar(50), `credits` decimal(4,1), `current_semester` int);
+INSERT INTO `class_management` VALUES ('CLS_1','CE',3.5,2);
+SQL;
+
+    $path = createTempSqlFixture($sql);
+
+    try {
+        $reader = new SqlDumpReader;
+        $tables = $reader->listTables($path);
+
+        expect($tables['class_management'])->toBe(['classroom_id', 'branch', 'credits', 'current_semester']);
+
+        $rows = iterator_to_array($reader->streamTable($path, 'class_management'));
+        expect($rows)->toHaveCount(1)
+            ->and($rows[0])->toBe([
+                'classroom_id' => 'CLS_1',
+                'branch' => 'CE',
+                'credits' => 3.5,
+                'current_semester' => 2,
+            ]);
+    } finally {
+        @unlink($path);
+    }
+});
+
 test('LegacyDumpInspector detects anomalies and builds college-agnostic draft mapping', function () {
     $sql = <<<'SQL'
 CREATE TABLE `class_management` (
