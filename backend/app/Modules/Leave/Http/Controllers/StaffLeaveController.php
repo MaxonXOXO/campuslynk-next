@@ -52,8 +52,15 @@ class StaffLeaveController extends Controller
         $user = $request->user();
         abort_if($user === null, 401);
 
-        $department = DB::connection('tenant')->table('departments')->where('id', $validated['department_id'])->first();
-        $fundingStream = $department !== null ? (string) $department->funding_stream : 'AIDED';
+        $department = DB::connection('tenant')->table('departments')
+            ->leftJoin('streams', 'departments.stream_id', '=', 'streams.id')
+            ->where('departments.id', $validated['department_id'])
+            ->select('streams.code as stream_code')
+            ->first();
+        $rawStream = $department !== null && isset($department->stream_code)
+            ? strtoupper((string) $department->stream_code)
+            : 'AIDED';
+        $fundingStream = in_array($rawStream, ['AIDED', 'SF', 'SHARED'], true) ? $rawStream : 'AIDED';
         $finalApproverRole = ($fundingStream === 'SF') ? 'coordinator' : 'principal';
 
         $leaveCode = 'SLV-'.date('Y').'-'.strtoupper(Str::random(6));

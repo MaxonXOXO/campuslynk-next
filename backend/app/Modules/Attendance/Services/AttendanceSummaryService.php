@@ -16,18 +16,21 @@ final class AttendanceSummaryService implements AttendanceSummaryContract
     {
         $connection = DB::connection('tenant');
 
-        $studentsQuery = $connection->table('students')
+        $students = $connection->table('students')
             ->join('batch_enrollments', 'students.id', '=', 'batch_enrollments.student_id')
-            ->where('batch_enrollments.batch_id', $batchId);
-
-        if ($semester !== null) {
-            $studentsQuery->where('batch_enrollments.semester', $semester);
-        }
-
-        $students = $studentsQuery->select('students.id', 'students.roll_no', 'students.first_name', 'students.last_name')->get();
+            ->leftJoin('users', 'students.user_id', '=', 'users.id')
+            ->where('batch_enrollments.batch_id', $batchId)
+            ->whereRaw('batch_enrollments.is_active IS TRUE')
+            ->select(
+                'students.id',
+                'batch_enrollments.roll_number as roll_no',
+                'users.name as full_name'
+            )
+            ->orderBy('batch_enrollments.roll_number')
+            ->get();
 
         $totalSessions = $connection->table('attendance_sessions')
-            ->where('batch_id', $batchId)
+            ->where('attendance_sessions.batch_id', $batchId)
             ->when($semester !== null, fn ($q) => $q->join('course_offerings', 'attendance_sessions.course_offering_id', '=', 'course_offerings.id')->where('course_offerings.semester', $semester))
             ->count();
 
@@ -78,7 +81,7 @@ final class AttendanceSummaryService implements AttendanceSummaryContract
             $result[] = [
                 'student_id' => $student->id,
                 'roll_no' => $student->roll_no,
-                'name' => trim(($student->first_name ?? '').' '.($student->last_name ?? '')),
+                'name' => (string) ($student->full_name ?? ''),
                 'total_sessions' => $totalSessions,
                 'present_count' => $presentCount,
                 'duty_leave_count' => $dutyLeaveCount,

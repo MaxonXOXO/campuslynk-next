@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Modules\Assessment\Http\Controllers;
 
+use App\Modules\Assessment\Models\AssessmentItem;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 
 class AssessmentItemController
 {
@@ -44,23 +44,15 @@ class AssessmentItemController
             'is_published' => ['sometimes', 'boolean'],
         ]);
 
-        $id = (string) Str::ulid();
-        $now = now();
-
-        DB::connection('tenant')->table('assessment_items')->insert([
-            'id' => $id,
+        $item = AssessmentItem::create([
             'course_offering_id' => $validated['course_offering_id'],
             'assessment_component_id' => $validated['assessment_component_id'],
             'title' => $validated['title'],
             'max_marks' => $validated['max_marks'],
-            'co_weights_json' => isset($validated['co_weights_json']) ? json_encode($validated['co_weights_json']) : null,
+            'co_weights_json' => $validated['co_weights_json'] ?? null,
             'item_date' => $validated['item_date'] ?? null,
             'is_published' => $validated['is_published'] ?? true,
-            'created_at' => $now,
-            'updated_at' => $now,
         ]);
-
-        $item = DB::connection('tenant')->table('assessment_items')->where('id', $id)->first();
 
         return response()->json([
             'data' => $item,

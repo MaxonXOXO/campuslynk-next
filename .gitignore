@@ -63,4 +63,6 @@ coverage/
 scratch/
 carmel-linx-legacy/
 *.tmp
+*.sql
+
 

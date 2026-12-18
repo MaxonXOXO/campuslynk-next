@@ -37,6 +37,7 @@ class StudentsModule extends ServiceProvider implements ModuleManifestContract
     {
         return [
             'students.student.view',
+            'students.self.view',
             'students.student.create',
             'students.student.update',
             'students.student.import',
@@ -52,6 +53,7 @@ class StudentsModule extends ServiceProvider implements ModuleManifestContract
         return [
             'super_admin' => [
                 'students.student.view',
+                'students.self.view',
                 'students.student.create',
                 'students.student.update',
                 'students.student.import',
@@ -59,6 +61,7 @@ class StudentsModule extends ServiceProvider implements ModuleManifestContract
             ],
             'principal' => [
                 'students.student.view',
+                'students.self.view',
                 'students.student.create',
                 'students.student.update',
                 'students.student.import',
@@ -66,6 +69,7 @@ class StudentsModule extends ServiceProvider implements ModuleManifestContract
             ],
             'hod' => [
                 'students.student.view',
+                'students.self.view',
                 'students.student.create',
                 'students.student.update',
                 'students.student.import',
@@ -73,6 +77,7 @@ class StudentsModule extends ServiceProvider implements ModuleManifestContract
             ],
             'gen_dept_coordinator' => [
                 'students.student.view',
+                'students.self.view',
                 'students.student.create',
                 'students.student.update',
                 'students.student.import',
@@ -80,10 +85,17 @@ class StudentsModule extends ServiceProvider implements ModuleManifestContract
             ],
             'tutor' => [
                 'students.student.view',
+                'students.self.view',
                 'students.student.create',
                 'students.student.update',
                 'students.student.import',
                 'students.credentials.issue',
+            ],
+            'student' => [
+                'students.self.view',
+            ],
+            'parent' => [
+                'students.self.view',
             ],
         ];
     }
