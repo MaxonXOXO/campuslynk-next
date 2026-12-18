@@ -2,6 +2,8 @@
 
 namespace App\Providers;
 
+use App\Console\Commands\EtlLegacyImportCommand;
+use App\Console\Commands\EtlLegacyInspectCommand;
 use App\Modules\Identity\Models\PersonalAccessToken;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Middleware\TrustProxies;
@@ -42,6 +44,13 @@ class AppServiceProvider extends ServiceProvider
         if (! empty($proxies)) {
             /** @var array<int, string>|string $proxies */
             TrustProxies::at($proxies);
+        }
+
+        if ($this->app->runningInConsole()) {
+            $this->commands([
+                EtlLegacyInspectCommand::class,
+                EtlLegacyImportCommand::class,
+            ]);
         }
     }
 
