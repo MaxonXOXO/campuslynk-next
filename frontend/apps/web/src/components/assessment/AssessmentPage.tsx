@@ -342,7 +342,7 @@ export function AssessmentPage() {
                   setSelectedAssessmentItemId("");
                 }}
               >
-                <SelectTrigger>
+                <SelectTrigger className="w-full">
                   <SelectValue placeholder="Select batch..." />
                 </SelectTrigger>
                 <SelectContent>
@@ -363,7 +363,7 @@ export function AssessmentPage() {
                   setSelectedAssessmentItemId("");
                 }}
               >
-                <SelectTrigger>
+                <SelectTrigger className="w-full">
                   <SelectValue placeholder="Select course offering..." />
                 </SelectTrigger>
                 <SelectContent>

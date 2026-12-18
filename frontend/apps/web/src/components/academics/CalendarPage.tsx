@@ -190,11 +190,11 @@ export function CalendarPage() {
           <CardTitle>Calendar Filters</CardTitle>
           <CardDescription>Filter events by academic year and event category.</CardDescription>
         </CardHeader>
-        <CardContent className="flex flex-wrap gap-4 items-center">
+        <CardContent className="flex flex-row flex-wrap items-end gap-4">
           <div className="w-72">
             <Label className="text-xs mb-1 block">Academic Year</Label>
             <Select value={academicYearId} onValueChange={(val) => setAcademicYearId(val ?? "")}>
-              <SelectTrigger>
+              <SelectTrigger className="w-full">
                 <SelectValue placeholder="Select academic year" />
               </SelectTrigger>
               <SelectContent>
@@ -210,7 +210,7 @@ export function CalendarPage() {
           <div className="w-60">
             <Label className="text-xs mb-1 block">Event Type</Label>
             <Select value={eventTypeFilter} onValueChange={(val) => setEventTypeFilter(val ?? "all")}>
-              <SelectTrigger>
+              <SelectTrigger className="w-full">
                 <SelectValue placeholder="All types" />
               </SelectTrigger>
               <SelectContent>

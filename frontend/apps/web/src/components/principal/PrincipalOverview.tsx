@@ -8,6 +8,7 @@ import {
   Alert,
   AlertDescription,
   AlertTitle,
+  Badge,
   Button,
   buttonVariants,
   Card,
@@ -29,14 +30,17 @@ import {
 import { DashboardGreetingHeader } from "@/components/shell/DashboardGreetingHeader";
 import {
   RiAlertLine,
-  RiArrowRightLine,
   RiBarChart2Line,
   RiBuilding2Line,
+  RiCalendarCheckLine,
+  RiCalendarEventLine,
   RiGraduationCapLine,
   RiGroupLine,
+  RiMegaphoneLine,
   RiRefreshLine,
   RiStackLine,
   RiTableLine,
+  RiTimeLine,
   RiUserReceivedLine,
 } from "@remixicon/react";
 import { STALE_TIME_LIST_MS, useApiQuery } from "@/lib/query/api-query";
@@ -55,7 +59,31 @@ type RoleAssignmentSchema = components["schemas"]["RoleAssignmentSchema"];
 
 interface DepartmentRow {
   id: string;
+  code?: string;
+  name?: string;
   scope_label: string;
+}
+
+interface LeaveRequestRow {
+  id: string;
+  leave_type?: string;
+  status?: string;
+  start_date?: string;
+  end_date?: string;
+}
+
+interface NoticeRow {
+  id: string;
+  status?: string;
+  priority?: string;
+}
+
+interface CalendarEventRow {
+  id: string;
+  title?: string;
+  event_type?: string;
+  start_date?: string;
+  end_date?: string;
 }
 
 interface PrincipalOverviewState {
@@ -63,9 +91,35 @@ interface PrincipalOverviewState {
   studentCount: number;
   parentCount: number;
   pendingCount: number;
-  totalDepartments: number;
+  departments: DepartmentRow[];
   coveredDepartments: number;
   activeBatchesCount: number;
+  onLeaveTodayCount: number;
+  pendingLeaveCount: number;
+  leaveBreakdown: {
+    cl: number;
+    dl: number;
+    ml: number;
+    lop: number;
+  };
+  noticesStats: {
+    published: number;
+    drafts: number;
+    urgent: number;
+  };
+  todayEvents: CalendarEventRow[];
+  calendarStats: {
+    total: number;
+    upcoming: number;
+    exams: number;
+  };
+}
+
+function isDateWithinRange(targetIso: string, start?: string, end?: string): boolean {
+  if (!start) return false;
+  const s = start.slice(0, 10);
+  const e = (end ?? start).slice(0, 10);
+  return targetIso >= s && targetIso <= e;
 }
 
 export function PrincipalOverview() {
@@ -94,6 +148,9 @@ export function PrincipalOverview() {
         departmentsRes,
         hodAssignmentsRes,
         batchesRes,
+        leaveRes,
+        noticesRes,
+        calendarRes,
       ] = await Promise.all([
         usersApi.list({ type: "staff", limit: 1 }),
         usersApi.list({ type: "student", limit: 1 }),
@@ -102,9 +159,18 @@ export function PrincipalOverview() {
         departmentsApi.list(),
         roleAssignmentsApi.list({ role_key: "hod", active_only: true }),
         batchesApi.list({ query: { limit: 1 } }),
+        client
+          .request<{ data?: LeaveRequestRow[] }>("/leave/requests", { query: { limit: 100 } })
+          .catch(() => ({ data: [] as LeaveRequestRow[] })),
+        client
+          .request<{ data?: NoticeRow[] }>("/communication/notices", { query: { limit: 100 } })
+          .catch(() => ({ data: [] as NoticeRow[] })),
+        client
+          .request<{ data?: CalendarEventRow[] }>("/academics/calendar", { query: { limit: 100 } })
+          .catch(() => ({ data: [] as CalendarEventRow[] })),
       ]);
 
-      const departments = ((departmentsRes as { data?: DepartmentRow[] }).data ?? []);
+      const departments = (departmentsRes as { data?: DepartmentRow[] }).data ?? [];
       const activeHods = (hodAssignmentsRes.data ?? []).filter(
         (a: RoleAssignmentSchema) => a.is_active !== false
       );
@@ -116,14 +182,52 @@ export function PrincipalOverview() {
       const batchesMeta = (batchesRes as { meta?: { total?: number } }).meta;
       const batchesList = (batchesRes as { data?: unknown[] }).data ?? [];
 
+      const todayIso = new Date().toISOString().slice(0, 10);
+
+      const leaveRows = leaveRes.data ?? [];
+      const approvedTodayLeaves = leaveRows.filter(
+        (l) =>
+          (l.status === "approved" || l.status === "sanctioned") &&
+          isDateWithinRange(todayIso, l.start_date, l.end_date)
+      );
+      const countByLeaveCode = (codes: string[]) =>
+        approvedTodayLeaves.filter((l) =>
+          codes.includes((l.leave_type ?? "").toLowerCase())
+        ).length;
+
+      const noticeRows = noticesRes.data ?? [];
+      const calendarRows = calendarRes.data ?? [];
+      const todayEvents = calendarRows.filter((ev) =>
+        isDateWithinRange(todayIso, ev.start_date, ev.end_date)
+      );
+
       return {
         staffCount: staffRes.meta.total,
         studentCount: studentRes.meta.total,
         parentCount: parentRes.meta.total,
         pendingCount: pendingRes.meta.total,
-        totalDepartments: departments.length,
+        departments,
         coveredDepartments,
         activeBatchesCount: batchesMeta?.total ?? batchesList.length,
+        onLeaveTodayCount: approvedTodayLeaves.length,
+        pendingLeaveCount: leaveRows.filter((l) => l.status === "pending").length,
+        leaveBreakdown: {
+          cl: countByLeaveCode(["cl", "casual", "casual_leave"]),
+          dl: countByLeaveCode(["dl", "duty", "on_duty"]),
+          ml: countByLeaveCode(["ml", "medical", "medical_leave"]),
+          lop: countByLeaveCode(["lop", "loss_of_pay"]),
+        },
+        noticesStats: {
+          published: noticeRows.filter((n) => n.status === "published" || n.status === "sent").length,
+          drafts: noticeRows.filter((n) => n.status === "draft" || n.status === "scheduled").length,
+          urgent: noticeRows.filter((n) => n.priority === "urgent" || n.priority === "high").length,
+        },
+        todayEvents,
+        calendarStats: {
+          total: calendarRows.length,
+          upcoming: calendarRows.filter((ev) => (ev.start_date ?? "").slice(0, 10) >= todayIso).length,
+          exams: calendarRows.filter((ev) => ev.event_type === "exam" || ev.event_type === "internal").length,
+        },
       };
     },
   });
@@ -145,10 +249,12 @@ export function PrincipalOverview() {
     ? data.staffCount + data.studentCount + data.parentCount
     : 0;
 
+  const inCampusStaff = data ? Math.max(0, data.staffCount - data.onLeaveTodayCount) : 0;
+
   return (
     <div className="space-y-6">
       <DashboardGreetingHeader
-        description="Institution-wide staffing, student enrollment, department leadership coverage, and active batches."
+        description="Institution-wide staffing, enrollment, leave activity, and department oversight."
         actions={
           isRefreshing ? (
             <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
@@ -161,14 +267,20 @@ export function PrincipalOverview() {
 
       {loading && (
         <div className="space-y-6" aria-busy="true">
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
-            <Skeleton className="h-32 w-full rounded-xl" />
-            <Skeleton className="h-32 w-full rounded-xl" />
-            <Skeleton className="h-32 w-full rounded-xl" />
-            <Skeleton className="h-32 w-full rounded-xl" />
-            <Skeleton className="h-32 w-full rounded-xl" />
+          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
+            <Skeleton className="h-28 w-full rounded-xl" />
+            <Skeleton className="h-28 w-full rounded-xl" />
+            <Skeleton className="h-28 w-full rounded-xl" />
+            <Skeleton className="h-28 w-full rounded-xl" />
+            <Skeleton className="h-28 w-full rounded-xl" />
+            <Skeleton className="h-28 w-full rounded-xl" />
           </div>
-          <Skeleton className="h-80 w-full rounded-xl" />
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+            <Skeleton className="h-44 w-full rounded-xl" />
+            <Skeleton className="h-44 w-full rounded-xl" />
+            <Skeleton className="h-44 w-full rounded-xl" />
+          </div>
+          <Skeleton className="h-72 w-full rounded-xl" />
         </div>
       )}
 
@@ -176,7 +288,7 @@ export function PrincipalOverview() {
         <Alert variant="destructive">
           <RiAlertLine className="size-4" aria-hidden="true" />
           <AlertTitle>Unable to load overview</AlertTitle>
-          <AlertDescription className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <AlertDescription className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
             <span>{error}</span>
             <Button type="button" variant="outline" size="sm" onClick={() => void refetch()}>
               <RiRefreshLine className="size-4" aria-hidden="true" />
@@ -188,35 +300,36 @@ export function PrincipalOverview() {
 
       {!loading && !error && data && (
         <>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
+          {/* Row 1: Institutional Overview Metrics */}
+          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
             <Card>
-              <CardHeader className="pb-2">
+              <CardHeader className="pb-1">
                 <CardDescription className="flex items-center gap-1.5">
                   <RiGroupLine className="size-4 text-primary" aria-hidden="true" />
-                  Staff
+                  Total Staff
                 </CardDescription>
                 <CardTitle className="text-2xl tabular-nums">{data.staffCount}</CardTitle>
               </CardHeader>
               <CardContent className="text-xs text-muted-foreground">
-                Registered staff accounts
+                Registered faculty &amp; staff
               </CardContent>
             </Card>
 
             <Card>
-              <CardHeader className="pb-2">
+              <CardHeader className="pb-1">
                 <CardDescription className="flex items-center gap-1.5">
                   <RiGraduationCapLine className="size-4 text-primary" aria-hidden="true" />
-                  Students
+                  Total Students
                 </CardDescription>
                 <CardTitle className="text-2xl tabular-nums">{data.studentCount}</CardTitle>
               </CardHeader>
               <CardContent className="text-xs text-muted-foreground">
-                Enrolled student accounts
+                Enrolled students
               </CardContent>
             </Card>
 
             <Card>
-              <CardHeader className="pb-2">
+              <CardHeader className="pb-1">
                 <div className="flex items-center justify-between gap-2">
                   <CardDescription className="flex items-center gap-1.5">
                     <RiUserReceivedLine className="size-4 text-primary" aria-hidden="true" />
@@ -234,37 +347,7 @@ export function PrincipalOverview() {
             </Card>
 
             <Card>
-              <CardHeader className="pb-2">
-                <div className="flex items-center justify-between gap-2">
-                  <CardDescription className="flex items-center gap-1.5">
-                    <RiBuilding2Line className="size-4 text-primary" aria-hidden="true" />
-                    HOD Coverage
-                  </CardDescription>
-                  {data.totalDepartments > 0 && (
-                    <StatusBadge
-                      status={
-                        data.coveredDepartments === data.totalDepartments ? "success" : "warning"
-                      }
-                    >
-                      {data.coveredDepartments === data.totalDepartments ? "Full" : "Vacant"}
-                    </StatusBadge>
-                  )}
-                </div>
-                <CardTitle className="text-2xl tabular-nums">
-                  {data.totalDepartments === 0
-                    ? "0"
-                    : `${data.coveredDepartments}/${data.totalDepartments}`}
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="text-xs text-muted-foreground">
-                {data.totalDepartments === 0
-                  ? "No departments configured"
-                  : "Departments with active HOD"}
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader className="pb-2">
+              <CardHeader className="pb-1">
                 <CardDescription className="flex items-center gap-1.5">
                   <RiStackLine className="size-4 text-primary" aria-hidden="true" />
                   Active Batches
@@ -274,13 +357,320 @@ export function PrincipalOverview() {
                 </CardTitle>
               </CardHeader>
               <CardContent className="text-xs text-muted-foreground">
-                Visible institutional batches
+                Running classrooms
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader className="pb-1">
+                <div className="flex items-center justify-between gap-2">
+                  <CardDescription className="flex items-center gap-1.5">
+                    <RiBuilding2Line className="size-4 text-primary" aria-hidden="true" />
+                    HOD Coverage
+                  </CardDescription>
+                  {data.departments.length > 0 && (
+                    <StatusBadge
+                      status={
+                        data.coveredDepartments === data.departments.length ? "success" : "warning"
+                      }
+                    >
+                      {data.coveredDepartments === data.departments.length ? "Full" : "Vacant"}
+                    </StatusBadge>
+                  )}
+                </div>
+                <CardTitle className="text-2xl tabular-nums">
+                  {data.departments.length === 0
+                    ? "0"
+                    : `${data.coveredDepartments}/${data.departments.length}`}
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="text-xs text-muted-foreground">
+                Departments led
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader className="pb-1">
+                <CardDescription className="flex items-center gap-1.5">
+                  <RiCalendarCheckLine className="size-4 text-primary" aria-hidden="true" />
+                  Events Today
+                </CardDescription>
+                <CardTitle className="text-2xl tabular-nums">{data.todayEvents.length}</CardTitle>
+              </CardHeader>
+              <CardContent className="text-xs text-muted-foreground">
+                Academic calendar items
               </CardContent>
             </Card>
           </div>
 
+          {/* Row 2: Operational Pulse */}
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between gap-2 pb-2">
+                <div className="space-y-1">
+                  <CardTitle className="flex items-center gap-2 text-base">
+                    <RiTimeLine className="size-4 text-primary" aria-hidden="true" />
+                    Staff Leave Today
+                  </CardTitle>
+                  <CardDescription>Daily faculty presence and leave requests.</CardDescription>
+                </div>
+                <Badge variant="outline" className="tabular-nums">
+                  {inCampusStaff} in campus · {data.onLeaveTodayCount} on leave
+                </Badge>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                <div className="grid grid-cols-5 gap-2 text-center">
+                  <div className="rounded-md border border-border/60 bg-muted/40 p-2">
+                    <div className="text-xs text-muted-foreground">CL</div>
+                    <div className="text-sm font-semibold tabular-nums">{data.leaveBreakdown.cl}</div>
+                  </div>
+                  <div className="rounded-md border border-border/60 bg-muted/40 p-2">
+                    <div className="text-xs text-muted-foreground">DL</div>
+                    <div className="text-sm font-semibold tabular-nums">{data.leaveBreakdown.dl}</div>
+                  </div>
+                  <div className="rounded-md border border-border/60 bg-muted/40 p-2">
+                    <div className="text-xs text-muted-foreground">ML</div>
+                    <div className="text-sm font-semibold tabular-nums">{data.leaveBreakdown.ml}</div>
+                  </div>
+                  <div className="rounded-md border border-border/60 bg-muted/40 p-2">
+                    <div className="text-xs text-muted-foreground">LOP</div>
+                    <div className="text-sm font-semibold tabular-nums">{data.leaveBreakdown.lop}</div>
+                  </div>
+                  <div className="rounded-md border border-border/60 bg-muted/40 p-2">
+                    <div className="text-xs text-muted-foreground">Pending</div>
+                    <div className="text-sm font-semibold tabular-nums">{data.pendingLeaveCount}</div>
+                  </div>
+                </div>
+              </CardContent>
+              <CardFooter className="border-t border-border/60 pt-3">
+                <Link
+                  href="/w/principal/leave"
+                  className={cn(buttonVariants({ variant: "outline", size: "sm" }))}
+                >
+                  Review leave queue
+                </Link>
+              </CardFooter>
+            </Card>
+
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between gap-2 pb-2">
+                <div className="space-y-1">
+                  <CardTitle className="flex items-center gap-2 text-base">
+                    <RiGraduationCapLine className="size-4 text-primary" aria-hidden="true" />
+                    Directory &amp; Attendance
+                  </CardTitle>
+                  <CardDescription>Active campus directory and attendance records.</CardDescription>
+                </div>
+                <Badge variant="outline" className="tabular-nums">
+                  {totalUsersForChart} accounts
+                </Badge>
+              </CardHeader>
+              <CardContent className="grid grid-cols-3 gap-2 text-center">
+                <div className="rounded-md border border-border/60 bg-muted/40 p-2.5">
+                  <div className="text-xs text-muted-foreground">Staff</div>
+                  <div className="text-base font-semibold tabular-nums">{data.staffCount}</div>
+                </div>
+                <div className="rounded-md border border-border/60 bg-muted/40 p-2.5">
+                  <div className="text-xs text-muted-foreground">Students</div>
+                  <div className="text-base font-semibold tabular-nums">{data.studentCount}</div>
+                </div>
+                <div className="rounded-md border border-border/60 bg-muted/40 p-2.5">
+                  <div className="text-xs text-muted-foreground">Parents</div>
+                  <div className="text-base font-semibold tabular-nums">{data.parentCount}</div>
+                </div>
+              </CardContent>
+              <CardFooter className="flex flex-wrap gap-2 border-t border-border/60 pt-3">
+                <Link
+                  href="/w/principal/attendance"
+                  className={cn(buttonVariants({ variant: "outline", size: "sm" }))}
+                >
+                  Open attendance
+                </Link>
+                <Link
+                  href="/w/principal/users"
+                  className={cn(buttonVariants({ variant: "outline", size: "sm" }))}
+                >
+                  Open users directory
+                </Link>
+              </CardFooter>
+            </Card>
+
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between gap-2 pb-2">
+                <div className="space-y-1">
+                  <CardTitle className="flex items-center gap-2 text-base">
+                    <RiCalendarEventLine className="size-4 text-primary" aria-hidden="true" />
+                    Today&apos;s Schedule
+                  </CardTitle>
+                  <CardDescription>Events scheduled across the academic calendar.</CardDescription>
+                </div>
+                <Badge variant="outline" className="tabular-nums">
+                  {data.todayEvents.length} scheduled
+                </Badge>
+              </CardHeader>
+              <CardContent>
+                {data.todayEvents.length === 0 ? (
+                  <p className="text-sm text-muted-foreground">
+                    No institutional events scheduled for today.
+                  </p>
+                ) : (
+                  <ul className="space-y-1.5 text-sm">
+                    {data.todayEvents.slice(0, 3).map((ev) => (
+                      <li key={ev.id} className="flex items-center justify-between gap-2">
+                        <span className="truncate font-medium text-foreground">
+                          {ev.title ?? "Scheduled event"}
+                        </span>
+                        {ev.event_type && (
+                          <Badge variant="secondary" className="shrink-0 capitalize">
+                            {ev.event_type}
+                          </Badge>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </CardContent>
+              <CardFooter className="border-t border-border/60 pt-3">
+                <Link
+                  href="/w/principal/academics/calendar"
+                  className={cn(buttonVariants({ variant: "outline", size: "sm" }))}
+                >
+                  View calendar
+                </Link>
+              </CardFooter>
+            </Card>
+          </div>
+
+          {/* Row 3: Executive Desks */}
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+            <Card>
+              <CardHeader className="pb-2">
+                <CardTitle className="flex items-center gap-2 text-base">
+                  <RiBuilding2Line className="size-4 text-primary" aria-hidden="true" />
+                  Department Oversight
+                </CardTitle>
+                <CardDescription>
+                  Inspect department leadership, active batches, and timetable allocations.
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                {data.departments.length === 0 ? (
+                  <p className="text-sm text-muted-foreground">No departments configured yet.</p>
+                ) : (
+                  <div className="grid grid-cols-4 gap-2">
+                    {data.departments.map((dept) => (
+                      <Link
+                        key={dept.id}
+                        href="/w/principal/departments"
+                        title={dept.name ?? dept.code ?? dept.scope_label}
+                        className="flex items-center justify-center rounded-md border border-border bg-muted/30 px-2 py-2 text-xs font-medium text-foreground transition-colors hover:bg-muted"
+                      >
+                        {dept.code ?? dept.scope_label}
+                      </Link>
+                    ))}
+                  </div>
+                )}
+              </CardContent>
+              <CardFooter className="flex flex-wrap gap-2 border-t border-border/60 pt-3">
+                <Link
+                  href="/w/principal/academics/timetable"
+                  className={cn(buttonVariants({ variant: "default", size: "sm" }))}
+                >
+                  Open timetable
+                </Link>
+                <Link
+                  href="/w/principal/departments"
+                  className={cn(buttonVariants({ variant: "outline", size: "sm" }))}
+                >
+                  View departments
+                </Link>
+              </CardFooter>
+            </Card>
+
+            <Card>
+              <CardHeader className="pb-2">
+                <CardTitle className="flex items-center gap-2 text-base">
+                  <RiMegaphoneLine className="size-4 text-primary" aria-hidden="true" />
+                  Notice Broadcast Desk
+                </CardTitle>
+                <CardDescription>
+                  Publish official notices and urgent circulars to staff and students.
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="grid grid-cols-3 gap-2 text-center">
+                <div className="rounded-md border border-border/60 bg-muted/40 p-2.5">
+                  <div className="text-xs text-muted-foreground">Published</div>
+                  <div className="text-base font-semibold tabular-nums">
+                    {data.noticesStats.published}
+                  </div>
+                </div>
+                <div className="rounded-md border border-border/60 bg-muted/40 p-2.5">
+                  <div className="text-xs text-muted-foreground">Drafts</div>
+                  <div className="text-base font-semibold tabular-nums">
+                    {data.noticesStats.drafts}
+                  </div>
+                </div>
+                <div className="rounded-md border border-border/60 bg-muted/40 p-2.5">
+                  <div className="text-xs text-muted-foreground">Urgent</div>
+                  <div className="text-base font-semibold tabular-nums">
+                    {data.noticesStats.urgent}
+                  </div>
+                </div>
+              </CardContent>
+              <CardFooter className="border-t border-border/60 pt-3">
+                <Link
+                  href="/w/principal/notices"
+                  className={cn(buttonVariants({ variant: "default", size: "sm" }))}
+                >
+                  Broadcast notice
+                </Link>
+              </CardFooter>
+            </Card>
+
+            <Card>
+              <CardHeader className="pb-2">
+                <CardTitle className="flex items-center gap-2 text-base">
+                  <RiCalendarEventLine className="size-4 text-primary" aria-hidden="true" />
+                  Academic Event Scheduler
+                </CardTitle>
+                <CardDescription>
+                  Coordinate institutional holidays, examinations, and term milestones.
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="grid grid-cols-3 gap-2 text-center">
+                <div className="rounded-md border border-border/60 bg-muted/40 p-2.5">
+                  <div className="text-xs text-muted-foreground">Total</div>
+                  <div className="text-base font-semibold tabular-nums">
+                    {data.calendarStats.total}
+                  </div>
+                </div>
+                <div className="rounded-md border border-border/60 bg-muted/40 p-2.5">
+                  <div className="text-xs text-muted-foreground">Upcoming</div>
+                  <div className="text-base font-semibold tabular-nums">
+                    {data.calendarStats.upcoming}
+                  </div>
+                </div>
+                <div className="rounded-md border border-border/60 bg-muted/40 p-2.5">
+                  <div className="text-xs text-muted-foreground">Exams</div>
+                  <div className="text-base font-semibold tabular-nums">
+                    {data.calendarStats.exams}
+                  </div>
+                </div>
+              </CardContent>
+              <CardFooter className="border-t border-border/60 pt-3">
+                <Link
+                  href="/w/principal/academics/calendar"
+                  className={cn(buttonVariants({ variant: "default", size: "sm" }))}
+                >
+                  Schedule event
+                </Link>
+              </CardFooter>
+            </Card>
+          </div>
+
+          {/* Row 4: Accounts Distribution Chart */}
           <Card>
-            <CardHeader className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <CardHeader className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
               <div>
                 <CardTitle className="text-base">Accounts by User Type</CardTitle>
                 <CardDescription>
@@ -335,26 +725,9 @@ export function PrincipalOverview() {
                 <DynamicUsersChart data={chartData} />
               )}
             </CardContent>
-            <CardFooter className="flex flex-wrap gap-2 border-t border-border/60 pt-4">
-              <Link
-                href="/w/principal/departments"
-                className={cn(buttonVariants({ variant: "outline", size: "sm" }))}
-              >
-                <span>View departments</span>
-                <RiArrowRightLine className="size-4" aria-hidden="true" />
-              </Link>
-              <Link
-                href="/w/principal/users"
-                className={cn(buttonVariants({ variant: "outline", size: "sm" }))}
-              >
-                <span>Open users directory</span>
-                <RiArrowRightLine className="size-4" aria-hidden="true" />
-              </Link>
-            </CardFooter>
           </Card>
         </>
       )}
     </div>
   );
 }
-

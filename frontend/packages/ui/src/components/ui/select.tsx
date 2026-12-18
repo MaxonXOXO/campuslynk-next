@@ -5,7 +5,41 @@ import { Select as SelectPrimitive } from "@base-ui/react/select"
 import { cn } from "cn"
 import { RiArrowDownSLine, RiCheckLine, RiArrowUpSLine } from "@remixicon/react"
 
-const Select = SelectPrimitive.Root
+function extractSelectItems(node: React.ReactNode, map: Record<string, React.ReactNode>): void {
+  React.Children.forEach(node, (child) => {
+    if (!React.isValidElement<{ value?: unknown; children?: React.ReactNode }>(child)) {
+      return
+    }
+    if (child.type === SelectItem && child.props.value !== undefined && child.props.value !== null) {
+      map[String(child.props.value)] = child.props.children
+      return
+    }
+    if (child.props.children) {
+      extractSelectItems(child.props.children, map)
+    }
+  })
+}
+
+function Select<Value, Multiple extends boolean | undefined = false>({
+  children,
+  items,
+  ...props
+}: SelectPrimitive.Root.Props<Value, Multiple>) {
+  const resolvedItems = React.useMemo(() => {
+    if (items !== undefined) {
+      return items
+    }
+    const map: Record<string, React.ReactNode> = {}
+    extractSelectItems(children, map)
+    return Object.keys(map).length > 0 ? map : undefined
+  }, [children, items])
+
+  return (
+    <SelectPrimitive.Root items={resolvedItems} {...props}>
+      {children}
+    </SelectPrimitive.Root>
+  )
+}
 
 function SelectGroup({ className, ...props }: SelectPrimitive.Group.Props) {
   return (
