@@ -502,8 +502,14 @@ export function CoursesPage() {
                     <SelectContent>
                       <SelectItem value="theory">Theory</SelectItem>
                       <SelectItem value="practical">Practical / Lab</SelectItem>
-                      <SelectItem value="project">Project</SelectItem>
+                      <SelectItem value="practicum">Practicum</SelectItem>
+                      <SelectItem value="workshop">Workshop</SelectItem>
+                      <SelectItem value="drawing">Drawing</SelectItem>
                       <SelectItem value="seminar">Seminar</SelectItem>
+                      <SelectItem value="project">Project</SelectItem>
+                      <SelectItem value="language">Language</SelectItem>
+                      <SelectItem value="activity">Activity</SelectItem>
+                      <SelectItem value="audit">Audit</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
