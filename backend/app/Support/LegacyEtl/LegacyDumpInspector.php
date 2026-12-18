@@ -296,7 +296,11 @@ final class LegacyDumpInspector
     ): array {
         $branchToDepartment = [];
         foreach ($branches as $branch) {
-            $branchToDepartment[$branch] = strtoupper($branch);
+            $upper = strtoupper($branch);
+            $branchToDepartment[$branch] = match ($upper) {
+                'ADMIN', 'ADMINISTRATION' => 'ADM',
+                default => $upper,
+            };
         }
 
         $designationToRole = [];
@@ -369,6 +373,8 @@ final class LegacyDumpInspector
                 'default_academic_year_label' => $academicYears[0] ?? null,
                 'default_department_code' => null,
                 'default_password' => 'ChangeMe@123!',
+                'override_passwords' => false,
+                'must_change_password' => true,
                 'skip_system_settings' => false,
             ],
         ];

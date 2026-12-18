@@ -20,7 +20,8 @@ final class EtlLegacyImportCommand extends Command
         {--report= : Optional path to write JSON reconciliation report}
         {--dry-run : Validate and simulate without writing to the tenant database}
         {--commit : Commit imported rows to the tenant database}
-        {--confirm-tenant= : Must match --tenant when --commit is set}';
+        {--confirm-tenant= : Must match --tenant when --commit is set}
+        {--sync-passwords : Restore original legacy bcrypt passwords from SQL dump for imported accounts (requires --commit)}';
 
     protected $description = 'College-agnostic, idempotent 3-wave ETL importer from a legacy MariaDB SQL dump into a tenant database.';
 
@@ -58,6 +59,54 @@ final class EtlLegacyImportCommand extends Command
             $this->error('A valid --file path to a legacy .sql dump is required.');
 
             return self::FAILURE;
+        }
+
+        $syncPasswords = (bool) $this->option('sync-passwords');
+        if ($syncPasswords) {
+            if (! $isCommit) {
+                $this->error('The --sync-passwords option requires --commit and --confirm-tenant.');
+
+                return self::FAILURE;
+            }
+
+            /** @var Tenant|null $tenant */
+            $tenant = Tenant::query()->where('slug', $tenantSlug)->first();
+            if ($tenant === null) {
+                $this->error(sprintf('Tenant [%s] was not found.', $tenantSlug));
+
+                return self::FAILURE;
+            }
+
+            $previousTenant = $tenantContext->getTenant();
+            $tenantContext->setTenant($tenant);
+
+            try {
+                $syncResult = $importer->syncPasswords($filePath);
+            } finally {
+                if ($previousTenant !== null) {
+                    $tenantContext->setTenant($previousTenant);
+                } else {
+                    $tenantContext->forget();
+                }
+            }
+
+            if (! $syncResult['ok']) {
+                foreach ($syncResult['errors'] as $err) {
+                    $this->error(' - '.$err);
+                }
+
+                return self::FAILURE;
+            }
+
+            $this->info(sprintf(
+                'Password sync completed for [%s]: staff=%d, students=%d, skipped=%d.',
+                $tenantSlug,
+                $syncResult['updated_staff'],
+                $syncResult['updated_students'],
+                $syncResult['skipped'],
+            ));
+
+            return self::SUCCESS;
         }
 
         $mappingPath = trim((string) ($this->option('mapping') ?? ''));

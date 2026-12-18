@@ -80,6 +80,18 @@ final class LegacyDumpImporter
     /** @var array<string, string> */
     private array $sessionByOfferingDate = [];
 
+    /** @var array<string, int> */
+    private array $batchSemesterByBatchId = [];
+
+    /** @var array<string, bool> */
+    private array $seenAttendanceRecordKeys = [];
+
+    /** @var array<string, bool> */
+    private array $seenScoreKeys = [];
+
+    /** @var array<string, bool> */
+    private array $seenCiaKeys = [];
+
     private string $institutionScopeLabel = 'i_tenant';
 
     private ?string $defaultAcademicYearId = null;
@@ -196,6 +208,8 @@ final class LegacyDumpImporter
                 $this->importAttendanceRecords($filePath, $tables);
                 $this->importSpecialAttendances($filePath, $tables);
                 $this->importAcademicMarks($filePath, $tables);
+                $this->importR26TheoryEvaluations($filePath, $tables);
+                $this->importR26PracticumSeries($filePath, $tables);
                 $this->importMentoringDiaries($filePath, $tables);
                 $this->importStaffLeaveRequests($filePath, $tables);
                 $this->importSystemSettings($filePath, $tables);
@@ -257,6 +271,169 @@ final class LegacyDumpImporter
         ];
     }
 
+    /**
+     * Restore original legacy bcrypt passwords from the SQL dump for imported users.
+     *
+     * @return array{ok: bool, errors: list<string>, updated_staff: int, updated_students: int, skipped: int}
+     */
+    public function syncPasswords(string $filePath): array
+    {
+        if (! is_file($filePath) || ! is_readable($filePath)) {
+            return [
+                'ok' => false,
+                'errors' => [sprintf('SQL dump file [%s] not found or unreadable.', $filePath)],
+                'updated_staff' => 0,
+                'updated_students' => 0,
+                'skipped' => 0,
+            ];
+        }
+
+        $schema = Schema::connection('tenant');
+        if (! $schema->hasTable('users') || ! $schema->hasTable('etl_id_mappings')) {
+            return [
+                'ok' => false,
+                'errors' => ['Tenant database is missing users or etl_id_mappings table.'],
+                'updated_staff' => 0,
+                'updated_students' => 0,
+                'skipped' => 0,
+            ];
+        }
+
+        $runId = (string) Str::ulid();
+        $this->auditContext->populate(
+            actorUserId: null,
+            impersonatorUserId: null,
+            requestId: $runId,
+            source: 'console:etl:legacy-sync-passwords',
+        );
+
+        $updatedStaff = 0;
+        $updatedStudents = 0;
+        $skipped = 0;
+
+        try {
+            $tables = $this->reader->listTables($filePath);
+            $db = DB::connection('tenant');
+
+            $staffMap = [];
+            foreach ($db->table('etl_id_mappings')->where('entity_type', 'staff')->select('legacy_key', 'target_ulid')->get() as $m) {
+                $staffMap[(string) $m->legacy_key] = (string) $m->target_ulid;
+            }
+            $mobileToUser = [];
+            foreach ($db->table('users')->where('type', 'staff')->whereNotNull('mobile')->select('id', 'mobile')->get() as $u) {
+                $mobileToUser[(string) $u->mobile] = (string) $u->id;
+            }
+
+            /** @var list<array{id: string, password: string}> $updates */
+            $updates = [];
+
+            if (isset($tables['staff_profiles'])) {
+                foreach ($this->reader->streamTable($filePath, 'staff_profiles') as $row) {
+                    $rawPassword = $this->cleanString($row['password'] ?? null);
+                    if ($rawPassword === null || ! str_starts_with($rawPassword, '$2')) {
+                        $skipped++;
+
+                        continue;
+                    }
+
+                    $mobile = $this->normalizeMobile($row['mobile_no'] ?? null);
+                    $email = $this->cleanLower($row['email'] ?? null);
+                    $legacyKey = $mobile ?? $email ?? '';
+                    $userId = ($legacyKey !== '' ? ($staffMap[$legacyKey] ?? null) : null)
+                        ?? ($mobile !== null ? ($mobileToUser[$mobile] ?? null) : null)
+                        ?? $this->findExistingUserId($email, $mobile, null);
+
+                    if ($userId === null) {
+                        $skipped++;
+
+                        continue;
+                    }
+
+                    $updates[] = ['id' => $userId, 'password' => $rawPassword];
+                    $updatedStaff++;
+
+                    if (count($updates) >= 200) {
+                        $this->flushPasswordUpdates($updates);
+                        $updates = [];
+                    }
+                }
+            }
+
+            if ($updates !== []) {
+                $this->flushPasswordUpdates($updates);
+                $updates = [];
+            }
+
+            $studentRegToUser = [];
+            if ($schema->hasTable('students')) {
+                foreach ($db->table('students')->select('registration_number', 'user_id')->get() as $st) {
+                    $studentRegToUser[strtoupper((string) $st->registration_number)] = (string) $st->user_id;
+                }
+            }
+
+            if (isset($tables['students'])) {
+                foreach ($this->reader->streamTable($filePath, 'students') as $row) {
+                    $rawPassword = $this->cleanString($row['password'] ?? null);
+                    if ($rawPassword === null || ! str_starts_with($rawPassword, '$2')) {
+                        $skipped++;
+
+                        continue;
+                    }
+
+                    $regNo = $this->cleanString($row['reg_no'] ?? null) ?? $this->cleanString($row['adm_no'] ?? null);
+                    $userId = $regNo !== null ? ($studentRegToUser[strtoupper($regNo)] ?? null) : null;
+                    if ($userId === null) {
+                        $skipped++;
+
+                        continue;
+                    }
+
+                    $updates[] = ['id' => $userId, 'password' => $rawPassword];
+                    $updatedStudents++;
+
+                    if (count($updates) >= 200) {
+                        $this->flushPasswordUpdates($updates);
+                        $updates = [];
+                    }
+                }
+            }
+
+            if ($updates !== []) {
+                $this->flushPasswordUpdates($updates);
+            }
+        } finally {
+            $this->auditContext->forget();
+        }
+
+        return [
+            'ok' => true,
+            'errors' => [],
+            'updated_staff' => $updatedStaff,
+            'updated_students' => $updatedStudents,
+            'skipped' => $skipped,
+        ];
+    }
+
+    /**
+     * @param  list<array{id: string, password: string}>  $updates
+     */
+    private function flushPasswordUpdates(array $updates): void
+    {
+        $db = DB::connection('tenant');
+        $now = Carbon::now();
+        $db->transaction(function () use ($db, $updates, $now): void {
+            foreach ($updates as $item) {
+                $db->table('users')
+                    ->where('id', $item['id'])
+                    ->update([
+                        'password' => $item['password'],
+                        'must_change_password' => $db->raw('false'),
+                        'updated_at' => $now,
+                    ]);
+            }
+        });
+    }
+
     private function resetState(): void
     {
         $this->idMap = [];
@@ -278,6 +455,10 @@ final class LegacyDumpImporter
         $this->componentBySchemeId = [];
         $this->assessmentItemByOfferingCategory = [];
         $this->sessionByOfferingDate = [];
+        $this->batchSemesterByBatchId = [];
+        $this->seenAttendanceRecordKeys = [];
+        $this->seenScoreKeys = [];
+        $this->seenCiaKeys = [];
         $this->defaultAcademicYearId = null;
         $this->defaultRegulationId = null;
         $this->defaultDepartmentCode = null;
@@ -458,6 +639,70 @@ final class LegacyDumpImporter
             }
         }
 
+        if ($schema->hasTable('batches')) {
+            $batches = $db->table('batches')->select('id', 'current_semester')->get();
+            foreach ($batches as $b) {
+                $this->batchSemesterByBatchId[(string) $b->id] = max(1, min(6, (int) $b->current_semester));
+            }
+        }
+
+        if ($schema->hasTable('attendance_records')) {
+            $attRows = $db->table('attendance_records')->select('attendance_session_id', 'student_id')->get();
+            foreach ($attRows as $ar) {
+                $this->seenAttendanceRecordKeys[$ar->attendance_session_id.'|'.$ar->student_id] = true;
+            }
+        }
+
+        if ($schema->hasTable('assessment_scores')) {
+            $scoreRows = $db->table('assessment_scores')->select('assessment_item_id', 'student_id')->get();
+            foreach ($scoreRows as $sr) {
+                $this->seenScoreKeys[$sr->assessment_item_id.'|'.$sr->student_id] = true;
+            }
+        }
+
+        if ($schema->hasTable('cia_summaries')) {
+            $ciaRows = $db->table('cia_summaries')->select('course_offering_id', 'student_id')->get();
+            foreach ($ciaRows as $cr) {
+                $this->seenCiaKeys[$cr->course_offering_id.'|'.$cr->student_id] = true;
+            }
+        }
+
+        if ($schema->hasTable('assessment_items')) {
+            $itemRows = $db->table('assessment_items')->select('id', 'course_offering_id', 'title')->get();
+            foreach ($itemRows as $ir) {
+                $this->assessmentItemByOfferingCategory[$ir->course_offering_id.'|'.$ir->title] = (string) $ir->id;
+            }
+        }
+
+        if ($schema->hasTable('course_offerings') && $schema->hasTable('courses')) {
+            $offeringRows = $db->table('course_offerings')
+                ->join('courses', 'course_offerings.course_id', '=', 'courses.id')
+                ->select(
+                    'course_offerings.id',
+                    'course_offerings.batch_id',
+                    'course_offerings.course_id',
+                    'courses.regulation_id',
+                    'courses.code'
+                )
+                ->get();
+            foreach ($offeringRows as $or) {
+                $oid = (string) $or->id;
+                $this->offeringMetaById[$oid] = [
+                    'batch_id' => (string) $or->batch_id,
+                    'course_id' => (string) $or->course_id,
+                    'regulation_id' => (string) $or->regulation_id,
+                ];
+                $this->offeringByBatchCode[$or->batch_id.'|'.strtoupper((string) $or->code)] = $oid;
+            }
+        }
+
+        if ($schema->hasTable('attendance_sessions')) {
+            $sessRows = $db->table('attendance_sessions')->select('id', 'course_offering_id', 'session_date')->get();
+            foreach ($sessRows as $ss) {
+                $this->sessionByOfferingDate[$ss->course_offering_id.'|'.$ss->session_date] = (string) $ss->id;
+            }
+        }
+
         return $errors;
     }
 
@@ -545,6 +790,7 @@ final class LegacyDumpImporter
                 if (is_string($existingByName)) {
                     $this->saveMapping('batch', $legacyKey, $existingByName);
                     $this->saveMapping('classroom', $classroomId, $existingByName);
+                    $this->batchSemesterByBatchId[$existingByName] = $semester;
                     $this->incrementStat('batches', 'skipped_existing');
 
                     continue;
@@ -559,6 +805,7 @@ final class LegacyDumpImporter
                 if (! $this->commit) {
                     $this->saveMapping('batch', $legacyKey, $batchId);
                     $this->saveMapping('classroom', $classroomId, $batchId);
+                    $this->batchSemesterByBatchId[$batchId] = $semester;
                     $this->incrementStat('batches', 'created');
 
                     continue;
@@ -604,6 +851,7 @@ final class LegacyDumpImporter
                 if ($ok) {
                     $this->saveMapping('batch', $legacyKey, $batchId);
                     $this->saveMapping('classroom', $classroomId, $batchId);
+                    $this->batchSemesterByBatchId[$batchId] = $semester;
                     $this->incrementStat('batches', 'created');
                 } else {
                     $this->quarantine('batches', $legacyKey, $this->lastRowFailureReason());
@@ -623,6 +871,8 @@ final class LegacyDumpImporter
         }
 
         $defaultPasswordHash = Hash::make((string) ($this->mapping['options']['default_password'] ?? 'ChangeMe@123!'));
+        $overridePasswords = (bool) ($this->mapping['options']['override_passwords'] ?? false);
+        $mustChangePassword = (bool) ($this->mapping['options']['must_change_password'] ?? true);
 
         foreach ($this->reader->streamTable($filePath, 'staff_profiles') as $row) {
             $this->incrementStat('staff', 'source_rows');
@@ -676,7 +926,9 @@ final class LegacyDumpImporter
             }
 
             $rawPassword = $this->cleanString($row['password'] ?? null);
-            $password = ($rawPassword !== null && str_starts_with($rawPassword, '$2')) ? $rawPassword : $defaultPasswordHash;
+            $password = (! $overridePasswords && $rawPassword !== null && str_starts_with($rawPassword, '$2'))
+                ? $rawPassword
+                : $defaultPasswordHash;
             $status = strtolower((string) ($row['account_status'] ?? 'active')) === 'suspended' ? 'suspended' : 'active';
             $userId = (string) Str::ulid();
 
@@ -701,6 +953,7 @@ final class LegacyDumpImporter
                 $email,
                 $mobile,
                 $password,
+                $mustChangePassword,
                 $status,
                 $role,
                 $dept
@@ -714,7 +967,7 @@ final class LegacyDumpImporter
                     'mobile' => $mobile,
                     'registration_number' => null,
                     'password' => $password,
-                    'must_change_password' => $db->raw('true'),
+                    'must_change_password' => $mustChangePassword ? $db->raw('true') : $db->raw('false'),
                     'status' => $status,
                     'created_at' => $now,
                     'updated_at' => $now,
@@ -793,6 +1046,8 @@ final class LegacyDumpImporter
         }
 
         $defaultPasswordHash = Hash::make((string) ($this->mapping['options']['default_password'] ?? 'ChangeMe@123!'));
+        $overridePasswords = (bool) ($this->mapping['options']['override_passwords'] ?? false);
+        $mustChangePassword = (bool) ($this->mapping['options']['must_change_password'] ?? true);
         $studentRole = $this->rolesByKey['student'] ?? null;
 
         foreach ($this->reader->streamTable($filePath, 'students') as $row) {
@@ -848,7 +1103,9 @@ final class LegacyDumpImporter
             }
 
             $rawPassword = $this->cleanString($row['password'] ?? null);
-            $password = ($rawPassword !== null && str_starts_with($rawPassword, '$2')) ? $rawPassword : $defaultPasswordHash;
+            $password = (! $overridePasswords && $rawPassword !== null && str_starts_with($rawPassword, '$2'))
+                ? $rawPassword
+                : $defaultPasswordHash;
 
             $classroomId = $this->cleanString($row['classroom_id'] ?? null);
             $batchId = $classroomId !== null ? $this->getMapping('classroom', $classroomId) : null;
@@ -890,6 +1147,7 @@ final class LegacyDumpImporter
                 $admKey,
                 $sbteNo,
                 $password,
+                $mustChangePassword,
                 $dept,
                 $admYear,
                 $admType,
@@ -907,7 +1165,7 @@ final class LegacyDumpImporter
                     'mobile' => $mobile,
                     'registration_number' => $regKey,
                     'password' => $password,
-                    'must_change_password' => $db->raw('true'),
+                    'must_change_password' => $mustChangePassword ? $db->raw('true') : $db->raw('false'),
                     'status' => 'active',
                     'created_at' => $now,
                     'updated_at' => $now,
@@ -1363,6 +1621,12 @@ final class LegacyDumpImporter
             return;
         }
 
+        /** @var list<array<string, mixed>> $chunkRows */
+        $chunkRows = [];
+        /** @var list<array{legacy_key: string, target_ulid: string}> $chunkMappings */
+        $chunkMappings = [];
+        $now = Carbon::now();
+
         foreach ($this->reader->streamTable($filePath, 'class_logs_attendance') as $row) {
             $this->incrementStat('attendance_sessions', 'source_rows');
 
@@ -1395,52 +1659,42 @@ final class LegacyDumpImporter
 
             $sessionId = (string) Str::ulid();
             $period = max(1, min(10, (int) ($row['period'] ?? 1)));
+            $this->sessionByOfferingDate[$offeringId.'|'.$sessionDate] = $sessionId;
 
             if (! $this->commit) {
                 $this->saveMapping('att_session', $legacyId, $sessionId);
-                $this->sessionByOfferingDate[$offeringId.'|'.$sessionDate] = $sessionId;
                 $this->incrementStat('attendance_sessions', 'created');
 
                 continue;
             }
 
-            $db = DB::connection('tenant');
-            $this->lastRowError = '';
-            $ok = $db->transaction(fn () => Savepoint::attempt(function () use (
-                $db,
-                $sessionId,
-                $offeringId,
-                $meta,
-                $recordedBy,
-                $sessionDate,
-                $period,
-                $row
-            ): bool {
-                $now = Carbon::now();
-                $db->table('attendance_sessions')->insert([
-                    'id' => $sessionId,
-                    'course_offering_id' => $offeringId,
-                    'batch_id' => $meta['batch_id'],
-                    'sub_batch_id' => null,
-                    'recorded_by_user_id' => $recordedBy,
-                    'session_date' => $sessionDate,
-                    'period_number' => $period,
-                    'topics_covered' => $this->cleanString($row['topics_covered'] ?? null),
-                    'status' => 'open',
-                    'created_at' => $now,
-                    'updated_at' => $now,
-                ]);
+            $chunkRows[] = [
+                'id' => $sessionId,
+                'course_offering_id' => $offeringId,
+                'batch_id' => $meta['batch_id'],
+                'sub_batch_id' => null,
+                'recorded_by_user_id' => $recordedBy,
+                'session_date' => $sessionDate,
+                'period_number' => $period,
+                'topics_covered' => $this->cleanString($row['topics_covered'] ?? null),
+                'status' => 'open',
+                'created_at' => $now,
+                'updated_at' => $now,
+            ];
+            $chunkMappings[] = [
+                'legacy_key' => $legacyId,
+                'target_ulid' => $sessionId,
+            ];
 
-                return true;
-            }, fn (Throwable $e): bool => $this->captureRowError($e)));
-
-            if ($ok) {
-                $this->saveMapping('att_session', $legacyId, $sessionId);
-                $this->sessionByOfferingDate[$offeringId.'|'.$sessionDate] = $sessionId;
-                $this->incrementStat('attendance_sessions', 'created');
-            } else {
-                $this->quarantine('attendance_sessions', $legacyId, $this->lastRowFailureReason());
+            if (count($chunkRows) >= 500) {
+                $this->flushChunkedInserts('attendance_sessions', 'attendance_sessions', 'att_session', $chunkRows, $chunkMappings);
+                $chunkRows = [];
+                $chunkMappings = [];
             }
+        }
+
+        if ($chunkRows !== []) {
+            $this->flushChunkedInserts('attendance_sessions', 'attendance_sessions', 'att_session', $chunkRows, $chunkMappings);
         }
     }
 
@@ -1453,6 +1707,12 @@ final class LegacyDumpImporter
         if (! isset($tables['student_attendance'])) {
             return;
         }
+
+        /** @var list<array<string, mixed>> $chunkRows */
+        $chunkRows = [];
+        /** @var list<array{legacy_key: string, target_ulid: string}> $chunkMappings */
+        $chunkMappings = [];
+        $now = Carbon::now();
 
         foreach ($this->reader->streamTable($filePath, 'student_attendance') as $row) {
             $this->incrementStat('attendance_records', 'source_rows');
@@ -1484,6 +1744,15 @@ final class LegacyDumpImporter
                 continue;
             }
 
+            $compositeKey = $sessionId.'|'.$studentId;
+            if (isset($this->seenAttendanceRecordKeys[$compositeKey])) {
+                $this->saveMapping('att_record', $legacyId, $sessionId);
+                $this->incrementStat('attendance_records', 'skipped_existing');
+
+                continue;
+            }
+            $this->seenAttendanceRecordKeys[$compositeKey] = true;
+
             $rawStatus = strtolower((string) ($row['status'] ?? 'present'));
             $status = match (true) {
                 str_contains($rawStatus, 'duty') || $rawStatus === 'dl' || $rawStatus === 'od' => 'duty_leave',
@@ -1499,37 +1768,29 @@ final class LegacyDumpImporter
                 continue;
             }
 
-            $db = DB::connection('tenant');
-            $this->lastRowError = '';
-            $ok = $db->transaction(fn () => Savepoint::attempt(function () use ($db, $recordId, $sessionId, $studentId, $status): bool {
-                $now = Carbon::now();
-                $exists = $db->table('attendance_records')
-                    ->where('attendance_session_id', $sessionId)
-                    ->where('student_id', $studentId)
-                    ->exists();
-                if ($exists) {
-                    return true;
-                }
+            $chunkRows[] = [
+                'id' => $recordId,
+                'attendance_session_id' => $sessionId,
+                'student_id' => $studentId,
+                'status' => $status,
+                'remarks' => null,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ];
+            $chunkMappings[] = [
+                'legacy_key' => $legacyId,
+                'target_ulid' => $recordId,
+            ];
 
-                $db->table('attendance_records')->insert([
-                    'id' => $recordId,
-                    'attendance_session_id' => $sessionId,
-                    'student_id' => $studentId,
-                    'status' => $status,
-                    'remarks' => null,
-                    'created_at' => $now,
-                    'updated_at' => $now,
-                ]);
-
-                return true;
-            }, fn (Throwable $e): bool => $this->captureRowError($e)));
-
-            if ($ok) {
-                $this->saveMapping('att_record', $legacyId, $recordId);
-                $this->incrementStat('attendance_records', 'created');
-            } else {
-                $this->quarantine('attendance_records', $legacyId, $this->lastRowFailureReason());
+            if (count($chunkRows) >= 500) {
+                $this->flushChunkedInserts('attendance_records', 'attendance_records', 'att_record', $chunkRows, $chunkMappings);
+                $chunkRows = [];
+                $chunkMappings = [];
             }
+        }
+
+        if ($chunkRows !== []) {
+            $this->flushChunkedInserts('attendance_records', 'attendance_records', 'att_record', $chunkRows, $chunkMappings);
         }
     }
 
@@ -1586,6 +1847,7 @@ final class LegacyDumpImporter
             };
 
             $hours = max(1, min(10, (int) round((float) ($row['hours'] ?? 1))));
+            $semester = $this->batchSemesterByBatchId[$batchId] ?? 1;
             $reason = $this->cleanString($row['reason'] ?? null) ?? 'Legacy special attendance';
             $specialId = (string) Str::ulid();
 
@@ -1603,6 +1865,7 @@ final class LegacyDumpImporter
                 $specialId,
                 $studentId,
                 $batchId,
+                $semester,
                 $dutyDate,
                 $dutyType,
                 $hours,
@@ -1614,7 +1877,7 @@ final class LegacyDumpImporter
                     'id' => $specialId,
                     'student_id' => $studentId,
                     'batch_id' => $batchId,
-                    'semester' => 1,
+                    'semester' => $semester,
                     'duty_date' => $dutyDate,
                     'duty_type' => $dutyType,
                     'credited_hours' => $hours,
@@ -1648,6 +1911,12 @@ final class LegacyDumpImporter
             return;
         }
 
+        /** @var list<array<string, mixed>> $chunkRows */
+        $chunkRows = [];
+        /** @var list<array{legacy_key: string, target_ulid: string}> $chunkMappings */
+        $chunkMappings = [];
+        $now = Carbon::now();
+
         foreach ($this->reader->streamTable($filePath, 'academic_marks') as $row) {
             $this->incrementStat('assessment_scores', 'source_rows');
 
@@ -1678,46 +1947,22 @@ final class LegacyDumpImporter
             }
 
             $category = $this->cleanString($row['category'] ?? null) ?? 'Internal';
-            $itemKey = $offeringId.'|'.$category;
-            $itemId = $this->assessmentItemByOfferingCategory[$itemKey] ?? null;
-
+            $maxMarks = is_numeric($row['max_marks'] ?? null) ? max(1.0, (float) $row['max_marks']) : 50.0;
+            $itemId = $this->getOrCreateAssessmentItem($offeringId, $category, $maxMarks);
             if ($itemId === null) {
-                $componentId = $this->resolveComponentForOffering($offeringId) ?? $this->fallbackComponentId;
-                if ($componentId === null) {
-                    $this->quarantine('assessment_scores', $legacyId, 'no_assessment_component_in_tenant');
+                $this->quarantine('assessment_scores', $legacyId, 'no_assessment_component_in_tenant');
 
-                    continue;
-                }
-
-                $maxMarks = is_numeric($row['max_marks'] ?? null) ? max(1.0, (float) $row['max_marks']) : 50.0;
-                $itemId = (string) Str::ulid();
-                if ($this->commit) {
-                    $db = DB::connection('tenant');
-                    $db->transaction(fn () => Savepoint::attempt(function () use (
-                        $db,
-                        $itemId,
-                        $offeringId,
-                        $componentId,
-                        $category,
-                        $maxMarks
-                    ): bool {
-                        $now = Carbon::now();
-                        $db->table('assessment_items')->insert([
-                            'id' => $itemId,
-                            'course_offering_id' => $offeringId,
-                            'assessment_component_id' => $componentId,
-                            'title' => mb_substr($category, 0, 160),
-                            'max_marks' => $maxMarks,
-                            'is_published' => $db->raw('true'),
-                            'created_at' => $now,
-                            'updated_at' => $now,
-                        ]);
-
-                        return true;
-                    }, false));
-                }
-                $this->assessmentItemByOfferingCategory[$itemKey] = $itemId;
+                continue;
             }
+
+            $compositeKey = $itemId.'|'.$studentId;
+            if (isset($this->seenScoreKeys[$compositeKey])) {
+                $this->saveMapping('mark', $legacyId, $itemId);
+                $this->incrementStat('assessment_scores', 'skipped_existing');
+
+                continue;
+            }
+            $this->seenScoreKeys[$compositeKey] = true;
 
             $marksObtained = is_numeric($row['marks_obtained'] ?? null) ? max(0.0, (float) $row['marks_obtained']) : 0.0;
             $scoreId = (string) Str::ulid();
@@ -1730,43 +1975,435 @@ final class LegacyDumpImporter
             }
 
             $db = DB::connection('tenant');
-            $this->lastRowError = '';
-            $ok = $db->transaction(fn () => Savepoint::attempt(function () use (
-                $db,
-                $scoreId,
-                $itemId,
-                $studentId,
-                $marksObtained,
-                $enteredBy
-            ): bool {
-                $now = Carbon::now();
-                $exists = $db->table('assessment_scores')
-                    ->where('assessment_item_id', $itemId)
-                    ->where('student_id', $studentId)
-                    ->exists();
-                if ($exists) {
-                    return true;
+            $chunkRows[] = [
+                'id' => $scoreId,
+                'assessment_item_id' => $itemId,
+                'student_id' => $studentId,
+                'marks_obtained' => $marksObtained,
+                'is_absent' => $db->raw('false'),
+                'entered_by_user_id' => $enteredBy,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ];
+            $chunkMappings[] = [
+                'legacy_key' => $legacyId,
+                'target_ulid' => $scoreId,
+            ];
+
+            if (count($chunkRows) >= 500) {
+                $this->flushChunkedInserts('assessment_scores', 'assessment_scores', 'mark', $chunkRows, $chunkMappings);
+                $chunkRows = [];
+                $chunkMappings = [];
+            }
+        }
+
+        if ($chunkRows !== []) {
+            $this->flushChunkedInserts('assessment_scores', 'assessment_scores', 'mark', $chunkRows, $chunkMappings);
+        }
+    }
+
+    /**
+     * @param  array<string, list<string>>  $tables
+     */
+    private function importR26TheoryEvaluations(string $filePath, array $tables): void
+    {
+        $this->initEntityStat('r26_theory_evaluations');
+        if (! isset($tables['r26_theory_evaluations'])) {
+            return;
+        }
+
+        /** @var list<array<string, mixed>> $ciaChunk */
+        $ciaChunk = [];
+        /** @var list<array{legacy_key: string, target_ulid: string}> $ciaMappings */
+        $ciaMappings = [];
+        /** @var list<array<string, mixed>> $scoreChunk */
+        $scoreChunk = [];
+        /** @var list<array{legacy_key: string, target_ulid: string}> $scoreMappings */
+        $scoreMappings = [];
+
+        $db = DB::connection('tenant');
+        $now = Carbon::now();
+
+        foreach ($this->reader->streamTable($filePath, 'r26_theory_evaluations') as $row) {
+            $this->incrementStat('r26_theory_evaluations', 'source_rows');
+
+            $legacyId = $this->cleanString($row['id'] ?? null);
+            $regNo = $this->cleanString($row['reg_no'] ?? null);
+            if ($legacyId === null || $regNo === null) {
+                $this->quarantine('r26_theory_evaluations', $legacyId ?? '(empty)', 'missing_keys');
+
+                continue;
+            }
+
+            if ($this->hasMapping('r26_theory_eval', $legacyId)) {
+                $this->incrementStat('r26_theory_evaluations', 'skipped_existing');
+
+                continue;
+            }
+
+            $offeringId = $this->getMapping('offering', (string) ($row['batch_subject_id'] ?? ''));
+            $studentId = $this->studentIdByRegNo[strtoupper($regNo)] ?? $this->getMapping('student', $regNo);
+            if ($offeringId === null || $studentId === null) {
+                $this->quarantine('r26_theory_evaluations', $legacyId, 'missing_offering_or_student');
+
+                continue;
+            }
+
+            $ciaKey = $offeringId.'|'.$studentId;
+            if (isset($this->seenCiaKeys[$ciaKey])) {
+                $this->saveMapping('r26_theory_eval', $legacyId, $offeringId);
+                $this->incrementStat('r26_theory_evaluations', 'skipped_existing');
+
+                continue;
+            }
+            $this->seenCiaKeys[$ciaKey] = true;
+
+            $summaryId = (string) Str::ulid();
+            $attPct = min(100.0, max(0.0, (float) ($row['attendance_override_pct'] ?? $row['attendance_pct'] ?? 0.0)));
+            $attMarks = max(0.0, (float) ($row['attendance_mark_5'] ?? 0.0));
+            $totalCia = max(0.0, (float) ($row['total_cia_40'] ?? 0.0));
+            $eseMarks = is_numeric($row['ese_mark_60'] ?? null) ? (float) $row['ese_mark_60'] : null;
+            $totalMarks = is_numeric($row['total_marks_100'] ?? null) ? (float) $row['total_marks_100'] : null;
+
+            $componentTotals = [
+                'ca1_15' => $row['ca1_15'] ?? null,
+                'ca2_15' => $row['ca2_15'] ?? null,
+                'ca3_15' => $row['ca3_15'] ?? null,
+                'ca4_15' => $row['ca4_15'] ?? null,
+                'self_learning_15' => $row['self_learning_15'] ?? null,
+                'series_1_50' => $row['series_1_50'] ?? null,
+                'series_1_co1_25' => $row['series_1_co1_25'] ?? null,
+                'series_1_co2_25' => $row['series_1_co2_25'] ?? null,
+                'series_2_50' => $row['series_2_50'] ?? null,
+                'series_2_co3_25' => $row['series_2_co3_25'] ?? null,
+                'series_2_co4_25' => $row['series_2_co4_25'] ?? null,
+                'series_20' => $row['series_20'] ?? null,
+                'ese_grade' => $row['ese_grade'] ?? null,
+            ];
+
+            if (! $this->commit) {
+                $this->saveMapping('r26_theory_eval', $legacyId, $summaryId);
+                $this->incrementStat('r26_theory_evaluations', 'created');
+
+                continue;
+            }
+
+            $ciaChunk[] = [
+                'id' => $summaryId,
+                'course_offering_id' => $offeringId,
+                'student_id' => $studentId,
+                'component_totals_json' => json_encode($componentTotals),
+                'attendance_pct' => $attPct,
+                'attendance_marks' => $attMarks,
+                'total_cia' => $totalCia,
+                'ese_marks' => $eseMarks,
+                'total_marks' => $totalMarks,
+                'is_cia_eligible' => $db->raw('true'),
+                'pass_status' => 'pending',
+                'status' => 'draft',
+                'created_at' => $now,
+                'updated_at' => $now,
+            ];
+            $ciaMappings[] = [
+                'legacy_key' => $legacyId,
+                'target_ulid' => $summaryId,
+            ];
+
+            if ($this->fallbackActorUserId !== null) {
+                foreach ([
+                    ['col' => 'series_1_50', 'absent' => 'series_1_absent', 'title' => 'R26 Series 1'],
+                    ['col' => 'series_2_50', 'absent' => 'series_2_absent', 'title' => 'R26 Series 2'],
+                ] as $seriesDef) {
+                    $val = $row[$seriesDef['col']] ?? null;
+                    if (! is_numeric($val)) {
+                        continue;
+                    }
+                    $itemId = $this->getOrCreateAssessmentItem($offeringId, $seriesDef['title'], 50.0);
+                    if ($itemId === null) {
+                        continue;
+                    }
+                    $sKey = $itemId.'|'.$studentId;
+                    if (isset($this->seenScoreKeys[$sKey])) {
+                        continue;
+                    }
+                    $this->seenScoreKeys[$sKey] = true;
+                    $scoreId = (string) Str::ulid();
+                    $isAbsent = ((int) ($row[$seriesDef['absent']] ?? 0)) === 1;
+                    $scoreChunk[] = [
+                        'id' => $scoreId,
+                        'assessment_item_id' => $itemId,
+                        'student_id' => $studentId,
+                        'marks_obtained' => max(0.0, (float) $val),
+                        'is_absent' => $isAbsent ? $db->raw('true') : $db->raw('false'),
+                        'entered_by_user_id' => $this->fallbackActorUserId,
+                        'created_at' => $now,
+                        'updated_at' => $now,
+                    ];
+                    $scoreMappings[] = [
+                        'legacy_key' => $legacyId.':'.$seriesDef['col'],
+                        'target_ulid' => $scoreId,
+                    ];
+                }
+            }
+
+            if (count($ciaChunk) >= 500) {
+                $this->flushChunkedInserts('cia_summaries', 'r26_theory_evaluations', 'r26_theory_eval', $ciaChunk, $ciaMappings);
+                $ciaChunk = [];
+                $ciaMappings = [];
+            }
+            if (count($scoreChunk) >= 500) {
+                $this->flushChunkedInserts('assessment_scores', 'assessment_scores', 'r26_theory_score', $scoreChunk, $scoreMappings);
+                $scoreChunk = [];
+                $scoreMappings = [];
+            }
+        }
+
+        if ($ciaChunk !== []) {
+            $this->flushChunkedInserts('cia_summaries', 'r26_theory_evaluations', 'r26_theory_eval', $ciaChunk, $ciaMappings);
+        }
+        if ($scoreChunk !== []) {
+            $this->flushChunkedInserts('assessment_scores', 'assessment_scores', 'r26_theory_score', $scoreChunk, $scoreMappings);
+        }
+    }
+
+    /**
+     * @param  array<string, list<string>>  $tables
+     */
+    private function importR26PracticumSeries(string $filePath, array $tables): void
+    {
+        $defs = [
+            'r26_practicum_series_theory' => [
+                'stat' => 'r26_practicum_theory_scores',
+                'entity' => 'r26_prac_theory',
+                'prefix' => 'Practicum Theory - ',
+                'score_col' => 'total_score_50',
+                'max_marks' => 50.0,
+                'rubric_cols' => ['part_a_score', 'part_b_score', 'part_c_score'],
+            ],
+            'r26_practicum_series_practical' => [
+                'stat' => 'r26_practicum_practical_scores',
+                'entity' => 'r26_prac_practical',
+                'prefix' => 'Practicum Practical - ',
+                'score_col' => 'total_score_40',
+                'max_marks' => 40.0,
+                'rubric_cols' => ['writeup_procedure', 'setup_execution', 'observation_result', 'viva_voce', 'record_completion'],
+            ],
+        ];
+
+        $db = DB::connection('tenant');
+        $now = Carbon::now();
+
+        foreach ($defs as $table => $cfg) {
+            $statKey = $cfg['stat'];
+            $entityKey = $cfg['entity'];
+            $this->initEntityStat($statKey);
+
+            if (! isset($tables[$table])) {
+                continue;
+            }
+
+            /** @var list<array<string, mixed>> $chunkRows */
+            $chunkRows = [];
+            /** @var list<array{legacy_key: string, target_ulid: string}> $chunkMappings */
+            $chunkMappings = [];
+
+            foreach ($this->reader->streamTable($filePath, $table) as $row) {
+                $this->incrementStat($statKey, 'source_rows');
+
+                $legacyId = $this->cleanString($row['id'] ?? null);
+                $regNo = $this->cleanString($row['reg_no'] ?? null);
+                if ($legacyId === null || $regNo === null) {
+                    $this->quarantine($statKey, $legacyId ?? '(empty)', 'missing_keys');
+
+                    continue;
                 }
 
-                $db->table('assessment_scores')->insert([
+                if ($this->hasMapping($entityKey, $legacyId)) {
+                    $this->incrementStat($statKey, 'skipped_existing');
+
+                    continue;
+                }
+
+                $offeringId = $this->getMapping('offering', (string) ($row['batch_subject_id'] ?? ''));
+                $studentId = $this->studentIdByRegNo[strtoupper($regNo)] ?? $this->getMapping('student', $regNo);
+                $actorId = $this->fallbackActorUserId;
+
+                if ($offeringId === null || $studentId === null || $actorId === null) {
+                    $this->quarantine($statKey, $legacyId, 'missing_offering_student_or_actor');
+
+                    continue;
+                }
+
+                $seriesNo = $this->cleanString($row['series_no'] ?? null) ?? 'Series 1';
+                $itemId = $this->getOrCreateAssessmentItem($offeringId, $cfg['prefix'].$seriesNo, $cfg['max_marks']);
+                if ($itemId === null) {
+                    $this->quarantine($statKey, $legacyId, 'no_assessment_component_in_tenant');
+
+                    continue;
+                }
+
+                $compositeKey = $itemId.'|'.$studentId;
+                if (isset($this->seenScoreKeys[$compositeKey])) {
+                    $this->saveMapping($entityKey, $legacyId, $itemId);
+                    $this->incrementStat($statKey, 'skipped_existing');
+
+                    continue;
+                }
+                $this->seenScoreKeys[$compositeKey] = true;
+
+                $rubric = [];
+                foreach ($cfg['rubric_cols'] as $rCol) {
+                    if (isset($row[$rCol])) {
+                        $rubric[$rCol] = $row[$rCol];
+                    }
+                }
+
+                $scoreId = (string) Str::ulid();
+                if (! $this->commit) {
+                    $this->saveMapping($entityKey, $legacyId, $scoreId);
+                    $this->incrementStat($statKey, 'created');
+
+                    continue;
+                }
+
+                $isAbsent = ((int) ($row['is_absent'] ?? 0)) === 1;
+                $chunkRows[] = [
                     'id' => $scoreId,
                     'assessment_item_id' => $itemId,
                     'student_id' => $studentId,
-                    'marks_obtained' => $marksObtained,
-                    'is_absent' => $db->raw('false'),
-                    'entered_by_user_id' => $enteredBy,
+                    'marks_obtained' => max(0.0, (float) ($row[$cfg['score_col']] ?? 0.0)),
+                    'rubric_breakdown_json' => $rubric !== [] ? json_encode($rubric) : null,
+                    'is_absent' => $isAbsent ? $db->raw('true') : $db->raw('false'),
+                    'entered_by_user_id' => $actorId,
+                    'created_at' => $now,
+                    'updated_at' => $now,
+                ];
+                $chunkMappings[] = [
+                    'legacy_key' => $legacyId,
+                    'target_ulid' => $scoreId,
+                ];
+
+                if (count($chunkRows) >= 500) {
+                    $this->flushChunkedInserts('assessment_scores', $statKey, $entityKey, $chunkRows, $chunkMappings);
+                    $chunkRows = [];
+                    $chunkMappings = [];
+                }
+            }
+
+            if ($chunkRows !== []) {
+                $this->flushChunkedInserts('assessment_scores', $statKey, $entityKey, $chunkRows, $chunkMappings);
+            }
+        }
+    }
+
+    private function getOrCreateAssessmentItem(string $offeringId, string $title, float $maxMarks): ?string
+    {
+        $cleanTitle = mb_substr($title, 0, 160);
+        $itemKey = $offeringId.'|'.$cleanTitle;
+        if (isset($this->assessmentItemByOfferingCategory[$itemKey])) {
+            return $this->assessmentItemByOfferingCategory[$itemKey];
+        }
+
+        $componentId = $this->resolveComponentForOffering($offeringId) ?? $this->fallbackComponentId;
+        if ($componentId === null) {
+            return null;
+        }
+
+        $itemId = (string) Str::ulid();
+        if ($this->commit) {
+            $db = DB::connection('tenant');
+            $db->transaction(fn () => Savepoint::attempt(function () use (
+                $db,
+                $itemId,
+                $offeringId,
+                $componentId,
+                $cleanTitle,
+                $maxMarks
+            ): bool {
+                $now = Carbon::now();
+                $db->table('assessment_items')->insert([
+                    'id' => $itemId,
+                    'course_offering_id' => $offeringId,
+                    'assessment_component_id' => $componentId,
+                    'title' => $cleanTitle,
+                    'max_marks' => $maxMarks,
+                    'is_published' => $db->raw('true'),
                     'created_at' => $now,
                     'updated_at' => $now,
                 ]);
 
                 return true;
-            }, fn (Throwable $e): bool => $this->captureRowError($e)));
+            }, false));
+        }
+        $this->assessmentItemByOfferingCategory[$itemKey] = $itemId;
 
-            if ($ok) {
-                $this->saveMapping('mark', $legacyId, $scoreId);
-                $this->incrementStat('assessment_scores', 'created');
-            } else {
-                $this->quarantine('assessment_scores', $legacyId, $this->lastRowFailureReason());
+        return $itemId;
+    }
+
+    /**
+     * Batch-insert rows plus `etl_id_mappings` in a single transaction, falling back to per-row savepoints on failure.
+     *
+     * @param  list<array<string, mixed>>  $rows
+     * @param  list<array{legacy_key: string, target_ulid: string}>  $mappings
+     */
+    private function flushChunkedInserts(
+        string $table,
+        string $statKey,
+        string $entityType,
+        array $rows,
+        array $mappings,
+    ): void {
+        if ($rows === []) {
+            return;
+        }
+
+        $db = DB::connection('tenant');
+        $now = Carbon::now();
+        $mappingInserts = [];
+        foreach ($mappings as $m) {
+            $keyTrunc = mb_substr($m['legacy_key'], 0, 160);
+            $this->idMap[$entityType.'|'.$keyTrunc] = $m['target_ulid'];
+            $mappingInserts[] = [
+                'id' => (string) Str::ulid(),
+                'etl_run_id' => $this->activeRunId,
+                'entity_type' => $entityType,
+                'legacy_key' => $keyTrunc,
+                'target_ulid' => $m['target_ulid'],
+                'created_at' => $now,
+                'updated_at' => $now,
+            ];
+        }
+
+        try {
+            $db->transaction(function () use ($db, $table, $rows, $mappingInserts): void {
+                $db->table($table)->insert($rows);
+                $db->table('etl_id_mappings')->insertOrIgnore($mappingInserts);
+            });
+
+            $this->initEntityStat($statKey);
+            $current = $this->stats[$statKey];
+            $current['created'] += count($rows);
+            $this->stats[$statKey] = $current;
+        } catch (Throwable) {
+            // Chunk failed (e.g. constraint violation on one row); replay row-by-row via savepoints.
+            foreach ($rows as $idx => $rowData) {
+                $legacyKey = $mappings[$idx]['legacy_key'];
+                $targetUlid = $mappings[$idx]['target_ulid'];
+                $this->lastRowError = '';
+
+                $ok = $db->transaction(fn () => Savepoint::attempt(function () use ($db, $table, $rowData, $mappingInserts, $idx): bool {
+                    $db->table($table)->insert($rowData);
+                    $db->table('etl_id_mappings')->insertOrIgnore($mappingInserts[$idx]);
+
+                    return true;
+                }, fn (Throwable $e): bool => $this->captureRowError($e)));
+
+                if ($ok) {
+                    $this->saveMapping($entityType, $legacyKey, $targetUlid);
+                    $this->incrementStat($statKey, 'created');
+                } else {
+                    $this->quarantine($statKey, $legacyKey, $this->lastRowFailureReason());
+                }
             }
         }
     }
@@ -1814,6 +2451,8 @@ final class LegacyDumpImporter
             $rawApproval = strtolower((string) ($row['approval_status'] ?? 'approved'));
             $approvalStatus = in_array($rawApproval, ['pending', 'approved', 'rejected'], true) ? $rawApproval : 'approved';
             $notes = $this->cleanString($row['discussion_notes'] ?? null) ?? 'Legacy mentoring entry';
+            $studentBatchId = $this->studentBatchByStudentId[$studentId] ?? null;
+            $semester = $studentBatchId !== null ? ($this->batchSemesterByBatchId[$studentBatchId] ?? 1) : 1;
             $diaryId = (string) Str::ulid();
 
             if (! $this->commit) {
@@ -1830,6 +2469,7 @@ final class LegacyDumpImporter
                 $diaryId,
                 $studentId,
                 $mentorId,
+                $semester,
                 $meetingDate,
                 $row,
                 $notes,
@@ -1841,7 +2481,7 @@ final class LegacyDumpImporter
                     'id' => $diaryId,
                     'student_id' => $studentId,
                     'mentor_user_id' => $mentorId,
-                    'semester' => 1,
+                    'semester' => $semester,
                     'meeting_date' => $meetingDate,
                     'meeting_mode' => 'in_person',
                     'discussion_category' => mb_substr($this->cleanString($row['category'] ?? null) ?? 'General', 0, 80),
