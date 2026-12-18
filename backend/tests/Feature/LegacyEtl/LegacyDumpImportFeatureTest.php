@@ -235,8 +235,8 @@ SQL;
         $this->tenantContext->setTenant($this->tenant);
         $restoredStaff = DB::connection('tenant')->table('users')->where('mobile', '9900112233')->first();
         $restoredStudent = DB::connection('tenant')->table('users')->where('registration_number', '2601001')->first();
-        expect(Hash::check('OrigLegacyPass@99', (string) $restoredStaff?->password))->toBeTrue()
-            ->and(Hash::check('OrigLegacyPass@99', (string) $restoredStudent?->password))->toBeTrue();
+        expect(password_verify('OrigLegacyPass@99', (string) $restoredStaff?->password))->toBeTrue()
+            ->and(password_verify('OrigLegacyPass@99', (string) $restoredStudent?->password))->toBeTrue();
 
         // 5. Re-running commit is 100% idempotent (0 new rows created)
         $recommitExit = Artisan::call('etl:legacy-import', [

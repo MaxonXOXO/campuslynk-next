@@ -75,10 +75,10 @@ final class LoginAction implements AuthenticatesUserContract
         $passwordValid = false;
         if ($user !== null) {
             if ($user->must_change_password) {
-                $passwordValid = Hash::check($this->temporaryPasswordIssuer->normalise($password), $user->password)
-                    || Hash::check($password, $user->password);
+                $passwordValid = $this->verifyPassword($this->temporaryPasswordIssuer->normalise($password), $user->password)
+                    || $this->verifyPassword($password, $user->password);
             } else {
-                $passwordValid = Hash::check($password, $user->password);
+                $passwordValid = $this->verifyPassword($password, $user->password);
             }
         } else {
             Hash::check($password, self::DUMMY_HASH);
@@ -128,6 +128,7 @@ final class LoginAction implements AuthenticatesUserContract
 
         $newAccessToken = DB::connection('tenant')->transaction(function () use (
             $user,
+            $password,
             $deviceName,
             $abilities,
             $expiresAt,
@@ -141,11 +142,15 @@ final class LoginAction implements AuthenticatesUserContract
                 'ip_address' => $ip !== '' ? mb_substr($ip, 0, 45) : null,
             ])->save();
 
-            // 8. Update last login timestamp and clear locked_until
-            $user->forceFill([
+            // 8. Update last login timestamp, clear locked_until, and upgrade legacy bcrypt hashes to Argon2id
+            $updates = [
                 'last_login_at' => Carbon::now(),
                 'locked_until' => null,
-            ])->save();
+            ];
+            if (str_starts_with($user->password, '$2')) {
+                $updates['password'] = Hash::make($password);
+            }
+            $user->forceFill($updates)->save();
 
             return $token;
         });
@@ -159,6 +164,18 @@ final class LoginAction implements AuthenticatesUserContract
             'must_change_password' => $user->must_change_password,
             'user' => $user,
         ];
+    }
+
+    /**
+     * Verify a plaintext password against either Argon2id or a legacy bcrypt ($2*) hash.
+     */
+    private function verifyPassword(string $plain, string $storedHash): bool
+    {
+        if (str_starts_with($storedHash, '$2')) {
+            return Hash::driver('bcrypt')->check($plain, $storedHash);
+        }
+
+        return Hash::check($plain, $storedHash);
     }
 
     /**
