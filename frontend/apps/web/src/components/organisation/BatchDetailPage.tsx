@@ -11,11 +11,6 @@ import {
   Badge,
   Button,
   buttonVariants,
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
   Dialog,
   DialogContent,
   DialogDescription,
@@ -409,36 +404,11 @@ export function BatchDetailPage({
               }
             />
             <StatCard
-              title="Scope Label"
-              value={<span className="font-mono text-base">{batch.scope_label}</span>}
-              description="ltree batch anchor"
+              title="Regulation"
+              value={regulation?.code ?? "—"}
+              description={academicYear?.label ?? "Academic year"}
             />
           </div>
-
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-base">Scope & Routing Paths (ADR-0014)</CardTitle>
-              <CardDescription>
-                Read actions match home or managing paths; write governance and promotion match only managing path.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="grid gap-4 sm:grid-cols-2">
-              <div className="rounded-lg border border-border bg-muted/30 p-3">
-                <div className="text-xs font-medium text-muted-foreground">Home Path (Read)</div>
-                <div className="mt-1 break-all font-mono text-xs text-foreground">
-                  {batch.home_path}
-                </div>
-              </div>
-              <div className="rounded-lg border border-border bg-muted/30 p-3">
-                <div className="text-xs font-medium text-muted-foreground">
-                  Managing Path (Governance & Write)
-                </div>
-                <div className="mt-1 break-all font-mono text-xs text-foreground">
-                  {batch.managing_path}
-                </div>
-              </div>
-            </CardContent>
-          </Card>
 
           <SubBatchesSection batchId={batch.id} canManage={canEdit} />
 

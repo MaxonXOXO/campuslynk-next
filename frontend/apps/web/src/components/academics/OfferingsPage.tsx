@@ -337,11 +337,11 @@ export function OfferingsPage() {
           <CardTitle>Filters</CardTitle>
           <CardDescription>Filter offerings by academic year, batch, and semester.</CardDescription>
         </CardHeader>
-        <CardContent className="flex flex-wrap gap-4 items-center">
+        <CardContent className="flex flex-row flex-wrap items-end gap-4">
           <div className="w-60">
             <Label className="text-xs mb-1 block">Academic Year</Label>
             <Select value={academicYearFilter} onValueChange={(val) => setAcademicYearFilter(val ?? "all")}>
-              <SelectTrigger>
+              <SelectTrigger className="w-full">
                 <SelectValue placeholder="All academic years" />
               </SelectTrigger>
               <SelectContent>
@@ -358,7 +358,7 @@ export function OfferingsPage() {
           <div className="w-60">
             <Label className="text-xs mb-1 block">Batch</Label>
             <Select value={batchFilter} onValueChange={(val) => setBatchFilter(val ?? "all")}>
-              <SelectTrigger>
+              <SelectTrigger className="w-full">
                 <SelectValue placeholder="All batches" />
               </SelectTrigger>
               <SelectContent>
@@ -375,7 +375,7 @@ export function OfferingsPage() {
           <div className="w-40">
             <Label className="text-xs mb-1 block">Semester</Label>
             <Select value={semesterFilter} onValueChange={(val) => setSemesterFilter(val ?? "all")}>
-              <SelectTrigger>
+              <SelectTrigger className="w-full">
                 <SelectValue placeholder="All semesters" />
               </SelectTrigger>
               <SelectContent>

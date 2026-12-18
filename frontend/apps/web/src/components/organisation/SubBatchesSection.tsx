@@ -334,8 +334,6 @@ export function SubBatchesSection({
                   <TableRow>
                     <TableHead>Name</TableHead>
                     <TableHead>Kind</TableHead>
-                    <TableHead>Scope Label</TableHead>
-                    <TableHead>Managing Path</TableHead>
                     {canManage && <TableHead className="text-right">Actions</TableHead>}
                   </TableRow>
                 </TableHeader>
@@ -352,14 +350,6 @@ export function SubBatchesSection({
                       </TableCell>
                       <TableCell>
                         <Badge variant="secondary">{KIND_LABELS[sb.kind]}</Badge>
-                      </TableCell>
-                      <TableCell>
-                        <Badge variant="outline" className="font-mono text-xs">
-                          {sb.scope_label}
-                        </Badge>
-                      </TableCell>
-                      <TableCell className="max-w-xs truncate font-mono text-xs text-muted-foreground">
-                        {sb.managing_path}
                       </TableCell>
                       {canManage && (
                         <TableCell className="text-right">
@@ -422,9 +412,6 @@ export function SubBatchesSection({
                           </Button>
                         </div>
                       )}
-                    </div>
-                    <div className="break-all font-mono text-xs text-muted-foreground">
-                      {sb.managing_path}
                     </div>
                   </CardContent>
                 </Card>

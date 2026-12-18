@@ -219,11 +219,11 @@ export function TimetablePage() {
           <CardTitle>Schedule Selector</CardTitle>
           <CardDescription>Select academic year and batch to view or edit the timetable grid.</CardDescription>
         </CardHeader>
-        <CardContent className="flex flex-wrap gap-4 items-center">
+        <CardContent className="flex flex-row flex-wrap items-end gap-4">
           <div className="w-72">
             <Label className="text-xs mb-1 block">Academic Year</Label>
             <Select value={academicYearId} onValueChange={(val) => setAcademicYearId(val ?? "")}>
-              <SelectTrigger>
+              <SelectTrigger className="w-full">
                 <SelectValue placeholder="Select academic year" />
               </SelectTrigger>
               <SelectContent>
@@ -239,7 +239,7 @@ export function TimetablePage() {
           <div className="w-72">
             <Label className="text-xs mb-1 block">Batch</Label>
             <Select value={batchId} onValueChange={(val) => setBatchId(val ?? "")}>
-              <SelectTrigger>
+              <SelectTrigger className="w-full">
                 <SelectValue placeholder="Select batch" />
               </SelectTrigger>
               <SelectContent>

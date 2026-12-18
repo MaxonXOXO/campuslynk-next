@@ -267,11 +267,11 @@ export function CoursesPage() {
           <CardTitle>Filters</CardTitle>
           <CardDescription>Filter courses by regulation, department, and semester.</CardDescription>
         </CardHeader>
-        <CardContent className="flex flex-wrap gap-4 items-center">
+        <CardContent className="flex flex-row flex-wrap items-end gap-4">
           <div className="w-60">
             <Label className="text-xs mb-1 block">Regulation</Label>
             <Select value={regulationFilter} onValueChange={(val) => setRegulationFilter(val ?? "all")}>
-              <SelectTrigger>
+              <SelectTrigger className="w-full">
                 <SelectValue placeholder="All regulations" />
               </SelectTrigger>
               <SelectContent>
@@ -288,7 +288,7 @@ export function CoursesPage() {
           <div className="w-60">
             <Label className="text-xs mb-1 block">Department</Label>
             <Select value={departmentFilter} onValueChange={(val) => setDepartmentFilter(val ?? "all")}>
-              <SelectTrigger>
+              <SelectTrigger className="w-full">
                 <SelectValue placeholder="All departments" />
               </SelectTrigger>
               <SelectContent>
@@ -305,7 +305,7 @@ export function CoursesPage() {
           <div className="w-40">
             <Label className="text-xs mb-1 block">Semester</Label>
             <Select value={semesterFilter} onValueChange={(val) => setSemesterFilter(val ?? "all")}>
-              <SelectTrigger>
+              <SelectTrigger className="w-full">
                 <SelectValue placeholder="All semesters" />
               </SelectTrigger>
               <SelectContent>
