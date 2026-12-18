@@ -140,6 +140,14 @@ export function PrincipalOverview() {
       const departmentsApi = client.organisation?.departments ?? client.departments;
       const batchesApi = client.organisation?.batches ?? client.batches;
 
+      const safeRequest = <T,>(
+        path: string,
+        opts?: { query?: Record<string, string | number | boolean | undefined> }
+      ): Promise<{ data?: T[] }> =>
+        typeof client.request === "function"
+          ? client.request<{ data?: T[] }>(path, opts).catch(() => ({ data: [] as T[] }))
+          : Promise.resolve({ data: [] as T[] });
+
       const [
         staffRes,
         studentRes,
@@ -159,15 +167,9 @@ export function PrincipalOverview() {
         departmentsApi.list(),
         roleAssignmentsApi.list({ role_key: "hod", active_only: true }),
         batchesApi.list({ query: { limit: 1 } }),
-        client
-          .request<{ data?: LeaveRequestRow[] }>("/leave/requests", { query: { limit: 100 } })
-          .catch(() => ({ data: [] as LeaveRequestRow[] })),
-        client
-          .request<{ data?: NoticeRow[] }>("/communication/notices", { query: { limit: 100 } })
-          .catch(() => ({ data: [] as NoticeRow[] })),
-        client
-          .request<{ data?: CalendarEventRow[] }>("/academics/calendar", { query: { limit: 100 } })
-          .catch(() => ({ data: [] as CalendarEventRow[] })),
+        safeRequest<LeaveRequestRow>("/leave/requests", { query: { limit: 100 } }),
+        safeRequest<NoticeRow>("/communication/notices", { query: { limit: 100 } }),
+        safeRequest<CalendarEventRow>("/academics/calendar", { query: { limit: 100 } }),
       ]);
 
       const departments = (departmentsRes as { data?: DepartmentRow[] }).data ?? [];
@@ -385,7 +387,9 @@ export function PrincipalOverview() {
                 </CardTitle>
               </CardHeader>
               <CardContent className="text-xs text-muted-foreground">
-                Departments led
+                {data.departments.length === 0
+                  ? "No departments configured"
+                  : "Departments led"}
               </CardContent>
             </Card>
 
@@ -467,16 +471,22 @@ export function PrincipalOverview() {
               </CardHeader>
               <CardContent className="grid grid-cols-3 gap-2 text-center">
                 <div className="rounded-md border border-border/60 bg-muted/40 p-2.5">
-                  <div className="text-xs text-muted-foreground">Staff</div>
-                  <div className="text-base font-semibold tabular-nums">{data.staffCount}</div>
+                  <div className="text-xs text-muted-foreground">Staff share</div>
+                  <div className="text-base font-semibold tabular-nums">
+                    {totalUsersForChart > 0 ? Math.round((data.staffCount / totalUsersForChart) * 100) : 0}%
+                  </div>
                 </div>
                 <div className="rounded-md border border-border/60 bg-muted/40 p-2.5">
-                  <div className="text-xs text-muted-foreground">Students</div>
-                  <div className="text-base font-semibold tabular-nums">{data.studentCount}</div>
+                  <div className="text-xs text-muted-foreground">Student share</div>
+                  <div className="text-base font-semibold tabular-nums">
+                    {totalUsersForChart > 0 ? Math.round((data.studentCount / totalUsersForChart) * 100) : 0}%
+                  </div>
                 </div>
                 <div className="rounded-md border border-border/60 bg-muted/40 p-2.5">
-                  <div className="text-xs text-muted-foreground">Parents</div>
-                  <div className="text-base font-semibold tabular-nums">{data.parentCount}</div>
+                  <div className="text-xs text-muted-foreground">Parent share</div>
+                  <div className="text-base font-semibold tabular-nums">
+                    {totalUsersForChart > 0 ? Math.round((data.parentCount / totalUsersForChart) * 100) : 0}%
+                  </div>
                 </div>
               </CardContent>
               <CardFooter className="flex flex-wrap gap-2 border-t border-border/60 pt-3">
